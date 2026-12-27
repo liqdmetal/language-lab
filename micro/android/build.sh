@@ -7,10 +7,12 @@ out=$dir/out
 mkdir -p "$out/classes" "$out/dex"
 quod build "$dir/document.quod" --output-file "$out/document.py"
 quod build "$dir/statistics.quod" --output-file "$out/statistics.py"
+quod build "$dir/extra.quod" --output-file "$out/extra.py"
 python3 -m micro.android.generate >"$out/Learned.java"
 javac --release 8 -encoding UTF-8 -classpath "$ANDROID_JAR" -d "$out/classes" "$dir/"*.java "$out/Learned.java"
 java -cp "$out/classes" lab.pocket.Bench
 java -cp "$out/classes" lab.pocket.ImportChecks
+java -cp "$out/classes" lab.pocket.ExtraChecks
 java -cp "$D8_JAR" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" "$out/classes/lab/pocket/"*.class
 aapt2 compile --dir "$dir/res" -o "$out/resources.zip"
 aapt2 link -o "$out/base.apk" --manifest "$dir/AndroidManifest.xml" -I "$ANDROID_JAR" "$out/resources.zip"

@@ -2,7 +2,7 @@
 
 Native Android debug application, API 26 and above. The APK requests no Android permissions. It has no network client, telemetry or model download. The screen starts with editable examples. It never reads other applications or sends taps.
 
-## Try version 0.5
+## Try version 0.6
 
 1. Under Numbers, enter 1 to 12 numbers with up to two decimal places separated by spaces or newlines. Try "add these up" or "find the average". Confirm the operation and item count. Try Minimum, Maximum, Median or Range on the same selection. Range is maximum minus minimum. Averages and even-length medians preserve exact fractions. For example, 7 and -2 have a median of 5/2 and a range of 9.
 2. Under Numbers, use Import to choose a local document with the Android picker. Review the values and select a column to replace Numbers. Cancelling keeps the previous data. Import takes a copy. Reopen the file for fresher data.
@@ -12,6 +12,22 @@ Native Android debug application, API 26 and above. The APK requests no Android 
 6. Share becomes available after approval. Review the exact plain text, then choose an app and recipient yourself. The receiving app can use the network. Editing the data or request clears the previous result.
 
 On small screens scroll down for Import, Teach and Share. Inputs and results stay in memory and can reset on rotation or restart. The picker does not grant ongoing access. The keyboard and document provider have their own privacy policies.
+
+## Search a note, plan dates and check expenses
+
+- **Text** accepts a literal search such as `Find: first` (up to 64 characters, ignoring case). Matching lines can include sensitive source text. Review before sharing. Duplicate lines lists each repeated nonblank line once after trimming outer ASCII spaces, with case preserved. Extract dates returns valid YYYY-MM-DD dates in order. Narrow the input if results exceed 20 entries or 1,200 UTF-16 units.
+- **Time** takes two dates such as `2028-02-28 2028-03-13`. Days between and Weekdays exclude the deadline. Weekdays counts Monday through Friday including holidays. Due day names the deadline weekday. Weekly dates lists up to 20 dates at seven-day intervals from the start through the deadline. No calendar events or notifications are created.
+- **Spend** takes up to 12 lines of pasted or imported UTF-8 TXT. Each line contains a date, signed amount with up to two decimal places and a category. Category totals groups labels ignoring case. Recurring flags equal positive amounts in the same category in adjacent months. A match is only a candidate. Use merchant-specific labels for fewer false matches.
+
+```text
+2026-11-04 12.50 Music
+2026-12-04 12.50 Music
+2026-12-05 23.40 Food
+```
+
+## Local suggestions
+
+Try typing `weekdys` in Time. For unrecognized wording, a nearest-neighbor model compares pairs of adjacent characters against the current mode's shortcuts and taught nicknames. It suggests the closest operation only when the similarity is at least 0.68 and beats the runner-up by 0.15. Tapping a suggestion fills the request for review. It never grants approval. Forgetting a phrase removes it from the model. This is local spelling assistance with a small vocabulary.
 
 ## Check a budget
 
@@ -44,6 +60,10 @@ python3 micro/android/tests/phrases.py
 Run `python3 micro/android/tests/files.py` after the build with openpyxl installed to verify 11 generated XLSX fixtures. This compiles the test helper outside the APK.
 
 The script runs the Java engine checks, builds and verifies out/PocketLab.apk. Use the same signing key to update an existing debug installation. The signed binary and keystore are excluded from Git.
+
+## Version 0.6 checks
+
+The [Pixel 9 Pro test record](pixel-v6.json) covers the nine new actions once each on sample data. Release to pre-draw took 20 ms median and 42 ms maximum. These samples do not establish worst-case latency for larger inputs or other devices. The [extra policy](extra.quod) constrains operation, mode and selection size. Java validates date and expense fields and binds approval to the original request and data.
 
 ## Version 0.5 checks
 

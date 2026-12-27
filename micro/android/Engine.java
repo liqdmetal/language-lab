@@ -9,9 +9,12 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 final class Engine {
-    static final String[] NAMES = {"", "Total", "Average", "Links", "Buttons", "Enabled", "Disabled", "Words", "Nonblank lines", "Minimum", "Maximum", "Median", "Range (max - min)", "Budget left", "Budget used"};
+    static final String[] NAMES = {"", "Total", "Average", "Links", "Buttons", "Enabled", "Disabled", "Words", "Nonblank lines", "Minimum", "Maximum", "Median", "Range (max - min)", "Budget left", "Budget used",
+        "Matching lines", "Duplicate lines", "Dates", "Days between", "Weekdays", "Due day",
+        "Category totals", "Possible repeats", "Weekly dates"};
     static final String[][] EXAMPLES = {{}, {"Sum", "Average", "Minimum", "Maximum", "Median", "Range", "Budget left", "Budget used"}, {"Count links", "Count buttons"},
-        {"Count enabled controls", "Count disabled controls"}, {"Count words", "Count nonblank lines"}};
+        {"Count enabled controls", "Count disabled controls"}, {"Count words", "Count nonblank lines", "Duplicate lines", "Extract dates"},
+        {"Days between", "Weekdays", "Due day", "Weekly dates"}, {"Category totals", "Recurring"}};
     static final int MIN=9, MAX=10, MEDIAN=11, RANGE=12, LEFT=13, USED=14;
     private static final Pattern STAT = Pattern.compile(
         "(?:(?:find|show|calculate|give me|what is|what's) )?(?:the )?"
@@ -37,12 +40,15 @@ final class Engine {
     static boolean teachable(String text) {
         String s=key(text);
         return s.matches("[a-z ]{2,40}") &&
-            !Pattern.compile("\\b(click|tap|send|save|not|never|pay|enable|disable|delete|open|write|clear|and|or|then|except|sum|mean|average|total|links?|buttons?|enabled|disabled|active|inactive|words?|lines?|share|forward|post|email|copy|upload|download|publish|min|max|minimum|maximum|lowest|highest|smallest|largest|median|range|budget|spending|expenses)\\b").matcher(s).find();
+            !Pattern.compile("\\b(click|tap|send|save|not|never|pay|enable|disable|delete|open|write|clear|and|or|then|except|sum|mean|average|total|links?|buttons?|enabled|disabled|active|inactive|words?|lines?|share|forward|post|email|copy|upload|download|publish|min|max|minimum|maximum|lowest|highest|smallest|largest|median|range|budget|spending|expenses|cancel|schedule|transfer|remind|find|extract|recurring|dates|deadline)\\b").matcher(s).find();
     }
 
     static int predict(int domain, String text) {
-        if (domain < 1 || domain > 4 || text.length() > 256) return 0;
-        if(domain==Document.DOMAIN) return Document.predict(text);
+        if (domain < 1 || domain > 6 || text.length() > 256) return 0;
+        if(domain>=4) {
+            int extra=Extra.predict(domain,text);
+            return domain==4 && extra==0 ? Document.predict(text) : extra;
+        }
         String s = key(text);
         if (s.endsWith(".") || s.endsWith("?")) s = s.substring(0, s.length()-1);
         if(s.startsWith("please ")) s=s.substring(7);
@@ -129,10 +135,14 @@ final class Engine {
         private final long[] values;
         private final boolean decimal;
         private final String document;
+        private final Extra extra;
         Preview(int domain, String data, String question) {
             this.domain = domain;
             decimal=domain==1 && data.indexOf('.')>=0;
             op = predict(domain, question);
+            extra=op>=Extra.FIND ? new Extra(domain,op,data,question) : null;
+            if(extra!=null) {document=null; values=null; return;}
+            if(domain>4) throw new IllegalArgumentException("Choose a shortcut or teach a phrase.");
             document=domain==Document.DOMAIN ? data : null;
             if(document!=null) {
                 values=null;
@@ -148,8 +158,10 @@ final class Engine {
             if (!Learned.valid(domain, op, values.length))
                 throw new IllegalArgumentException("Try a shortcut or teach a new phrase.");
         }
-        int size() { return document==null ? values.length : document.length(); }
+        int size() { return extra!=null ? extra.size : document==null ? values.length : document.length(); }
         String scope() {
+            if(extra!=null) return extra.scope();
+            if(document!=null) return op==Document.WORDS?"All text, split on whitespace":"All lines containing non-space text";
             if(op==LEFT || op==USED)
                 return "Budget "+money(values[0])+" with "+(size()-1)+" expense entries. Negatives are refunds. "
                     +(op==USED?"Show percent spent.":"Subtract net spending.");
@@ -167,6 +179,7 @@ final class Engine {
             return (cents/a)+"/"+(denominator/a);
         }
         String approve(int current, String data, String question) {
+            if(extra!=null) return extra.approve(current,data,question);
             if(document!=null) {
                 if(current!=domain || predict(current,question)!=op || !document.equals(data))
                     throw new IllegalStateException("Document changed. Review it again.");

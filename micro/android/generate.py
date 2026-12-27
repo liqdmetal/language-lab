@@ -5,6 +5,7 @@ import json
 from micro import policy
 from .out.document import document
 from .out.statistics import statistic
+from .out.extra import extra
 from micro.runtime import DOMAINS, OPS
 from micro.tree import ARTIFACT, TRAIN, train
 
@@ -37,10 +38,24 @@ def generate():
     for op in (7, 8):
         if not all(document(4, op, n) for n in range(1, limit+1)):
             raise ValueError("non-contiguous document policy")
+    bounds = []
+    for domain in range(4, 7):
+        for op in range(15, 24):
+            permitted = [n for n in range(1, limit+1) if extra(domain, op, n)]
+            low, high = (permitted[0], permitted[-1]) if permitted else (1, 0)
+            if permitted != list(range(low, high+1)) or extra(domain, op, 0) or extra(domain, op, limit+1):
+                raise ValueError("invalid operation bounds")
+            bounds.extend([low, high])
     return """package lab.pocket;
 import java.util.Set;
 final class Learned {
     static final int MAX_TEXT = %d;
+    private static final int[] bounds = {%s};
+    static boolean validExtra(int domain, int op, int size) {
+        if(domain<4 || domain>6 || op<15 || op>23) return false;
+        int offset=((domain-4)*9+op-15)*2;
+        return size>=bounds[offset] && size<=bounds[offset+1];
+    }
     static boolean validText(int domain, int op, int size) {
         return domain == 4 && (op == 7 || op == 8) && size >= 1 && size <= MAX_TEXT;
     }
@@ -56,7 +71,7 @@ final class Learned {
             && (masks[(domain-1)*14+op-1] & (1<<size)) != 0;
     }
 }
-""" % (limit, "\n            ".join(cases), ", ".join(map(str, masks)))
+""" % (limit, ", ".join(map(str, bounds)), "\n            ".join(cases), ", ".join(map(str, masks)))
 
 
 if __name__ == "__main__":
