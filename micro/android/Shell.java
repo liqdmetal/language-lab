@@ -19,6 +19,11 @@ final class Shell {
     void nicknames(Map<String,?> prefs) {nicknames=prefs;}
     boolean waitingForData() {return waiting!=0;}
     String result() {return result;}
+    int mode() {return current;}
+    String expenses() {return current==6 && !result.isEmpty()?data:"";}
+    void spending(String rows,String answer) {
+        clear();current=6;data=rows;result=answer;
+    }
 
     boolean reviewing() {return plan!=null;}
     boolean suggesting() {return !proposed.isEmpty();}
@@ -71,7 +76,7 @@ final class Shell {
         if(q.equals("cancel") || q.equals("no")) {plan=null;waiting=0;proposed="";return "Cancelled.";}
         if(q.equals("help")||q.equals("/help")) {
             plan=null;waiting=0;proposed="";
-            return "Try these commands\n\nfocus help\nhands free\nadd task call supplier due today takes 10 minutes\nwhat fits in 20 minutes\nbrief me\ntask help\nadd twelve and eight\naverage 10 20 30\nsum and median: 4 6 8\ncount words in a short note\ndays between 2028-02-28 and 2028-03-13\ncount links: link button link\n\nteach morning check means average\ntimer five minutes\nremind me tomorrow at 3 pm to call the shop\nevent 2028-05-12 14:30 Team meeting\nsave result\n\nremember numbers groceries as 12 8 4\nsum using groceries then save result\nmemories\nrecall groceries\nforget memory groceries\nmemory help\nschedule help\ndue\ni meant average\n\nFollow up on the same data, or type clear. Open Tools for imports and saved routines.";
+            return "Try these commands\n\ncheck my spending this month\ncompare it with last month\nremind me Friday to review it\nfocus help\nhands free\nadd task call supplier due today takes 10 minutes\nwhat fits in 20 minutes\nbrief me\ntask help\nadd twelve and eight\naverage 10 20 30\nsum and median: 4 6 8\ncount words in a short note\ndays between 2028-02-28 and 2028-03-13\ncount links: link button link\n\nteach morning check means average\ntimer five minutes\nremind me tomorrow at 3 pm to call the shop\nevent 2028-05-12 14:30 Team meeting\nsave result\n\nremember numbers groceries as 12 8 4\nsum using groceries then save result\nmemories\nrecall groceries\nforget memory groceries\nmemory help\nschedule help\ndue\ni meant average\n\nFollow up on the same data, or type clear. Open Tools for imports and saved routines.";
         }
         if(plan!=null && (q.equals("run")||q.equals("confirm")||q.equals("yes"))) return run();
         plan=null;result="";

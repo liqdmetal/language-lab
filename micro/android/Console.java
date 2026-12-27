@@ -18,6 +18,7 @@ import java.util.*;
 public final class Console extends Activity {
     private static final int BG=0xff101919, INK=0xffecf5ef, DIM=0xffa5bab2, GREEN=0xffadf3bd, PANEL=0xff1d2c2a;
     private final Shell shell=new Shell();
+    private final Exchange exchange=new Exchange();
     private LinearLayout history;
     private ScrollView scroll;
     private EditText entry;
@@ -327,7 +328,7 @@ public final class Console extends Activity {
         } catch(IllegalArgumentException bad) {line(bad.getMessage(),DIM);}
     }
     private void due() {
-        suggestion=null;
+        exchange.clear();suggestion=null;
         refreshDue();
         List<String> names=new ArrayList<>();
         for(Schedule s:Prompts.all(this))if(s.due!=0)names.add(s.name);
@@ -577,6 +578,55 @@ public final class Console extends Activity {
         context.setTextColor(dueCount>0?GREEN:DIM);
         context.setText(dueCount>0?dueCount+" due - tap to review":shell.context());
     }
+    private boolean crossExpert(String raw,String query) {
+        long now=SystemClock.elapsedRealtime();
+        java.time.ZonedDateTime clock=java.time.ZonedDateTime.now();
+        try {
+            if(query.matches("/?clear|cancel|no")) {exchange.clear();return false;}
+            if(!exchange.next().isEmpty() && !exchange.reviewing() && !exchange.waiting()
+                    && query.matches("review|review calendar draft"))query=exchange.next();
+            if(exchange.reviewing() && query.matches("run|confirm|yes")) {
+                String result=exchange.approve(clock.toLocalDate(),now);
+                shell.spending(exchange.selection(),result);
+                String next=exchange.next();
+                answer("Spending",result+(next.isEmpty()?"":"\n\nReview Calendar draft?"),result,
+                    next.isEmpty()?null:"Review",next.isEmpty()?null:()->submit(next));
+                return true;
+            }
+            String task=exchange.task(query,clock.toLocalDate(),now);
+            if(task!=null) {
+                exchange.clear();staff(task,Engine.key(task));return true;
+            }
+            if(!exchange.waiting() && Exchange.reminder(query)) {
+                Owner event=exchange.draft(query,Prompts.preferred(this),clock,now);
+                exchange.clear();
+                String preview="Calendar draft for "+java.time.Instant.ofEpochMilli(event.start).atZone(clock.getZone())
+                    .format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMM d, uuuu 'at' h:mm a",Locale.ENGLISH))
+                    +"?\n"+event.title+"\n\nOpen a 30-minute draft. Set alerts and save in Calendar.";
+                reply(preview);
+                reviewPrompt(new AlertDialog.Builder(this).setTitle("Calendar review").setMessage(preview)
+                    .setOnCancelListener(d->reply("No calendar draft opened."))
+                    .setNegativeButton("Cancel",(d,i)->reply("No calendar draft opened."))
+                    .setPositiveButton("Continue",(d,i)->{
+                        long age=SystemClock.elapsedRealtime()-now;
+                        if(age<0 || age>=120000 || event.start<=System.currentTimeMillis()
+                            || !clock.getZone().equals(java.time.ZoneId.systemDefault())) {
+                            reply("Calendar review expired. Ask again.");return;
+                        }
+                        handoff(event);
+                    }));
+                return true;
+            }
+            String message=exchange.route(raw,query,shell.expenses(),clock.toLocalDate(),now);
+            if(message==null)return false;
+            shell.clear();justSaved=null;
+            if(exchange.reviewing())answer("Spending review",message,message,"Run",()->submit("run"));
+            else answer("Expense input",message,message,"Cancel",()->submit("cancel"));
+            return true;
+        } catch(IllegalArgumentException bad) {
+            exchange.clear();shell.submit("cancel");reply(bad.getMessage());return true;
+        }
+    }
     private void submit(String raw) {
         if(raw.length()>32768){line("Input is too long. Use Tools for files.",DIM);return;}
         if(!raw.isEmpty() && raw.trim().isEmpty()) return;
@@ -594,6 +644,7 @@ public final class Console extends Activity {
         FollowUp last=suggestion;
         suggestion=null;
         if(!shell.waitingForData()) {
+            if(crossExpert(raw,query))return;
             FollowUp.Request request=FollowUp.parse(query);
             if(request!=null) {staff(raw,query,last,request);return;}
         }
@@ -618,7 +669,10 @@ public final class Console extends Activity {
                 if(action!=null) {shell.submit("cancel");ownerReview(action);return;}
             } catch(IllegalArgumentException e) {shell.submit("cancel");reply(e.getMessage());return;}
         }
+        boolean running=shell.reviewing() && query.matches("run|confirm|yes");
         String answer=shell.submit(raw);
+        if(running && !shell.result().isEmpty())
+            exchange.completed(shell.mode(),java.time.LocalDate.now(),SystemClock.elapsedRealtime());
         if((answer.startsWith("I couldn't match") || answer.startsWith("Unsure.") || shell.suggesting())
                 && Engine.teachable(query))correction=query;
         reply(answer);
@@ -677,7 +731,7 @@ public final class Console extends Activity {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US")
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT,shell.reviewing()?"Confirm or cancel":"Speak your command");
+            .putExtra(RecognizerIntent.EXTRA_PROMPT,(shell.reviewing() || exchange.reviewing())?"Confirm or cancel":"Speak your command");
         try {startActivityForResult(i,1);}
         catch(ActivityNotFoundException | SecurityException e) {voiceGeneration=-1;line("Speech recognition unavailable. Type a command below.",DIM);}
     }
@@ -720,7 +774,12 @@ public final class Console extends Activity {
     @Override protected void onResume() {super.onResume();resumed=true;tick.run();if(focusScreen)liveClock.run();}
     @Override protected void onPause() {resumed=false;stopWake();context.removeCallbacks(tick);history.removeCallbacks(liveClock);super.onPause();}
     @Override protected void onStop() {
-        if(voiceGeneration<0)suggestion=null;
+        if(voiceGeneration<0) {
+            suggestion=null;
+            if(exchange.waiting() || exchange.reviewing() || !exchange.next().isEmpty())
+                line("Review closed. Ask again to continue.",DIM);
+            exchange.clear();
+        }
         if(pendingMemory!=null) {pendingMemory.dismiss();pendingMemory=null;}
         if(speech!=null)speech.stop();
         super.onStop();

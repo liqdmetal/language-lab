@@ -2,6 +2,16 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.18
+
+Ask **Check my spending this month, compare it with last month, then remind me Friday to review it**. You can also ask each part separately.
+
+1. Paste up to 12 expenses in one currency, separated by semicolons or newlines. For example, in January 2027 use `2027-01-01 14.50 food; 2026-12-03 20 food; 2027-01-01 -2 refund`. An approved spending selection can be reused. There is no bank connection.
+2. Check the calendar months and row counts, then tap **Run**. Totals include only supplied rows in each month, including refunds. The example shows 12.50 against 20.00, or 7.50 less. Missing months never count as zero.
+3. Tap **Review** or say **review calendar draft**. A weekday uses the next occurrence at your preferred reminder time, initially 09:00. You can specify **Friday at 3 pm**. **Continue** opens a one-time 30-minute draft. Choose an alert and save in Android Calendar to receive a reminder.
+
+After a console calculation or report, try **remind me Friday to review it** or **put that on my task list due tomorrow**. Only a generic topic and any report months go into the title. Task changes require confirmation. References expire after two minutes, a date change, an unrelated command or leaving the screen except for voice input. **Clear** also removes the selected rows.
+
 ## Version 0.17
 
 Ask **what's next** or **I have twenty minutes**. The suggested task or the plan's **Start with** task becomes the subject of a short follow-up.
