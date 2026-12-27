@@ -58,6 +58,15 @@ final class Workflow {
     private int index;
     private boolean repeat,playing,planned,clarifying,offering;
     private LocalDate planDay;
+    private boolean revised;
+    private long inputSince;
+    private String partialRows,retained;
+    private String completedChoice;
+    private Map<String,?> preferences=Collections.emptyMap();
+    void preferences(Map<String,?> value) {preferences=value;}
+    String takeChoice() {String result=completedChoice;completedChoice=null;return result;}
+    boolean revised() {return revised && offering;}
+    boolean fallback() {return partialRows!=null && !offering;}
     boolean offering() {return offering;}
     boolean planned() {return planned;}
     private Step pending,previous;
@@ -74,7 +83,7 @@ final class Workflow {
     }
     void clear() {
         name=original=selection=null;index=0;repeat=playing=planned=clarifying=offering=false;planDay=null;
-        previous=null;previousData=totals=null;comparison=null;
+        previous=null;previousData=totals=partialRows=retained=null;comparison=null;revised=false;
         steps.clear();samples.clear();pending=null;preview=null;
     }
     private String stop(String message) {clear();return message;}
@@ -124,9 +133,12 @@ final class Workflow {
         List<String> outcomes=GoalPlanner.goals(q,clarifying);
         if(outcomes.isEmpty()) {
             name="";planned=clarifying=true;started=now;planDay=today;
-            return GoalPlanner.QUESTION;
+            return PlanChoices.question(preferences);
         }
-        List<Step> sequence=new ArrayList<>();
+        return compose(outcomes,now,today,false);
+    }
+    private String compose(List<String> outcomes,long now,LocalDate today,boolean revision) {
+        List<Step> sequence=new ArrayList<>(steps.subList(0,index));
         for(String id:outcomes) {
             Step target=STEPS.get(id);
             if(target==null)return stop("That action is unavailable.");
@@ -140,7 +152,7 @@ final class Workflow {
                     if(producer==null || used(sequence,producer))return stop("Keep the expense steps together.");
                     sequence.add(producer);last=producer;
                 }
-            } else if(last!=null && last.mode==target.mode) {
+            } else if(last!=null && last.mode==target.mode && (sequence.size()>index || previousData!=null)) {
                 if(last.source==Source.TOTALS)return stop("Specify a separate request for the numbers.");
                 target=STEPS.get(id+"-on-same-data");
             }
@@ -150,16 +162,79 @@ final class Workflow {
             if(sequence.size()>4)return stop("Choose at most four steps including required calculations.");
         }
         name="";planned=offering=true;clarifying=false;started=now;planDay=today;
-        steps.addAll(sequence);
-        StringBuilder text=new StringBuilder("Proposed plan");
+        revised=revision;
+        steps.clear();steps.addAll(sequence);
+        if(revision && steps.get(index).source==Source.FRESH) {
+            previous=null;previousData=totals=null;
+        }
+        if(revision && steps.get(index).source!=Source.FRESH && previousData==null)
+            return stop("That link needs fresh input. Start again.");
+        return outline();
+    }
+    private String outline() {
+        StringBuilder text=new StringBuilder(revised?"Revised plan":"Proposed plan");
         for(int i=0;i<steps.size();i++) {
             Step step=steps.get(i);
             text.append("\n").append(i+1).append(". ").append(step.label);
-            if(step.source==Source.FRESH)text.append(" (").append(GoalPlanner.INPUT[step.mode]).append(")");
+            if(i<index)text.append(" (done)");
+            else if(i==index && retained!=null)text.append(" (current input, review again)");
+            else if(i==index && partialRows!=null)text.append(" (available rows only)");
+            else if(step.source==Source.FRESH)text.append(" (").append(GoalPlanner.INPUT[step.mode]).append(")");
             if(step.terminal())text.append(" (this month vs last)");
             if(step.source==Source.REMINDER)text.append("\nCalendar draft needs separate review.");
         }
-        return text.append("\n\nStart plan? Each step needs approval.").toString();
+        return text.append(revised?"\n\nAccept changes? Review each remaining step.":"\n\nStart plan? Each step needs approval.").toString();
+    }
+    private void discardReview() {
+        preview=null;selection=null;comparison=null;pending=null;completed=null;
+    }
+    private String revise(String q,long now,LocalDate today) {
+        boolean droppedReminder=steps.get(steps.size()-1).source==Source.REMINDER;
+        // Only carry an unapproved fresh selection to a compatible replacement.
+        Step old=preview!=null?pending:null;
+        String candidate=selection;
+        retained=null;
+        discardReview();
+        if(q.equals("replace input")) {
+            while(index>0 && steps.get(index).source!=Source.FRESH)index--;
+            previous=null;previousData=totals=partialRows=retained=null;
+            started=now;revised=offering=true;
+            return "Re-enter data from step "+(index+1)+". Later approvals cleared.\n"+outline();
+        }
+        if(q.equals("use available rows") && partialRows!=null) {
+            String answer=compose(Collections.singletonList("category-totals"),now,today,true);
+            return "Category totals only. No comparison or reminder.\n"+answer;
+        }
+        partialRows=null;
+        try {
+            List<String> goals=GoalPlanner.goals(q.substring("replan ".length()),false);
+            if(goals.isEmpty())return stop("Choose a specific goal. Plan closed.");
+            String answer=compose(goals,now,today,true);
+            if(!active())return answer;
+            Step first=steps.get(index);
+            if(old!=null && old.source==Source.FRESH && first.source==Source.FRESH && old.mode==first.mode) {
+                if(old.mode!=6 || !steps.get(steps.size()-1).terminal() || bothMonths(candidate,today)) {
+                    retained=candidate;
+                    answer=outline();
+                }
+            }
+            if(first.terminal() && !bothMonths(previousData,today)) {
+                while(index>0 && steps.get(index).source!=Source.FRESH)index--;
+                previous=null;previousData=totals=null;
+                return "Both months needed. Replace the expense rows.\n"+outline();
+            }
+            return (droppedReminder && steps.get(steps.size()-1).source!=Source.REMINDER?
+                "Reminder removed.\n":"")+answer;
+        } catch(IllegalArgumentException bad) {return stop("Plan closed. "+bad.getMessage());}
+    }
+    private static boolean bothMonths(String value,LocalDate today) {
+        Extra rows=new Extra(6,Extra.TOTALS,value,"Category totals");
+        java.time.YearMonth month=java.time.YearMonth.from(today);
+        return !rows.amountsIn(month).isEmpty() && !rows.amountsIn(month.minusMonths(1)).isEmpty();
+    }
+    private String finish() {
+        if(planned)completedChoice=PlanChoices.choice(steps.get(steps.size()-1).id);
+        return stop("Workflow complete.");
     }
     private String ask() {
         if(planned && pending.mode==6 && steps.get(steps.size()-1).terminal())
@@ -203,7 +278,7 @@ final class Workflow {
         return submit(raw,saved,now,LocalDate.now());
     }
     String submit(String raw,Map<String,?> saved,long now,LocalDate today) {
-        change=null;completed=null;
+        change=null;completed=null;completedChoice=null;
         String q=Engine.key(raw).replaceFirst("[?.]$","");
         if(!active()) {
             try {
@@ -221,13 +296,26 @@ final class Workflow {
             : playing ? !original.equals(saved.get(name)) : saved.containsKey(name);
         if(now<started || now-started>=120000 || changed)
             return stop("Workflow changed or expired. Start again.");
+        if(planned && (previousData!=null || partialRows!=null || retained!=null || preview!=null) && (now<inputSince || now-inputSince>=120000))
+            return stop("Source input expired. Start again.");
+        // A pasted document is always data, even if it reads like a revision.
+        if(planned && !clarifying && (offering || reviewing() || pending.mode!=4)
+                && (q.startsWith("replan ") || q.equals("replace input") || q.equals("use available rows") && fallback()))
+            return revise(q,now,today);
         if(clarifying) {
             try {return propose(q,now,today);}
             catch(IllegalArgumentException bad) {return stop("No plan started. "+bad.getMessage());}
         }
         if(offering) {
-            if(!q.matches("start|start plan"))return stop("No plan started. Ask again or say planning help.");
-            offering=false;playing=true;pending=steps.get(0);started=now;
+            if(!(revised?q.equals("accept changes"):q.matches("start|start plan")))
+                return stop("No plan started. Ask again or say planning help.");
+            offering=revised=false;playing=true;pending=steps.get(index);started=now;
+            if(partialRows!=null || retained!=null) {
+                String value=retained!=null?retained:partialRows;
+                retained=partialRows=null;
+                return prepare(value,now);
+            }
+            if(pending.source!=Source.FRESH)return linked(today,now);
             return ask();
         }
         if(reviewing()) {
@@ -246,9 +334,10 @@ final class Workflow {
             if(!playing && !repeat) {steps.add(pending);samples.add(selection);}
             index++;pending=null;selection=null;preview=null;started=now;
             if(playing || repeat) {
-                if(index==steps.size())return result+"\n\n"+(playing?stop("Workflow complete."):save(now));
+                if(index==steps.size())return result+"\n\n"+(playing?finish():save(now));
                 if(playing) {
                     pending=steps.get(index);
+                    if(planned && pending.source==Source.FRESH) {previous=null;previousData=totals=null;}
                     return result+"\n\n"+(pending.source==Source.FRESH?ask():linked(today,now));
                 }
                 return result+"\n\nRepeat step "+(index+1)+" - "+steps.get(index).label;
@@ -274,17 +363,18 @@ final class Workflow {
             if(colon<0)return ask();
             input=input.substring(colon+1).trim();
         }
-        if(planned && q.matches("start|start plan"))return ask();
+        if(planned && q.matches("start|start plan|accept changes"))return ask();
         if(input.isEmpty() || input.length()>4096 || q.matches("run|confirm|yes"))return ask();
         String value=pending.mode==1?Shell.numbers(input):input;
         if(value==null)return ask();
         if(pending.mode==6)value=value.replaceAll("; *","\n");
+        if(planned) {partialRows=null;inputSince=now;}
         if(planned && pending.mode==6 && steps.get(steps.size()-1).terminal()) {
             try {
-                Extra rows=new Extra(6,Extra.TOTALS,value,"Category totals");
-                java.time.YearMonth month=java.time.YearMonth.from(today);
-                if(rows.amountsIn(month).isEmpty() || rows.amountsIn(month.minusMonths(1)).isEmpty())
-                    return "Both months are required. "+ask();
+                if(!bothMonths(value,today)) {
+                    partialRows=value;
+                    return "Both months are required. "+ask()+"\nOr say use available rows for category totals only, without comparison or reminder.";
+                }
             } catch(IllegalArgumentException invalid) {return invalid.getMessage()+" "+ask();}
         }
         if(repeat && value.equals(samples.get(index)))return "Use different input for this example.\n"+ask();

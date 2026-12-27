@@ -2,6 +2,22 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.29
+
+### Change a plan in progress
+
+Use these commands in a temporary goal plan. Saved workflows and teaching sessions keep their original order.
+
+- **Replan median** replaces all unfinished steps with Median. Try **review my numbers**, start the plan, provide numbers and run Sum first. The revised outline marks Sum done. **Accept changes** brings up a fresh review for Median. **Run** is separate. To switch tools, try **replan median then count words**. Pocket asks for new text after the calculation.
+- **Replace input** returns to the step that collected the current selection and clears the dependent approvals. Accept the revision, enter corrected data and review each affected step again.
+- If a spending comparison lacks one month, supply both months or choose **Use available rows**. Pocket proposes category totals only, explicitly dropping the comparison and any reminder. Accept the change, then review before running.
+
+New goals use the same limited vocabulary and four-step limit as the planner. An unsupported revision closes the plan. While Pocket is asking for document text, a phrase like ?replan median? is treated as document content. Wait for the review screen to revise. Revising a plan does not extend the two-minute lifetime of its source data.
+
+**Enable plan learning** asks permission to rank three choices for **review my spending** by how often you complete them. These are comparisons, largest category totals and recurring charge checks. Only local counts up to 99 per option are retained. No option runs automatically. **Plan preferences** shows counts. **Disable plan learning** erases them. This setting starts off and is independent of saved workflows and shortcut learning.
+
+[ReplanChecks](ReplanChecks.java) measured revising the remaining steps to Median after Sum on a Pixel 9 Pro. In 100 warm trials the median was 75 microseconds and p95 was 98 microseconds, excluding speech, rendering and executing the calculation. Typed device checks covered input correction, fallback without a reminder, preference ranking and erasure.
+
 ## Version 0.28
 
 ### Plan from a goal

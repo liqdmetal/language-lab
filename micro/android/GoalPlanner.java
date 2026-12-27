@@ -8,10 +8,9 @@ final class GoalPlanner {
     static final String HELP="Try these goals\n\nCompare my spending with last month and remind me tomorrow\n"
         +"Find my largest category total\nCheck my document for dates and duplicate lines\n"
         +"Review my deadline\nPlan workflow sum and average then count words\n\n"
-        +"Review the plan and say start plan. Each action needs approval. Say cancel to stop.";
+        +"Say start plan. During review try replan median, replace input or cancel. Say accept changes to continue. Each step needs approval.\n\nEnable plan learning ranks completed spending choices. Try plan preferences.";
     static final String[] INPUT={"","enter numbers","enter link and button labels","enter on or off states",
         "paste text","enter two dates","enter expense rows"};
-    static final String QUESTION="Which spending review? Say compare months, largest category total, or check recurring charges.";
     private static final Pattern JOIN=Pattern.compile("(?:, ?(?:and then |and |then )?| (?:and then|then|and) )");
     private static final Pattern CATEGORY=Pattern.compile("(?:what is |find |show |calculate )?(?:my |the )?(largest|highest|smallest|lowest|average|median) category total");
     private static final Pattern COMPARE=Pattern.compile("compare (?:my )?(?:spending|expenses)(?: this month)? (?:with|to|against) last month");

@@ -968,11 +968,33 @@ public final class Console extends Activity {
             line("Workflow expired. Start again.",DIM);
         }
     };
+    private SharedPreferences planPreferences() {return getSharedPreferences("plan_choices",MODE_PRIVATE);}
+    private void planSetting(String q) {
+        shell.clear();exchange.clear();suggestion=null;offered=null;
+        SharedPreferences prefs=planPreferences();
+        if(q.equals("plan preferences")) {reply(PlanChoices.status(prefs.getAll()));return;}
+        boolean enable=q.equals("enable plan learning");
+        line("Plan preferences",DIM);
+        reviewPrompt(new AlertDialog.Builder(this).setTitle(enable?"Learn spending preferences?":"Erase plan preferences?")
+            .setMessage(enable?"Count completed spending plans locally to order the choices for Review my spending. No inputs or results saved. You still choose each time.":"Turn off ranking and erase the three counts. Saved workflows stay unchanged.")
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton(enable?"Enable":"Erase",(d,i)->{
+                if(enable)prefs.edit().putBoolean(PlanChoices.ENABLED,true).apply();
+                else prefs.edit().clear().apply();
+                reply(enable?"Plan learning on. Try plan preferences.":"Plan learning off. Counts erased.");
+            }));
+    }
     private void workflow(String raw) {
         entry.removeCallbacks(expireWorkflow);
         shell.clear();exchange.clear();justSaved=null;resetWindow();
         SharedPreferences store=getSharedPreferences("workflows",MODE_PRIVATE);
+        SharedPreferences choices=planPreferences();
+        Map<String,?> ranks=choices.getAll();
+        workflow.preferences(ranks);
         String text=workflow.submit(raw,store.getAll(),SystemClock.elapsedRealtime());
+        String choice=workflow.takeChoice();
+        if(choice!=null && PlanChoices.enabled(ranks))
+            choices.edit().putInt(choice,Math.min(99,PlanChoices.count(ranks,choice)+1)).apply();
         if(workflow.active())entry.postDelayed(expireWorkflow,120000);
         Exchange completed=workflow.takeComparison();
         if(completed!=null) {
@@ -998,7 +1020,8 @@ public final class Console extends Activity {
                     reply(saving?"Saved. Try run workflow "+change.name+".":"Workflow forgotten.");
                 }));
         } else if(workflow.active()) {
-            String button=workflow.offering()?"Start plan":workflow.reviewing()?"Run":workflow.canFinish()?"Finish example":"Cancel";
+            String button=workflow.revised()?"Accept changes":workflow.fallback()?"Use available rows":
+                workflow.offering()?"Start plan":workflow.reviewing()?"Run":workflow.canFinish()?"Finish example":"Cancel";
             answer(workflow.planned()?"Planner":"Workflow",text,text,button,()->submit(Engine.key(button)));
         } else reply(text);
     }
@@ -1016,6 +1039,9 @@ public final class Console extends Activity {
         lastReply="";
         String previous=correction;correction="";
         String query=Engine.key(raw).replaceFirst("[?.]$","");
+        if(!workflow.active() && !shell.waitingForData() && !exchange.waiting() && PlanChoices.handles(query)) {
+            planSetting(query);return;
+        }
         if(!shell.waitingForData() && !exchange.waiting() && workflow.handles(query)) {
             suggestion=null;offered=null;workflow(raw);return;
         }
