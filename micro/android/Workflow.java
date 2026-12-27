@@ -12,7 +12,7 @@ final class Workflow {
     private static final Pattern COMMAND=Pattern.compile("(learn|run|forget) workflow ([a-z]{2,16}(?: [a-z]{2,16})?)");
     private static final int LIMIT=20;
     private enum Source { FRESH, SAME, TOTALS, MONTHS, REMINDER }
-    private static final class Step {
+    static final class Step {
         final int mode;
         final String title,id,label;
         final Source source;
@@ -21,6 +21,7 @@ final class Workflow {
             label=title+(source==Source.SAME?" on same data":source==Source.TOTALS?" on totals":"");
             id=Engine.key(label).replace(' ','-');
         }
+        boolean fresh() {return source==Source.FRESH;}
         boolean terminal() {return source==Source.MONTHS || source==Source.REMINDER;}
         boolean accepts(Step previous) {
             if(previous!=null && previous.terminal())return false;
@@ -58,6 +59,13 @@ final class Workflow {
     private int index;
     private boolean repeat,playing,planned,clarifying,offering;
     private LocalDate planDay;
+    private Map<String,?> missions=Collections.emptyMap();
+    private Mission mission;
+    private Mission.Change missionChange;
+    void missions(Map<String,?> data) {missions=data;}
+    Mission.Change takeMissionChange() {
+        Mission.Change result=missionChange;missionChange=null;return result;
+    }
     private boolean revised;
     private long inputSince;
     private String partialRows,retained;
@@ -79,9 +87,10 @@ final class Workflow {
     boolean reviewing() {return preview!=null || comparison!=null;}
     boolean canFinish() {return active() && !playing && !repeat && pending==null && index>=2;}
     boolean handles(String q) {
-        return active() || GoalPlanner.handles(q) || q.matches("workflows|workflow help|(?:learn|run|forget) workflow(?: .*)?");
+        return active() || Mission.handles(q) || GoalPlanner.handles(q) || q.matches("workflows|workflow help|(?:learn|run|forget) workflow(?: .*)?");
     }
     void clear() {
+        mission=null;
         name=original=selection=null;index=0;repeat=playing=planned=clarifying=offering=false;planDay=null;
         previous=null;previousData=totals=partialRows=retained=null;comparison=null;revised=false;
         steps.clear();samples.clear();pending=null;preview=null;
@@ -91,8 +100,8 @@ final class Workflow {
         for(Step s:sequence)if(s.title.equals(step.title))return true;
         return false;
     }
-    private static List<Step> decode(Object record) {
-        if(!(record instanceof String) || !((String)record).matches("[a-z-]{2,48}(,[a-z-]{2,48}){1,3}"))
+    static List<Step> decode(Object record,boolean single) {
+        if(!(record instanceof String) || !((String)record).matches("[a-z-]{2,48}(,[a-z-]{2,48}){0,3}"))
             throw new IllegalArgumentException("Invalid saved workflow.");
         List<Step> result=new ArrayList<>();
         for(String token:((String)record).split(",")) {
@@ -100,9 +109,10 @@ final class Workflow {
             if(s==null || used(result,s) || !s.accepts(result.isEmpty()?null:result.get(result.size()-1)))throw new IllegalArgumentException("Invalid saved action.");
             result.add(s);
         }
+        if(!single && result.size()<2)throw new IllegalArgumentException("Invalid saved workflow.");
         return result;
     }
-    private static String describe(List<Step> sequence) {
+    static String describe(List<Step> sequence) {
         List<String> labels=new ArrayList<>();
         for(Step step:sequence)labels.add(step.label);
         return String.join(" then ",labels);
@@ -121,11 +131,57 @@ final class Workflow {
     }
     private Change change;
     Change takeChange() {Change c=change;change=null;return c;}
-    private String save(long now) {
+    private String ids() {
         List<String> ids=new ArrayList<>();
         for(Step step:steps)ids.add(step.id);
-        change=new Change(name,String.join(",",ids),null,steps,now);
+        return String.join(",",ids);
+    }
+    private String save(long now) {
+        change=new Change(name,ids(),null,steps,now);
         return stop("Both examples match. Review the workflow.");
+    }
+    private String missionCommand(String q,LocalDate today,long now) {
+        if(q.equals("mission help"))return Mission.HELP;
+        if(q.equals("missions"))return Mission.list(missions);
+        if(q.equals("resume mission")) {
+            Mission next=Mission.next(missions);
+            if(next==null)return "No unfinished missions. Try missions.";
+            q="resume mission "+next.name;
+        }
+        Matcher m=Mission.COMMAND.matcher(q);
+        if(!m.matches() || m.group(1).equals("new")!=(m.group(3)!=null))
+            return stop("Try mission help.");
+        String action=m.group(1),key=m.group(2);
+        Object old=missions.get(key);
+        if(action.equals("forget")) {
+            if(old==null)return stop("Unknown mission.");
+            missionChange=new Mission.Change(key,null,old,today,now);
+            return stop("Review mission removal.");
+        }
+        if(action.equals("resume")) {
+            Mission saved=Mission.read(key,old);
+            if(saved.finished())return saved.summary();
+            name="";planned=offering=true;planDay=today;started=now;
+            mission=saved;steps.addAll(saved.steps);index=saved.restart();
+            return saved.summary()+"\n"+outline();
+        }
+        if(old!=null)return stop("Name already used. Resume or forget mission "+key+".");
+        if(missions.size()>=20)return stop("Forget a mission first. Limit 20.");
+        if(action.equals("new")) {
+            String plan=propose(m.group(3),now,today);
+            if(!offering)return stop(clarifying?"Choose a specific goal first.":plan);
+        }
+        if(!planned || clarifying || revised || mission!=null || steps.isEmpty())
+            return stop("Save a temporary plan during review. Try mission help.");
+        Mission next=new Mission(key,ids(),index,today);
+        missionChange=new Mission.Change(key,next,null,today,now);
+        return stop("Review mission.");
+    }
+    private void checkpoint(LocalDate today,long now) {
+        if(mission==null)return;
+        Mission next=new Mission(mission.name,ids(),index,today);
+        missionChange=new Mission.Change(next.name,next,mission.encode(),today,now);
+        mission=next;
     }
     // Resolve missing producers, then choose a link only when the previous
     // approved selection has the right type. Never infer cross-domain coercions.
@@ -183,6 +239,7 @@ final class Workflow {
             if(step.terminal())text.append(" (this month vs last)");
             if(step.source==Source.REMINDER)text.append("\nCalendar draft needs separate review.");
         }
+        if(mission!=null && revised)text.append("\nAccepting updates mission ").append(mission.name).append(".");
         return text.append(revised?"\n\nAccept changes? Review each remaining step.":"\n\nStart plan? Each step needs approval.").toString();
     }
     private void discardReview() {
@@ -234,7 +291,7 @@ final class Workflow {
     }
     private String finish() {
         if(planned)completedChoice=PlanChoices.choice(steps.get(steps.size()-1).id);
-        return stop("Workflow complete.");
+        return stop(mission==null?"Workflow complete.":"Mission "+mission.name+" analysis complete.");
     }
     private String ask() {
         if(planned && pending.mode==6 && steps.get(steps.size()-1).terminal())
@@ -247,7 +304,7 @@ final class Workflow {
         if(q.equals("workflows")) {
             List<String> rows=new ArrayList<>();
             for(String k:new TreeSet<>(saved.keySet())) {
-                try {rows.add(k+"\n"+describe(decode(saved.get(k))));}
+                try {rows.add(k+"\n"+describe(decode(saved.get(k),false)));}
                 catch(IllegalArgumentException bad) {rows.add(k+" (invalid)");}
             }
             return rows.isEmpty()?"No workflows. Try workflow help.":String.join("\n\n",rows);
@@ -264,7 +321,7 @@ final class Workflow {
             return "Example 1 · "+name+"\nRun two to four different actions, one at a time. Try sum: 12 18. Say finish example when done.";
         }
         if(!saved.containsKey(key))return "Unknown workflow. Try workflows.";
-        List<Step> sequence=decode(saved.get(key));
+        List<Step> sequence=decode(saved.get(key),false);
         String stored=(String)saved.get(key);
         if(m.group(1).equals("forget")) {
             change=new Change(key,null,stored,sequence,now);
@@ -278,26 +335,37 @@ final class Workflow {
         return submit(raw,saved,now,LocalDate.now());
     }
     String submit(String raw,Map<String,?> saved,long now,LocalDate today) {
-        change=null;completed=null;completedChoice=null;
+        change=null;completed=null;completedChoice=null;missionChange=null;
         String q=Engine.key(raw).replaceFirst("[?.]$","");
         if(!active()) {
             try {
+                if(Mission.handles(q))return missionCommand(q,today,now);
                 if(q.equals("planning help") || q.equals("plan workflow"))return GoalPlanner.HELP;
                 if(GoalPlanner.handles(q))return propose(q,now,today);
+                planDay=today;
                 return begin(q,saved,now);
             }
             catch(IllegalArgumentException bad) {return stop(bad.getMessage());}
         }
-        if(q.startsWith("forget workflow ")) {
+        if(q.startsWith("forget workflow ") && (pending==null || pending.mode!=4 || reviewing())) {
             clear();return submit(raw,saved,now);
         }
         if(q.matches("cancel|no|/?clear"))return stop("Workflow closed.");
-        boolean changed=planned ? !today.equals(planDay)
-            : playing ? !original.equals(saved.get(name)) : saved.containsKey(name);
+        boolean changed=!today.equals(planDay) || (!planned &&
+            (playing ? !original.equals(saved.get(name)) : saved.containsKey(name)));
+        if(mission!=null && !mission.encode().equals(missions.get(mission.name)))
+            return stop("Mission changed. Resume it again.");
         if(now<started || now-started>=120000 || changed)
             return stop("Workflow changed or expired. Start again.");
         if(planned && (previousData!=null || partialRows!=null || retained!=null || preview!=null) && (now<inputSince || now-inputSince>=120000))
             return stop("Source input expired. Start again.");
+        if(mission!=null && q.equals("pause mission"))return stop("Paused. Try resume mission "+mission.name+".");
+        if(planned && (offering || reviewing() || clarifying || pending.mode!=4)) {
+            if(q.startsWith("save mission ") || q.startsWith("forget mission ")) {
+                try {return missionCommand(q,today,now);}
+                catch(IllegalArgumentException bad) {return stop(bad.getMessage());}
+            }
+        }
         // A pasted document is always data, even if it reads like a revision.
         if(planned && !clarifying && (offering || reviewing() || pending.mode!=4)
                 && (q.startsWith("replan ") || q.equals("replace input") || q.equals("use available rows") && fallback()))
@@ -309,6 +377,7 @@ final class Workflow {
         if(offering) {
             if(!(revised?q.equals("accept changes"):q.matches("start|start plan")))
                 return stop("No plan started. Ask again or say planning help.");
+            if(revised)checkpoint(today,now);
             offering=revised=false;playing=true;pending=steps.get(index);started=now;
             if(partialRows!=null || retained!=null) {
                 String value=retained!=null?retained:partialRows;
@@ -333,6 +402,7 @@ final class Workflow {
             previous=pending;previousData=selection;comparison=null;
             if(!playing && !repeat) {steps.add(pending);samples.add(selection);}
             index++;pending=null;selection=null;preview=null;started=now;
+            checkpoint(today,now);
             if(playing || repeat) {
                 if(index==steps.size())return result+"\n\n"+(playing?finish():save(now));
                 if(playing) {

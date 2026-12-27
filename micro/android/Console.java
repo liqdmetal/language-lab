@@ -991,7 +991,36 @@ public final class Console extends Activity {
         SharedPreferences choices=planPreferences();
         Map<String,?> ranks=choices.getAll();
         workflow.preferences(ranks);
+        SharedPreferences missions=getSharedPreferences("missions",MODE_PRIVATE);
+        workflow.missions(missions.getAll());
         String text=workflow.submit(raw,store.getAll(),SystemClock.elapsedRealtime());
+        Mission.Change update=workflow.takeMissionChange();
+        if(update!=null) {
+            if(!update.progress) {
+                boolean forget=update.value==null;
+                line(text,INK);
+                reviewPrompt(new AlertDialog.Builder(this).setTitle(forget?"Forget mission?":"Save mission?")
+                    .setMessage(update.description)
+                    .setNegativeButton("Cancel",(d,i)->reply("No changes made."))
+                    .setPositiveButton(forget?"Forget":"Save",(d,i)->{
+                        if(!update.valid(missions.getAll(),java.time.LocalDate.now(),SystemClock.elapsedRealtime())) {
+                            reply("Mission changed or expired. Ask again.");return;
+                        }
+                        if(forget) {
+                            missions.edit().remove(update.name).apply();reply("Mission forgotten.");
+                        } else {
+                            missions.edit().putString(update.name,update.value).apply();
+                            String resume="resume mission "+update.name;
+                            answer("Mission saved","Try "+resume,"Mission saved.","Resume",()->submit(resume));
+                        }
+                    }));
+                return;
+            }
+            if(!update.valid(missions.getAll(),java.time.LocalDate.now(),SystemClock.elapsedRealtime())) {
+                workflow.clear();reply("Mission changed. Resume it again.");return;
+            }
+            missions.edit().putString(update.name,update.value).apply();
+        }
         String choice=workflow.takeChoice();
         if(choice!=null && PlanChoices.enabled(ranks))
             choices.edit().putInt(choice,Math.min(99,PlanChoices.count(ranks,choice)+1)).apply();

@@ -2,6 +2,21 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.30
+
+### Continue a mission across days
+
+Try **new mission atlas to sum then count words**. Confirm the actions and local storage, tap **Resume**, then **Start plan**. Run Sum with sample numbers. Say **pause mission** and later **resume mission atlas**. The remaining word count asks for fresh text. **Save mission atlas** can also capture a temporary plan at its outline or a step review.
+
+- **Missions** lists progress and next actions. **Resume mission** suggests the least recently updated unfinished mission, breaking same-day ties by name. You still review the plan before it starts.
+- Approved actions update the checkpoint. **Replan** and **replace input** update a saved mission only after **Accept changes**. Pausing or leaving the app drops pending reviews. Completed missions show their status without rerunning.
+- Independent completed steps stay done. If an unfinished step needs previous data, the outline explains where to restart. For example, an interrupted category comparison needs the expense rows again. Relative dates refer to the new session. A calendar handoff needs separate review and is never recorded as a completed calendar event.
+- **Forget mission atlas** requests confirmation to remove that record. Projects, tasks, workflows and other missions are unaffected.
+
+A mission holds up to four supported planner actions. Use one or two non-sensitive words for the name, each 2 to 16 letters. The limit is 20 saved missions including finished ones. App-private preferences store the name, action IDs and links, last progress date and completed step count. They exclude goal text, input, results and approvals. No background worker runs missions. See **mission help**.
+
+[MissionChecks](MissionChecks.java) tests simulated restarts across dates, independent and linked steps, revisions, expiration, corruption and deletion. A typed Pixel check confirmed that after a cold app restart the two-step sample resumed at Count words, completed and could be removed.
+
 ## Version 0.29
 
 ### Change a plan in progress
