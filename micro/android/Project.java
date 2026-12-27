@@ -10,7 +10,7 @@ final class Project {
         +"add task check draft due tomorrow takes 10 minutes in group atlas\n"
         +"save that for project atlas\nset project atlas to 20 minutes\nresume project atlas\nwhere did I leave off\n"
         +"plan project atlas\nprojects\nforget project atlas";
-    private static final String LAST="@last";
+    static final String LAST="@last";
     private static final Pattern WRITE=Pattern.compile("(?i)(?:remember|save) project (.+?) as (.+)");
     static final Pattern CAPTURE=Pattern.compile("save (?:this|that|the result) for project ([a-z ]{1,32})");
     private static final Pattern SET=Pattern.compile("set project (.+?) to (.+)");

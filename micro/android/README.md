@@ -2,6 +2,18 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.20
+
+Ask **suggest something** for one task or **suggest something for 15 minutes** to start a new time window. A time limit excludes tasks without a usable estimate and accounts for your measured pace. Asking without a duration uses the current plan window and project scope, if any.
+
+**Enable suggestions** opens a confirmation. Once enabled, Pocket can show one private task title on its own home screen at launch and refresh that screen while idle. Automatic suggestions are silent and off by default. There is no new background service, calendar access or notification.
+
+- A live timer comes first. Pocket offers status or a chance to resume a paused task. Starting or resuming always requires confirmation.
+- Otherwise Pocket prioritizes overdue, due-today, urgent and due-tomorrow tasks. It can also surface unfinished work from earlier days and tasks in the last saved project. That project breaks equal deadline and urgency ties.
+- **Quiet today** hides automatic suggestions through the current local date. Direct requests and existing reminders still work. **Disable suggestions** removes the setting and quiet date. **Suggestion help** lists commands.
+
+The time shown is an estimate. The shortcut rechecks the task before review. A tap within the first minute can still review an exact fit, with a warning if it may overrun.
+
 ## Version 0.19
 
 Pocket can resume a project after a restart. Try these commands in order.

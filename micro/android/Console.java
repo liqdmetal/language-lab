@@ -22,7 +22,8 @@ public final class Console extends Activity {
     private LinearLayout history;
     private ScrollView scroll;
     private EditText entry;
-    private TextView send,replyToggle,context,talk,wakeToggle;
+    private TextView send,replyToggle,context,talk,wakeToggle,quiet;
+    private boolean home,automaticCard;
     private Runnable shortcut;
     private String shortcutTitle;
     private Wake wake;
@@ -96,7 +97,12 @@ public final class Console extends Activity {
     private String correction="";
     private Schedule justSaved;
     private final Runnable tick=new Runnable() {
-        public void run() {refreshDue();context.postDelayed(this,60000);}
+        public void run() {
+            refreshDue();
+            if(home && entry.length()==0 && voiceGeneration<0 && wake==null && !wakePending
+                    && (pendingMemory==null || !pendingMemory.isShowing()))homeScreen();
+            context.postDelayed(this,60000);
+        }
     };
     private void refreshDue() {
         dueCount=Prompts.refresh(this);
@@ -207,6 +213,8 @@ public final class Console extends Activity {
             Staff.Task t=begin?p.task(start.group(1)):p.active;
             preview=(begin?"Start timing":run?"Resume timing":"Pause timing")+"?\n"+t.display(view.today)
                 +(run?"\nTime continues while you use other apps.":"\nThe plan deadline stays fixed.");
+            if(run && deadline!=0 && p.remainingWork(t)>Pace.remaining(deadline,p.now))
+                preview+="\nThis may run past your time window.";
             apply=()->{
                 Pace fresh=pace(view,tasks);
                 tasks.edit().putString(Pace.TIMER,fresh.timer(fresh.task(Integer.toString(t.id)),run)).apply();
@@ -437,6 +445,69 @@ public final class Console extends Activity {
         } catch(IllegalArgumentException e) {line(e.getMessage(),DIM);}
         return true;
     }
+    private SharedPreferences assistance() {return getSharedPreferences("suggestions",MODE_PRIVATE);}
+    private void homeScreen() {
+        if(Suggestion.enabled(assistance().getAll(),java.time.LocalDate.now()) && offer(true,0))return;
+        suggestion=null;lastReply="";
+        show("Try saying I have 20 minutes","What can I help with?",INK);
+        home=true;
+    }
+    private Pace currentPace() {
+        SharedPreferences tasks=getSharedPreferences("tasks",MODE_PRIVATE);
+        long now=SystemClock.elapsedRealtime();
+        Map<String,?> data=tasks.getAll();
+        return new Pace(new Staff(data,java.time.LocalDate.now(),now),data,now,boot());
+    }
+    private String lastProject() {
+        return getSharedPreferences("projects",MODE_PRIVATE).getString(Project.LAST,"");
+    }
+    private boolean offer(boolean automatic,int minutes) {
+        Pace p=currentPace();
+        if(minutes>0) {resetWindow();deadline=p.now+minutes*60000L;}
+        Suggestion choice=Suggestion.pick(p,deadline,planGroup,lastProject(),automatic);
+        if(choice==null) {
+            if(!automatic)reply(deadline==0?"No open task to suggest.":Pace.remaining(deadline,p.now)==0?
+                "Time window ended. Try suggest something for 15 minutes.":"No estimated task fits this window.");
+            return false;
+        }
+        show(choice.heading,choice.body,INK);
+        home=automaticCard=automatic;
+        suggestion=new FollowUp(choice.task,p.list.today,p.now,deadline,planGroup);
+        shortcutTitle=choice.label;
+        shortcut=()->{
+            Pace fresh=currentPace();
+            if(!choice.validForReview(p,fresh,deadline,planGroup,lastProject(),automatic)) {
+                suggestion=null;reply("Suggestion changed or expired. Ask for a new one.");return;
+            }
+            submit(choice.command);
+        };
+        lastReply=automatic?"":choice.heading+". "+choice.body;
+        controls();
+        if(!automatic)say(lastReply);
+        return true;
+    }
+    private void assist(String q) {
+        shell.clear();exchange.clear();suggestion=null;justSaved=null;
+        SharedPreferences settings=assistance();
+        if(q.endsWith(" help")) {line(Suggestion.HELP,INK);return;}
+        if(q.equals("enable suggestions")) {
+            line("Home suggestions",DIM);
+            reviewPrompt(new AlertDialog.Builder(this).setTitle("Show a suggestion on open?")
+                .setMessage("Pocket may show a private task title on the home screen using deadlines, timers, pace and your last saved project. No spoken alerts or notifications. Say disable suggestions to stop.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,i)->{
+                    settings.edit().putBoolean(Suggestion.ENABLED,true).remove(Suggestion.QUIET).apply();
+                    homeScreen();
+                }));
+        } else if(q.equals("disable suggestions")) {
+            settings.edit().clear().apply();reply("Home suggestions off.");
+        } else if(q.equals("quiet today")) {
+            settings.edit().putString(Suggestion.QUIET,java.time.LocalDate.now().toString()).apply();
+            reply("Home suggestions paused for today. Reminders are unchanged.");
+        } else {
+            try {offer(false,q.equals("suggest something")?0:TimePlan.minutes(q.substring("suggest something for ".length())));}
+            catch(IllegalArgumentException e) {reply(e.getMessage());}
+        }
+    }
     private void project(String raw,String query,String result) {
         shell.clear();exchange.clear();suggestion=null;justSaved=null;correction="";
         lastReply="";
@@ -610,6 +681,7 @@ public final class Console extends Activity {
         show("",value,color);
     }
     private void show(String heading,String body,int color) {
+        home=automaticCard=false;
         focusScreen=false;
         history.removeCallbacks(liveClock);
         shortcut=null;shortcutTitle=null;
@@ -629,6 +701,7 @@ public final class Console extends Activity {
     }
     private void controls() {
         boolean empty=entry.length()==0;
+        quiet.setVisibility(automaticCard && empty?View.VISIBLE:View.GONE);
         send.setText(empty?(shortcut!=null?shortcutTitle:shell.reviewing()?"Run":shell.suggesting()?"Use":"Help"):"Enter");
         context.setVisibility(dueCount>0 || !shell.context().equals("No active data")?View.VISIBLE:View.GONE);
         context.setClickable(dueCount>0);
@@ -706,6 +779,7 @@ public final class Console extends Activity {
         suggestion=null;
         if(!shell.waitingForData()) {
             if(crossExpert(raw,query))return;
+            if(Suggestion.handles(query)) {assist(query);return;}
             if(Project.handles(query)) {project(raw,query,null);return;}
             FollowUp.Request request=FollowUp.parse(query);
             if(request!=null) {staff(raw,query,last,request);return;}
@@ -788,6 +862,7 @@ public final class Console extends Activity {
                 .setNegativeButton("Cancel",null).show();
             return;
         }
+        home=false; // Keep the visible reference stable while the speech provider is in front.
         voiceGeneration=generation;
         Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -896,6 +971,8 @@ public final class Console extends Activity {
             if(entry.length()==0 && shortcut!=null)shortcut.run();
             else submit(entry.getText().toString());
         });
+        quiet=button("Quiet today",false,v->submit("quiet today"));
+        quiet.setVisibility(View.GONE);cell(prompt,quiet,0);
         cell(prompt,send,0);root.addView(prompt);
         entry.setOnFocusChangeListener((v,focused)->{if(focused)stopWake();});
         entry.setOnEditorActionListener((v,id,e)->{
@@ -911,5 +988,6 @@ public final class Console extends Activity {
         show("Try saying I have 20 minutes","What can I help with?",INK);
         controls();
         if(state==null && Prompts.OPEN.equals(getIntent().getAction()))due();
+        else home=true;
     }
 }
