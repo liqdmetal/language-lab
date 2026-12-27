@@ -1221,11 +1221,11 @@ public final class Console extends Activity {
         }
         if(!localExpert().installed()) {reply("Optional arm64 runner and Dory model required. Small experts are available.");return;}
         if(q.equals("expert status")) {
-            reply("Dory 4B installed. Escalation "+(expertPrefs().getBoolean("on",false)?"on.":"off."));return;
+            reply("Dory 4B installed. Ask Dory "+(expertPrefs().getBoolean("on",false)?"on.":"off."));return;
         }
         line("Local expert",DIM);
         reviewPrompt(new AlertDialog.Builder(this).setTitle("Enable Dory 4B?")
-            .setMessage("This phone's CPU gets unmatched math phrases or operation words for word counts, weekday counts and category totals. No selections or history. Uses several GB of memory and may take seconds. Suggestions require review.")
+            .setMessage("When you ask Dory, this phone's CPU gets math phrases or operation words for word counts, weekday counts and category totals. No selections or history. Uses several GB of memory and may take seconds. Suggestions require review.")
             .setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,i)->{
                 expertPrefs().edit().putBoolean("on",true).putBoolean("reads",true).apply();reply("Local 4B expert enabled.");
             }));
@@ -1438,7 +1438,19 @@ public final class Console extends Activity {
         boolean running=shell.reviewing() && query.matches("run|confirm|yes");
         boolean wasWaiting=shell.awaitingInput();
         previousShellTurn=true;
-        String answer=shell.submit(raw);
+        if(!wasWaiting && query.equals("ask dory")) {
+            if(!expertPrefs().getBoolean("on",false)) {reply("Enable expert first. The local suggestion still works without Dory.");return;}
+            String request=shell.doryCandidate();
+            if(request==null) {reply("Ask Dory while a local suggestion is on screen.");return;}
+            if(ReadIntent.match(request)!=null && !expertPrefs().getBoolean("reads",false)) {
+                reply("Math only. Use enable expert to review the new read options.");return;
+            }
+            shell.beginDory();escalate(request);return;
+        }
+        String answer=shell.submitLocal(raw);
+        if(answer.startsWith("Local suggestion: ") && expertPrefs().getBoolean("on",false)
+                && (ReadIntent.match(query)==null || expertPrefs().getBoolean("reads",false)))
+            answer+=" Say ask Dory for a second opinion.";
         Router done=shell.takeCredit();
         Lesson lesson=shell.takeLesson();
         if(done!=null && done.candidate==null && done.current(shortcuts.getAll(),routes().getAll()))
@@ -1447,13 +1459,6 @@ public final class Console extends Activity {
             exchange.completed(shell.mode(),java.time.LocalDate.now(),SystemClock.elapsedRealtime());
         if((shell.missed() || answer.startsWith("Unsure.") || shell.suggesting() || !wasWaiting && shell.inferredInput())
                 && Engine.teachable(query))correction=query;
-        if(!wasWaiting && shell.missed() && expertPrefs().getBoolean("on",false)
-                && shell.shouldEscalate(query)) {
-            if(ReadIntent.match(query)!=null && !expertPrefs().getBoolean("reads",false)) {
-                reply("Math only. Use enable expert to review the new read options.");return;
-            }
-            escalate(query);return;
-        }
         if(shell.clarifying()) {
             reply(answer);
             Clarification shown=shell.question();

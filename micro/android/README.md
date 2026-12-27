@@ -4,6 +4,14 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.46
+
+### Local suggestions first
+
+Try **combine all of my grocery purchases** or **give me the word count for this draft**. The standard and optional builds can both offer the operation without loading weights. Tap **Use**, enter a fresh selection, check the preview and tap **Run**. These suggestions cover a fixed set of whole-selection requests for Sum, Average, Maximum, Count words, Weekdays and Category totals. Existing shortcuts, approved patterns and clarifications still take priority.
+
+The 4B model now runs only on request. To use the teaching examples below, enable the optional expert and personal routing first. When **Local suggestion** appears, say or type **ask Dory** before tapping Use. This requests a second opinion on that phrase only. It expires after two minutes. The new read operations still require the updated opt-in. For those operations, the runner sees only the operation phrase. Only a successful Dory result can offer **Teach expert**. Local suggestions do not create Dory lessons.
+
 ## Version 0.45
 
 ### Teach Pocket to count words, count weekdays and group expenses

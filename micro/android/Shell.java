@@ -33,7 +33,7 @@ final class Shell {
         if(!reusing)return false;
         clear();return true;
     }
-    private boolean expertOffer,missed,freshInput;
+    private boolean localOffer,expertOffer,missed,freshInput;
     private Router.Match learnedOffer;
     boolean missed() {return missed;}
     boolean shouldEscalate(String query) {
@@ -42,7 +42,7 @@ final class Shell {
     private String routeQuery="",lastMiss="";
     void routing(Map<String,?> prefs,long elapsed) {routing=prefs;now=elapsed;}
     private void track(Router route,String query) {
-        learnedOffer=null;teacher=student=null;
+        localOffer=false;learnedOffer=null;teacher=student=null;
         pendingRoute=route;routeTime=now;routeQuery=route==null?"":query;
     }
     Router takeCredit() {
@@ -98,6 +98,31 @@ final class Shell {
     }
 
     boolean reviewing() {return plan!=null;}
+    // The UI can ask for a second opinion only on the current, unexpired local offer.
+    String doryCandidate() {
+        if(!localOffer || !expertOffer || !suggesting() || lastMiss.isEmpty() || !freshRoute()
+                || now<routeTime || now-routeTime>=120000 || !ExpertCli.escalatable(lastMiss))return null;
+        return lastMiss;
+    }
+    void beginDory() {
+        if(doryCandidate()==null)throw new IllegalStateException("No current suggestion");
+        dismissExpert();
+        missed=true;
+    }
+
+    // Keep submit() as the baseline for calibration, learned rules and the native teacher tests.
+    String submitLocal(String input) {
+        boolean waiting=awaitingInput();
+        String answer=submit(input);
+        if(waiting || lastMiss.isEmpty() || !shouldEscalate(lastMiss))return answer;
+        Lesson.Family family=Lesson.Family.of(ExpertCli.wholeCue(lastMiss));
+        if(family==null)return answer;
+        String offer=proposeExpert(lastMiss,family.action);
+        if(!suggesting())return answer;
+        localOffer=true;missed=false;
+        return "Local suggestion: "+offer;
+    }
+
     // Only the completed native runner path can nominate a new operation rule.
     String proposeDory(String query,String action) {
         if(!lastMiss.equals(query) || !shouldEscalate(query))return "Please rephrase.";

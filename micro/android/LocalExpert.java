@@ -7,7 +7,7 @@ import java.util.concurrent.*;
 /** Optional CPU-only runner. No shell, network, stored prompts, or executable model output. */
 final class LocalExpert {
     static final String HELP="import expert\nenable expert\ndisable expert\nremove expert\nexpert status\n\n"
-        +"On a missed whole-selection request, ask the optional local 4B model. "
+        +"For a second opinion on a Local suggestion, say ask Dory before Use. "
         +"It can suggest Sum, Average, Maximum, Count words, Weekdays or Category totals. Review before use. Tap Cancel to stop.";
     private static final String HASH="ba476fb88f856d329ce98786e26b6574b2c556864f9651132d46a0589b74272c";
     private final File runner,model,cache;

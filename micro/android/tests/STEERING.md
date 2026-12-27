@@ -1,5 +1,15 @@
 # Pixel steering scorecard
 
+## Version 0.46 on Pixel 9 Pro
+
+Run SteeringBench with **local** to compare the previous escalation gate and the new local offer on 28 developer-selected phrases. All 28 previously qualified for Dory with the expert enabled. The test checks eligibility without starting 28 model processes. All 28 now produced a local offer with no automatic escalation. Each ran 20 times with an unrelated prior selection. All 560 runs required new data, showed a preview and returned the expected result after approval. Median time through Shell.submitLocal to the offer was 2012 microseconds and p95 was 3713 microseconds. This excludes Android rendering, input, speech and the calculation. The test also checks cancellation, expiry, explicit escalation with simulated labels and 12 unsupported requests. The six operation families were already known to the gate. These measurements do not estimate savings on everyday traffic or general language comprehension.
+
+Run **production** with the 252 rows assembled in build.sh to exercise the new path on the previous steering suite. It retained 107 direct completions, nine restatements, two clarifications, two misses and 132 stops. None of those rows needed the new fallback. The separate 28 examples measure its coverage.
+
+For the explicit handoff run **second LIB_DIR MODEL_AND_CACHE_DIR** with the optional ARM64 build. A live Dory CPU call for the word tally cue took 6271 ms. The harness simulated opt-in and acceptance, checked the result and verified that a lesson was available only after Run. In the Pixel UI with Dory disabled, asking for a second opinion preserved Use, fresh input, review and the correct word count. The enabled handoff was exercised in the harness, outside the UI.
+
+Standard APK 233942 bytes, optional APK 2806379 bytes. Compressed DEX grew by 398 bytes from version 0.45. The model is separate.
+
 ## Version 0.45 on Pixel 9 Pro
 
 Use **reads** with SteeringBench for simulated labels or **reads LIB_DIR MODEL_AND_CACHE_DIR** to invoke the CPU runner. Append **WORD**, **DAY** or **COST** to the live command to run one pair of lessons in isolation. The live test uses the installed ARM64 runner and a verified Dory 2.0 4B Q4_K_M model. The initial full-request prompt stopped on "what is the word tally for my memo". The final implementation sends just the matched phrase ("word tally") and checks the returned label against the original request. The prompt includes examples of operation vocabulary. The closed grammar already identifies the action, so this measures teacher agreement and rule reuse. It does not show a benefit over a grammar alone.

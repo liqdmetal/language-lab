@@ -51,6 +51,7 @@ java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench confidence
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench distill
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench multi
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench reads
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench local
 python3 "$dir/tests/runner.py"
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base focus42 <"$dir/tests/focus42.tsv" >"$out/eval/focus42.log"
 tail -3 "$out/eval/focus42.log"
@@ -70,8 +71,9 @@ cat "$dir/tests/ensemble_holdout.tsv" "$dir/tests/scope_rejections.tsv" >"$out/e
 java -cp "$out/classes:$out/eval" lab.pocket.EvalExperts <"$out/eval/cases.tsv" >"$out/eval/results.tsv"
 tail -6 "$out/eval/results.tsv"
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base legacy <"$out/eval/cases.tsv" >"$out/eval/legacy.log"
-cat "$dir/tests/steering.tsv" "$dir/tests/transfer36.tsv" "$out/eval/cases.tsv" "$dir/tests/novel37.tsv" "$dir/tests/scope37.tsv" |
-    java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench inline >"$out/eval/inline.log"
+cat "$dir/tests/steering.tsv" "$dir/tests/transfer36.tsv" "$out/eval/cases.tsv" "$dir/tests/novel37.tsv" "$dir/tests/scope37.tsv" >"$out/eval/all.tsv"
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench inline <"$out/eval/all.tsv" >"$out/eval/inline.log"
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench production <"$out/eval/all.tsv"
 tail -2 "$out/eval/legacy.log"
 java -cp "$D8_JAR" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" "$out/classes/lab/pocket/"*.class
 aapt2 compile --dir "$dir/res" -o "$out/resources.zip"

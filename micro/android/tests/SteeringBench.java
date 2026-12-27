@@ -55,9 +55,10 @@ public final class SteeringBench {
                 throw new IllegalArgumentException(line);
         }
         int turns;
+        boolean production;
         String send(Shell shell,String input) {
             turns++;
-            return shell.submit(input);
+            return production?shell.submitLocal(input):shell.submit(input);
         }
         String inlineScore() {
             Shell shell=new Shell();
@@ -79,7 +80,8 @@ public final class SteeringBench {
             Shell shell=new Shell();
             String first=send(shell,query);
             boolean stop=expected.equals("-");
-            boolean cheapOffer=false;
+            boolean cheapOffer=production && first.startsWith("Local suggestion: ");
+            if(cheapOffer && (stop || !first.startsWith("Local suggestion: "+expected+" ")))return "unwanted";
             if(shell.missed()) {
                 String q=Engine.key(query);
                 if(!shell.shouldEscalate(q))return stop?"stop":"miss";
@@ -486,12 +488,15 @@ public final class SteeringBench {
         System.out.println("PASS multi 6 teacher examples, 8 variants, "+avoided+" avoided escalations, "+n+
             " replays median_us="+times[79]/1000+" p95_us="+times[151]/1000);
     }
-    private static void reads(LocalExpert live,ReadIntent only) throws Exception {
-        String[][] cases={
+    private static String[][] readCases() {
+        return new String[][]{
             {"Count words","give me the word count for this draft","what is the word tally for my memo","get the number of words in this excerpt","show the word total for my draft","word count for the passage","word tally for this paragraph"},
             {"Weekdays","weekday count for the date range","what is the weekday tally for my date range","get the number of weekdays in this span","show the total weekdays for this period","give me the weekday count for this period","weekday tally for this window"},
             {"Category totals","give me the category totals for my receipts","show the category breakdown for this ledger","get the totals by category for my invoices","show spending by category for this statement","category totals for this ledger","category breakdown for my invoices"}
         };
+    }
+    private static void reads(LocalExpert live,ReadIntent only) throws Exception {
+        String[][] cases=readCases();
         Map<String,Object> stats=new HashMap<>(),names=new HashMap<>();
         stats.put(Router.ENABLED,true);
         int n=0;
@@ -563,6 +568,73 @@ public final class SteeringBench {
         System.out.println("PASS reads "+(live==null?"simulated":"live")+" "+(only==null?"all":only.name())+" "+
             n/40+" teachers, "+n/20+" variants, "+n+" replays median_us="+times[n/2-1]/1000+" p95_us="+times[n*95/100-1]/1000);
     }
+    private static void secondOpinion(LocalExpert live) throws Exception {
+        String q="what is the word tally for my memo";
+        Shell s=approved(4);
+        s.routing(Collections.singletonMap(Router.ENABLED,true),10);
+        require(s.submitLocal(q).startsWith("Local suggestion: Count words") && q.equals(s.doryCandidate()),q);
+        s.beginDory();
+        long start=System.nanoTime();
+        String label=live.run(q);
+        long ms=(System.nanoTime()-start)/1000000;
+        require(label.equals("Count words") && s.proposeDory(q,label).contains("Use it?"),label);
+        s.submitLocal("yes");require(s.waitingForData() && !s.reviewing(),"old selection");
+        s.submitLocal(DATA[4]);require(s.reviewing() && s.takeLesson()==null,"early lesson");
+        require(s.submitLocal("run").endsWith("\n5") && s.takeLesson()!=null,"teacher handoff");
+        System.out.println("PASS explicit live Dory handoff ms="+ms);
+    }
+    private static void local() {
+        String[][] cases={
+            {"Sum","combine all of my grocery purchases","add all of those travel payments","sum of all my household bills","total of those travel expenses"},
+            {"Maximum","give me the highest of those payments","biggest of these household costs","largest of those travel fees","maximum of all my grocery expenses"},
+            {"Average","average of all my grocery purchases","mean of my household costs"},
+        };
+        String[][] reads=readCases();
+        cases=Arrays.copyOf(cases,cases.length+reads.length);
+        System.arraycopy(reads,0,cases,3,reads.length);
+        int count=0;
+        long[] times=new long[28*20];
+        for(int i=0;i<cases.length;i++) {
+            int d=i<3?1:i+1;
+            String action=cases[i][0];
+            for(int j=1;j<cases[i].length;j++) {
+                String q=cases[i][j];
+                Shell baseline=approved(d);baseline.submit(q);
+                require(baseline.shouldEscalate(q),"old candidate "+q);
+                for(int r=0;r<20;r++) {
+                    Shell s=approved(d);
+                    long start=System.nanoTime();
+                    String offer=s.submitLocal(q);
+                    times[count++]=System.nanoTime()-start;
+                    require(offer.startsWith("Local suggestion: "+action) && !s.shouldEscalate(q) && s.suggesting(),q+" "+offer);
+                    s.submitLocal("yes");require(s.waitingForData() && !s.reviewing(),"stale data");
+                    s.submitLocal(DATA[d]);require(s.reviewing() && s.result().isEmpty(),"no review");
+                    require(s.submitLocal("run").endsWith("\n"+result(action)) && s.takeLesson()==null,q);
+                }
+                Shell opt=approved(d);
+                opt.routing(Collections.singletonMap(Router.ENABLED,true),20);
+                opt.submitLocal(q);require(q.equals(opt.doryCandidate()),q);
+                opt.beginDory();require(opt.shouldEscalate(q) && opt.doryCandidate()==null,"second opinion");
+                require(opt.proposeDory(q,action).contains("Use it?") && opt.doryCandidate()==null,"repeat teacher");
+                opt.submitLocal("yes");opt.submitLocal(DATA[d]);opt.submitLocal("run");
+                require(opt.takeLesson()!=null,"teaching "+q);
+                Shell expired=approved(d);expired.submitLocal(q);expired.routing(Collections.emptyMap(),120010);
+                require(expired.doryCandidate()==null && expired.submitLocal("yes").contains("expired"),"expiry");
+                Shell cancelled=approved(d);cancelled.submitLocal(q);cancelled.submitLocal("cancel");
+                require(cancelled.doryCandidate()==null && !cancelled.suggesting(),"cancel");
+            }
+        }
+        for(String q:new String[]{"word tally for my memo then send","word count for my receipts","move my date range",
+                "category breakdown for my ledger except food","word count for this memo: private text","pay my bills",
+                "total of those travel expenses under twenty","average and highest of my bills","weekday count for my calendar",
+                "total of my bills after tax","average my purchases except refunds","category totals for these bills and email"}) {
+            Shell guard=new Shell();
+            require(!guard.submitLocal(q).startsWith("Local suggestion") && guard.doryCandidate()==null,q);
+        }
+        Arrays.sort(times);require(count==times.length,"count");
+        System.out.println("PASS local 28 candidates, zero automatic escalations, "+count+
+            " replays median_us="+times[count/2-1]/1000+" p95_us="+times[count*95/100-1]/1000);
+    }
     private static int sink;
     static long route(Case c,boolean shadow) {
         long start=System.nanoTime();
@@ -578,6 +650,11 @@ public final class SteeringBench {
         return elapsed;
     }
     public static void main(String[] args) throws Exception {
+        if(args.length==3 && args[0].equals("second")) {
+            secondOpinion(new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2])));
+            return;
+        }
+        if(args.length==1 && args[0].equals("local")) {local();return;}
         if(args.length>0 && args[0].equals("reads")) {
             if(args.length!=1 && args.length!=3 && args.length!=4)throw new IllegalArgumentException("reads [libDir modelAndCacheDir [WORD|DAY|COST]]");
             reads(args.length==1?null:new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2])),
@@ -614,6 +691,18 @@ public final class SteeringBench {
         List<Case> cases=new ArrayList<>();
         BufferedReader input=new BufferedReader(new InputStreamReader(System.in,"UTF-8"));
         for(String line;(line=input.readLine())!=null;)cases.add(new Case(line));
+        if(args.length>0 && args[0].equals("production")) {
+            Map<String,Integer> results=new TreeMap<>();
+            for(Case c:cases) {
+                c.production=true;
+                String outcome=c.score(false);
+                require(!outcome.matches("wrong|unwanted|eligible"),outcome+" "+c.query);
+                results.put(outcome,results.getOrDefault(outcome,0)+1);
+            }
+            require(cases.size()==252 && results.getOrDefault("stop",0)==132 && results.getOrDefault("miss",0)<=2,"production "+results);
+            System.out.println("PASS production "+results);
+            return;
+        }
         if(args.length>0 && args[0].equals("inline")) {
             Map<String,Integer> results=new TreeMap<>();
             for(Case c:cases) {
