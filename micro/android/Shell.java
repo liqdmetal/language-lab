@@ -19,7 +19,7 @@ final class Shell {
     private Map<String,?> routing=Collections.emptyMap();
     private Router pendingRoute,completedRoute;
     private long now,routeTime;
-    private boolean expertOffer,missed;
+    private boolean expertOffer,missed,freshInput;
     private Router.Match learnedOffer;
     boolean missed() {return missed;}
     private String routeQuery="";
@@ -63,12 +63,12 @@ final class Shell {
     }
     boolean dismissExpert() {
         if(!expertOffer)return false;
-        proposed="";expertOffer=false;track(null,"");return true;
+        proposed="";expertOffer=false;freshInput=false;track(null,"");return true;
     }
     boolean suggesting() {return !proposed.isEmpty();}
     String context() {return current==0?"No active data":MODES[current]+" in memory";}
     String clear() {
-        track(null,"");completedRoute=null;expertOffer=false;
+        track(null,"");completedRoute=null;expertOffer=false;freshInput=false;
         current=waiting=0; data=requested=proposed=result=""; plan=null;
         return "Cleared. What can I help with?";
     }
@@ -112,6 +112,25 @@ final class Shell {
     }
 
     String submit(String input) {
+        String answer=submitBase(input);
+        if(!missed || input.length()>96)return answer;
+        String q=Engine.key(input).replaceFirst("[?.]$","");
+        String action=Phrasing.match(q);
+        if(action==null)return answer;
+        if(action.equals("Sum") || action.equals("Average") || action.equals("Maximum")) {
+            String offer=proposeExpert(q,action);
+            if(!suggesting())return answer;
+            answer=offer;
+        } else {
+            proposed=action;expertOffer=true;
+            track(null,"");
+            answer="Did you mean "+action+"?";
+        }
+        missed=false;freshInput=true;
+        return answer;
+    }
+    // The independent 4B gate checks the original router without re-entering this fallback.
+    String submitBase(String input) {
         missed=false;
         String raw=input.trim(), q=Engine.key(raw).replaceFirst("[?.]$","");
         completedRoute=null;
@@ -122,7 +141,7 @@ final class Shell {
         }
         expertOffer=false;
         if(q.equals("clear") || q.equals("/clear")) return clear();
-        if(q.equals("cancel") || q.equals("no")) {track(null,"");plan=null;waiting=0;proposed="";return "Cancelled.";}
+        if(q.equals("cancel") || q.equals("no")) {track(null,"");plan=null;waiting=0;proposed="";freshInput=false;return "Cancelled.";}
         if(q.equals("help")||q.equals("/help")) {
             track(null,"");plan=null;waiting=0;proposed="";
             return "Try these commands\n\nmission help\nplanning help\nworkflow help\nexpert help\nrouting help\nsuggest something\nenable suggestions\nlearning help\nsuggestion help\nproject help\nwhere did I leave off\ncheck my spending this month\ncompare it with last month\nremind me Friday to review it\nfocus help\nhands free\nadd task call supplier due today takes 10 minutes\nwhat fits in 20 minutes\nbrief me\ntask help\nadd twelve and eight\naverage 10 20 30\nsum and median: 4 6 8\ncount words in a short note\ndays between 2028-02-28 and 2028-03-13\ncount links: link button link\n\nteach morning check means average\ntimer five minutes\nremind me tomorrow at 3 pm to call the shop\nevent 2028-05-12 14:30 Team meeting\nsave result\n\nremember numbers groceries as 12 8 4\nsum using groceries then save result\nmemories\nrecall groceries\nforget memory groceries\nmemory help\nschedule help\ndue\ni meant average\n\nFollow up on the same data, or type clear. Open Tools for imports and saved routines.";
@@ -131,10 +150,10 @@ final class Shell {
         plan=null;result="";
         if(!proposed.isEmpty() && (q.equals("yes")||q.equals("use suggestion"))) {
             if(!freshRoute())return staleRoute();
-            if(learnedOffer!=null && learnedOffer.second!=null) {current=0;data="";}
+            if(freshInput || learnedOffer!=null && learnedOffer.second!=null) {current=0;data="";}
             raw=proposed; q=Engine.key(raw);
         } else if(waiting==0)track(null,"");
-        proposed="";
+        proposed="";freshInput=false;
         if(waiting!=0) {
             if(!freshRoute())return staleRoute();
             String value=waiting==1?numbers(raw):raw;

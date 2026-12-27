@@ -13,11 +13,13 @@ final class Ensemble {
     private final Map<String,byte[]> tokens,grams;
 
     private Ensemble(String payload) throws IOException {
-        DataInputStream in=new DataInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(payload)));
-        names=new String[in.readUnsignedByte()];
-        for(int i=0;i<names.length;i++) names[i]=read(in);
-        tokens=table(in); grams=table(in);
-        if(in.available()!=0) throw new IOException("trailing model bytes");
+        try(DataInputStream in=new DataInputStream(new java.util.zip.InflaterInputStream(
+                new ByteArrayInputStream(Base64.getDecoder().decode(payload))))) {
+            names=new String[in.readUnsignedByte()];
+            for(int i=0;i<names.length;i++) names[i]=read(in);
+            tokens=table(in); grams=table(in);
+            if(in.read()!=-1)throw new IOException("trailing model bytes");
+        }
     }
     private static String read(DataInputStream in) throws IOException {
         byte[] b=new byte[in.readUnsignedByte()]; in.readFully(b);

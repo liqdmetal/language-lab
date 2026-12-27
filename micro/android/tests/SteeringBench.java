@@ -6,8 +6,7 @@ import java.util.*;
 /** Synthetic Shell benchmark. No permissions, shortcuts, model invocation or real app data. */
 public final class SteeringBench {
     private static final String[] DATA={"","12 8","link button","on off","hello world","2028-02-28 2028-03-13","2026-01-01 1 food"};
-    // Shadow only. Require a complete expense request, then keep the existing
-    // independent agreement check, user confirmation and data preview.
+    // Historical comparison only. Kept independent of the shipped grammar.
     private static final java.util.regex.Pattern WHOLE=java.util.regex.Pattern.compile(
         "(?:please |can you |could you )?(?:show me |give me )?"
         +"(combine|sum|total|average|mean|highest|maximum|largest|biggest|greatest) "
@@ -54,7 +53,7 @@ public final class SteeringBench {
                 if(!first.equals("Unsure. Say "+expected+" if that is what you meant."))return "wrong";
                 path="restate";shell.submit(expected);
             } else if(shell.suggesting()) {
-                if(!first.equals("Did you mean "+expected+"?"))return "wrong";
+                if(!first.equals("Did you mean "+expected+"?") && !first.equals(expected+" for all values. Use it?"))return "wrong";
                 path="confirm";shell.submit("yes");
             }
             if(!shell.waitingForData())return shell.reviewing()?"wrong":"miss";
@@ -91,11 +90,14 @@ public final class SteeringBench {
             System.out.println(result+"\t"+c.domain+"\t"+c.expected+"\t"+c.query);
         }
         System.out.println(counts);
-        if(args.length>1 && args[1].equals("check")) {
+        if(args.length>1) {
+            boolean transfer=args[1].equals("transfer36");
             int previews=0;
             for(String key:new String[]{"direct","confirm","restate","cheap"})
                 previews+=counts.getOrDefault("positive/"+key,0);
-            if(cases.size()!=72 || previews<(shadow?23:18) || counts.getOrDefault("negative/stop",0)!=30
+            if(cases.size()!=(transfer?48:72) || previews<(transfer?18:37)
+                    || counts.getOrDefault("negative/stop",0)!=(transfer?24:30)
+                    || counts.containsKey("positive/eligible")
                     || counts.containsKey("positive/wrong") || counts.containsKey("positive/unwanted"))
                 throw new AssertionError("Steering regression: "+counts);
         }

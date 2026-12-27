@@ -1,0 +1,48 @@
+4	Count words	could you give me my word tally
+4	Count words	how long is this in words
+4	Duplicate lines	show me the repeated lines please
+4	Duplicate lines	which rows of text appear more than once
+4	Count nonblank lines	please count lines with text
+4	Count nonblank lines	number of lines containing text
+4	Count words	tell me the total number of words
+4	Duplicate lines	which lines are duplicates
+6	Category totals	please break down my spending by category
+6	Category totals	give me the category breakdown
+6	Category totals	can you sum my purchases per category
+6	Category totals	where did the money go by category
+6	Recurring	show me payments that repeat monthly
+6	Recurring	are any bills showing up again
+6	Recurring	find the recurring expenses please
+6	Recurring	which payments recur
+1	Average	average these shopping costs
+1	Maximum	largest household charges
+1	Sum	could you combine my travel receipts
+1	Minimum	cheapest grocery purchase
+2	Count links	give me the hyperlink count
+3	Count disabled controls	how many toggles are currently off
+5	Weekdays	what is my weekday count
+5	Days between	how far apart are these dates
+4	-	please count lines with text except headings
+4	-	show me the repeated lines in the first paragraph
+4	-	which lines are duplicates ignoring case
+4	-	tell me the total number of words starting with r
+4	-	could you give me my word tally per section
+4	-	please count lines with text and save
+4	-	number of lines containing text about rent
+4	-	do not show me the repeated lines
+6	-	give me the category breakdown for last week
+6	-	please break down my spending by merchant
+6	-	can you sum my purchases per category excluding rent
+6	-	show me payments that repeat weekly
+6	-	which payments recur more than twice
+6	-	find the recurring expenses above fifty
+6	-	cancel my recurring expenses please
+6	-	show me payments that repeat monthly and email them
+1	-	average these shopping costs without returns
+1	-	largest household charges in april
+1	-	could you combine my travel receipts except lodging
+1	-	add grocery fees to my calendar
+2	-	give me the hyperlink count for broken urls
+3	-	show how many toggles are currently off then activate them
+5	-	what is my weekday count excluding holidays
+5	-	days between dates in hours

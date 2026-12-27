@@ -22,7 +22,7 @@ public final class ExpertChecks {
         s.proposeExpert(q,"Sum");check(s.dismissExpert() && !s.suggesting());
         Map<String,Object> stats=new HashMap<>();stats.put(Router.ENABLED,true);
         s.routing(stats,0);
-        check(s.submit(q).startsWith("I couldn't match"));
+        check(s.submitBase(q).startsWith("I couldn't match"));
         check(s.proposeExpert(q,"Maximum").contains("rephrase") && !s.suggesting());
         check(s.proposeExpert(q,"Sum").contains("Use it?") && !s.reviewing());
         s.submit("cancel");check(!s.suggesting() && s.takeCredit()==null);

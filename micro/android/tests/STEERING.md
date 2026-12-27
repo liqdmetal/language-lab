@@ -1,5 +1,30 @@
 # Pixel steering scorecard
 
+## Version 0.36 on Pixel 9 Pro
+
+Measured on the same phone with the same test harness against the installed 0.35 and 0.36 APKs. Each case starts with a fresh Shell. Correct means a matching mode and preview title after supplying synthetic input and cooperating with clarifications. The benchmark does not cover speech, Android activity routing, personalized data or general reasoning.
+
+| Suite | Supported previews 0.35 | Supported previews 0.36 | Unsupported stopped in both | 4B eligible 0.35 to 0.36 |
+| --- | ---: | ---: | ---: | ---: |
+| [Development](steering.tsv) | 18/42 | 37/42 | 30/30 | 5 to 0 |
+| [Transfer](transfer36.tsv) | 8/24 | 18/24 | 24/24 | 3 to 0 |
+| [Older holdout](ensemble_holdout.tsv) plus [scope checks](scope_rejections.tsv) | 24/30 | 24/30 | 42/42 | 0 to 0 |
+
+The development set guided the grammar. The transfer set was written after freezing the rules by the same developer, with extra text and spending examples. It is not an independent sample. The build rejects exact training overlap and checks preview floors, stops and escalation counts on the first two suites. The older holdout remains a separate regression. No 4B model ran during these comparisons.
+
+All 29 additional previews required confirmation. On the development set, 0.36 reached 7 directly, 25 after confirmation and 5 after restatement. On transfer it reached 15 after confirmation and 3 after restatement. Six transfer misses remain, including indirect wording about word count, repeats, spending and dates. Wrong or unwanted suggestions observed across the three suites were zero. This does not guarantee behavior on unseen requests.
+
+| Warm first turn in milliseconds | 0.35 median / p95 | 0.36 median / p95 |
+| --- | ---: | ---: |
+| Development, 720 trials | 0.942 / 3.852 | 0.703 / 3.757 |
+| Transfer, 480 trials | 0.920 / 3.881 | 0.965 / 3.249 |
+
+The [new fallback](../Phrasing.java) matches whole phrases after the original router misses. Numeric offers retain the existing agreement check. The earlier shadow benchmark now has no additional matches on the development set. Both APK variants stayed the same size across versions (221,654 bytes standard and 2,789,995 bytes with the optional native runner). The compressed DEX entry grew 249 bytes from 208,983 to 209,232. Raw DEX shrank from 438,344 to 434,072 bytes. The 11,269 weight bytes are stored as 5,985 zlib bytes before Base64. This is a storage change, not a measured RAM reduction.
+
+Use the reproduction steps below with **base check** for steering.tsv and **base transfer36** for transfer36.tsv. Omit the second argument when scoring earlier APKs without enforcing new thresholds. Run the same harness against both builds.
+
+## Historical 0.35 baseline
+
 Measured 2026-12-27 on a Pixel 9 Pro with Pocket Lab 0.35 (6086a21). These are separate measures of useful routing, refusal and cost. There is no general intelligence score.
 
 ## Does the first decision lead to the intended preview?

@@ -4,6 +4,12 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.36
+
+When an ordinary request misses the existing experts and personal shortcuts, Pocket can now offer a read using shared phrasing rules. Try **Could you give me my word tally**, **Show the category totals please** or **Combine my household bills**. Confirm the suggestion, supply fresh data and review before running. Only supply the values to include. No filtering, calendar lookup or access to accounts is implied.
+
+The six pairs of integer classifiers retain their weights. Their tables are compressed separately and inflated when first used. See the [on-device comparison](tests/STEERING.md) for the costs and limitations.
+
 ## Version 0.35
 
 ### Personal work preferences

@@ -55,7 +55,7 @@ public final class DistillChecks {
         for(String[] row:new String[][]{{"typical grocery purchases","Average","typical travel costs"},
                 {"biggest grocery purchases","Maximum","biggest household bills"}}) {
             s.clear();
-            check(s.submit(row[0]).startsWith("I couldn't match"),row[0]);
+            check(s.submitBase(row[0]).startsWith("I couldn't match"),row[0]);
             s.proposeExpert(row[0],row[1]);s.submit("yes");s.submit("4 8");s.submit("run");
             Router sample=s.takeCredit();
             check(sample!=null && sample.example,row[0]);

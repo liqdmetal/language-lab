@@ -7,6 +7,7 @@ from pathlib import Path
 import random
 import re
 import struct
+import zlib
 
 HERE = Path(__file__).parent
 STOP = "a an the me my all these those this is are please can could would you i we it here there how many give show find get out what do does work check have in of for to altogether"
@@ -87,11 +88,11 @@ def train():
                 blob.extend(bytes([len(token)]) + token.encode("ascii") + bytes(v & 255 for v in row))
         blobs.append(bytes(blob))
     training = {q for _, q in seen}
-    for line in ((HERE / "tests/ensemble_holdout.tsv").read_text().splitlines() +
-                 (HERE / "tests/steering.tsv").read_text().splitlines()):
-        query = " ".join(line.split("\t")[2].lower().split())
-        if query in training:
-            raise ValueError("Evaluation phrase also used for training: " + query)
+    for suite in ("ensemble_holdout", "scope_rejections", "steering", "transfer36"):
+        for line in (HERE / "tests" / (suite + ".tsv")).read_text().splitlines():
+            query = " ".join(line.split("\t")[2].lower().split())
+            if query in training:
+                raise ValueError("Evaluation phrase also used for training: " + query)
     return seen,blobs
 
 
@@ -107,7 +108,7 @@ def render():
     print("    static final int STRONG = "+str(cutoff)+"; // "+str(support)+" out-of-fold matches")
     print("    static final String[] MODELS = {")
     for blob in blobs:
-        print('        "' + base64.b64encode(blob).decode() + '",')
+        print('        "' + base64.b64encode(zlib.compress(blob, 9)).decode() + '",')
     print("    };\n}")
 
 
