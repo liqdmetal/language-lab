@@ -18,12 +18,12 @@ import android.widget.*;
 public final class Main extends Activity {
     private static final int INK=0xff143a33, PAPER=0xfff5f6ee, WHITE=0xffffffff,
         MUTE=0xff47655b, LIME=0xffcefa8c, LINE=0xffd5dfd6;
-    private static final String[] TABS={"","Numbers","Web","Phone"};
+    private static final String[] TABS={"","Numbers","Web","Phone","Text"};
     private static final String[] HELP={"","Whole numbers separated by spaces or new lines",
-        "Use link, button or other for each web element","Use on or off for each control"};
-    private final String[] data={"","7  12  -3  20  13  1","link button other link button","on off on on off"};
-    private final String[] questions={"","","",""};
-    private final TextView[] tabs=new TextView[4], chips=new TextView[2];
+        "Use link, button or other for each web element","Use on or off for each control","Paste plain text or import a UTF-8 TXT file"};
+    private final String[] data={"","7  12  -3  20  13  1","link button other link button","on off on on off","First note\n\nSecond note"};
+    private final String[] questions={"","","","",""};
+    private final TextView[] tabs=new TextView[5], chips=new TextView[2];
     private TextView helper, status, answer, detail, approve, source;
     private EditText values, query;
     private int domain=1;
@@ -76,10 +76,11 @@ public final class Main extends Activity {
     private void choose(int d) {
         String question=questions[d];
         domain=d;
-        for (int i=1;i<=3;i++) {
+        for (int i=1;i<=4;i++) {
             tabs[i].setTextColor(i==d ? WHITE : INK);
             tabs[i].setBackground(box(i==d ? INK : PAPER,14,0)); tabs[i].setSelected(i==d);
         }
+        values.setHint(d==Document.DOMAIN?"Paste text":"Enter up to 12 items");
         helper.setText(HELP[d]); values.setText(data[d]); query.setText(question);
         for(int i=0;i<2;i++) chips[i].setText(Engine.EXAMPLES[d][i]);
         dismissKeyboard(); refresh();
@@ -129,17 +130,35 @@ public final class Main extends Activity {
             .putExtra(Intent.EXTRA_LOCAL_ONLY,true)
             .putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/*","application/csv","application/vnd.ms-excel",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
-        try {startActivityForResult(intent,7);} catch(ActivityNotFoundException e) {toast("No file picker available.");}
+        if(domain==Document.DOMAIN) {
+            intent.removeExtra(Intent.EXTRA_MIME_TYPES);
+            intent.setType("text/plain");
+        }
+        try {startActivityForResult(intent,domain==Document.DOMAIN?8:7);} catch(ActivityNotFoundException e) {toast("No file picker available.");}
     }
     @Override protected void onActivityResult(int code,int outcome,Intent reply) {
         super.onActivityResult(code,outcome,reply);
-        if(code!=7 || outcome!=RESULT_OK || reply==null || reply.getData()==null) return;
+        if((code!=7 && code!=8) || outcome!=RESULT_OK || reply==null || reply.getData()==null) return;
         Uri uri=reply.getData();
         if(!"content".equals(uri.getScheme())) {toast("Choose a local document.");return;}
         importing=true;
         final int before=revision;
         new Thread(()->{
             try(InputStream stream=getContentResolver().openInputStream(uri)) {
+                if(code==8) {
+                    String text=Document.read(stream);
+                    runOnUiThread(()->{
+                        importing=false;
+                        if(isFinishing() || isDestroyed()) return;
+                        if(before!=revision) {toast("Input changed. Choose your file again."); return;}
+                        new AlertDialog.Builder(this).setTitle("Replace Text?")
+                            .setMessage("Load a local copy of this file? Review it before calculating.")
+                            .setNegativeButton("Cancel",null).setPositiveButton("Load",(dialog,index)->{
+                                data[4]=text; questions[4]=""; choose(4);
+                            }).show();
+                    });
+                    return;
+                }
                 String mime=getContentResolver().getType(uri);
                 boolean csv=(mime!=null && (mime.contains("csv") || mime.contains("ms-excel"))) ||
                     uri.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".csv");
@@ -160,7 +179,7 @@ public final class Main extends Activity {
             } catch(Exception bad) {
                 runOnUiThread(()->{
                     importing=false;
-                    if(!isFinishing() && !isDestroyed()) toast("Could not read this file. Use plain TXT, CSV or XLSX with 1-12 whole numbers per column.");
+                    if(!isFinishing() && !isDestroyed()) toast(code==8?"Choose nonempty UTF-8 TXT up to 32,768 text units.":"Could not read this file. Use plain TXT, CSV or XLSX with 1-12 whole numbers per column.");
                 });
             }
         },"read-selection").start();
@@ -188,7 +207,9 @@ public final class Main extends Activity {
             status.setText("REVIEW   /   "+TABS[domain].toUpperCase(java.util.Locale.ROOT));
             answer.setText(Engine.NAMES[pending.op]);
             String kind=getPreferences(MODE_PRIVATE).contains(shortcutKey())?"Saved phrase. ":"";
-            detail.setText(kind+"Read all "+pending.size()+" items in this selection");
+            detail.setText(kind+(domain==Document.DOMAIN?
+                (pending.op==Document.WORDS?"All text, split on whitespace":"All lines containing non-space text"):
+                "Read all "+pending.size()+" items in this selection"));
         } catch (IllegalArgumentException ex) {
             status.setText("READY   /   "+TABS[domain].toUpperCase(java.util.Locale.ROOT));
             answer.setText(question.trim().isEmpty() ? "Ask a question" : "Check input");
@@ -207,7 +228,7 @@ public final class Main extends Activity {
         status.setText("RESULT   /   "+Engine.NAMES[p.op].toUpperCase(java.util.Locale.ROOT));
         resultText=Engine.NAMES[p.op]+" = "+result;
         share.setEnabled(true); share.setAlpha(1f);
-        answer.setText(result); detail.setText("Calculated on this device from "+p.size()+" items");
+        answer.setText(result); detail.setText(domain==Document.DOMAIN?"Entire document counted on this device":"Calculated on this device from "+p.size()+" items");
         approve.setEnabled(false); approve.setText("Done"); approve.setAlpha(0.65f);
         answer.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener(){
             public boolean onPreDraw(){
@@ -233,7 +254,7 @@ public final class Main extends Activity {
         badge.setPadding(dp(13),dp(7),dp(13),dp(7)); head.addView(badge); add(main,head,0);
         add(main,label("Private, read-only calculations",15,MUTE,false),3);
         LinearLayout modes=new LinearLayout(this);
-        for(int i=1;i<=3;i++) {
+        for(int i=1;i<=4;i++) {
             final int d=i; tabs[i]=button(TABS[i]); tabs[i].setOnClickListener(v->choose(d));
             cell(modes,tabs[i],i==1?0:4);
         }
@@ -267,7 +288,7 @@ public final class Main extends Activity {
         share=button("Share");
         open.setOnClickListener(v->pick()); learn.setOnClickListener(v->teach()); share.setOnClickListener(v->shareResult());
         cell(tools,open,0); cell(tools,learn,7); cell(tools,share,7); add(main,tools,12);
-        add(main,label("Import TXT, CSV or XLSX into Numbers. Only phrases you teach are saved. Share sends just the result.",13,MUTE,false),12);
+        add(main,label("Use Text for notes, Numbers for tables. Only taught phrases are saved. Share sends just the result.",13,MUTE,false),12);
         TextWatcher watcher=new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}

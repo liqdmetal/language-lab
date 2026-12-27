@@ -1,0 +1,8 @@
+fn document(domain: int, op: int, size: int) -> int
+  ensures result == (if domain == 4 && (op == 7 || op == 8) && size >= 1 && size <= 32768 { 1 } else { 0 })
+{
+  if domain != 4 { return 0; }
+  if op < 7 || op > 8 { return 0; }
+  if size < 1 || size > 32768 { return 0; }
+  return 1;
+}

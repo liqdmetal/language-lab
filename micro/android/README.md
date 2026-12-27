@@ -2,26 +2,27 @@
 
 Native Android debug application, API 26 and above. The APK requests no Android permissions. It has no network client, telemetry or model download. The screen starts with editable examples. It never reads other applications or sends taps.
 
-## Try version 0.2
+## Try version 0.3
 
 1. Under Numbers, enter 1 to 12 whole numbers separated by spaces or newlines. Try "add these up" or "find the average". Confirm the operation and item count. Averages are exact fractions.
-2. Use Import to choose a local document with the Android picker. Review the values and select a column to replace Numbers. Cancelling keeps the previous data. Import takes a copy. Reopen the file for fresher data.
+2. Under Numbers, use Import to choose a local document with the Android picker. Review the values and select a column to replace Numbers. Cancelling keeps the previous data. Import takes a copy. Reopen the file for fresher data.
 3. Under Web enter link, button or other for each item. Under Phone enter on or off for each control. Try "link count" or "how many are off?".
-4. Type a nickname such as "morning check", tap Teach, select an operation and confirm. The device stores the normalized phrase and operation in private app preferences, separately per mode. The limit is 50 short phrases. Use only non-sensitive nicknames. Teaching never approves a calculation or updates model weights. Use Teach again to forget one or all phrases.
-5. Share becomes available after approval. Review the exact plain text, then choose an app and recipient yourself. The receiving app can use the network. Editing the data or request clears the previous result.
+4. Under Text, paste a note or import a UTF-8 TXT file. Try "count words" or "count nonblank lines". Review and approve the whole document. Words are whitespace-separated tokens including punctuation. Blank lines contain only whitespace. CR, LF, CRLF, NEL and Unicode line and paragraph separators break lines. The limit is 32,768 UTF-16 code units. A changed document needs fresh approval.
+5. Type a nickname such as "morning check", tap Teach, select an operation and confirm. The device stores the normalized phrase and operation in private app preferences, separately per mode. The limit is 50 short phrases. Use only non-sensitive nicknames. Teaching never approves a calculation or updates model weights. Use Teach again to forget one or all phrases.
+6. Share becomes available after approval. Review the exact plain text, then choose an app and recipient yourself. The receiving app can use the network. Editing the data or request clears the previous result.
 
 On small screens scroll down for Import, Teach and Share. Inputs and results stay in memory and can reset on rotation or restart. The picker does not grant ongoing access. The keyboard and document provider have their own privacy policies.
 
 ## File limits
 
-- UTF-8 TXT with whitespace-separated integers, UTF-8 CSV or tab-separated text, or an ordinary single-sheet XLSX workbook. PDF, Word and macro-enabled spreadsheets are unsupported.
+- In Numbers, UTF-8 TXT with whitespace-separated integers, UTF-8 CSV or tab-separated text, or an ordinary single-sheet XLSX workbook. PDF, Word and macro-enabled spreadsheets are unsupported.
 - Tables have at most 32 columns and 12 data rows, optionally preceded by a simple text header row. Every offered column must contain only integers without blanks. The app shows the parsed values before replacing anything. Each integer must be within +/-178956970.
 - XLSX must be a contiguous rectangle starting at A1. Avoid merged cells, hidden rows, formulas, dates and number formatting. The parser reads raw stored values, without a spreadsheet calculation engine. Use trusted plain files only.
 - Maximum file size 1 MiB. Text tables are capped at 32768 characters. Expanded workbook parts are bounded to 4 MiB total.
 
 ## How it works
 
-[generate.py](generate.py) requires the checked-in trees to match retraining. It turns token splits into Java branches and enumerates Quod's generated predicate for the finite domain of full selections. The app checks a human-readable operation against the predicted label and a precomputed permission mask. The mask describes structural validity. User approval is separate. Java does the arithmetic locally. Quod does not prove the UI, classification or Java arithmetic.
+[generate.py](generate.py) requires the checked-in trees to match retraining. It turns token splits into Java branches and enumerates Quod's generated predicate for the finite domain of full selections. The app checks a human-readable operation against the predicted label and a precomputed permission mask. The mask describes structural validity. User approval is separate. Java does the arithmetic locally. Text uses an explicit whole-request grammar. The build checks the Java bounds against the separate [document rule](document.quod) for both counts at every supported length and checks invalid operations at the boundaries. Quod does not prove the UI, classification or Java arithmetic.
 
 ## Build
 

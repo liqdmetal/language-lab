@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 
 from micro import policy
+from .out.document import document
 from micro.runtime import DOMAINS, OPS
 from micro.tree import ARTIFACT, TRAIN, train
 
@@ -24,9 +25,21 @@ def generate():
         for op in OPS.values():
             masks[domain*7+op-7] = sum(1 << n for n in range(1, 13)
                                        if policy.allowed(domain, op, 1, n, n))
+    limit = 32768
+    for domain in range(6):
+        for op in range(10):
+            for size in (-1, 0, 1, limit, limit+1):
+                assert document(domain, op, size) == (domain == 4 and op in (7, 8) and 1 <= size <= limit)
+    for op in (7, 8):
+        if not all(document(4, op, n) for n in range(1, limit+1)):
+            raise ValueError("non-contiguous document policy")
     return """package lab.pocket;
 import java.util.Set;
 final class Learned {
+    static final int MAX_TEXT = %d;
+    static boolean validText(int domain, int op, int size) {
+        return domain == 4 && (op == 7 || op == 8) && size >= 1 && size <= MAX_TEXT;
+    }
     static int predict(int domain, Set<String> words) {
         switch (domain) {
             %s
@@ -39,7 +52,7 @@ final class Learned {
             && (masks[(domain-1)*7+op] & (1<<size)) != 0;
     }
 }
-""" % ("\n            ".join(cases), ", ".join(map(str, masks)))
+""" % (limit, "\n            ".join(cases), ", ".join(map(str, masks)))
 
 
 if __name__ == "__main__":

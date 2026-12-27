@@ -5,6 +5,7 @@ set -eu
 dir=micro/android
 out=$dir/out
 mkdir -p "$out/classes" "$out/dex"
+quod build "$dir/document.quod" --output-file "$out/document.py"
 python3 -m micro.android.generate >"$out/Learned.java"
 javac --release 8 -encoding UTF-8 -classpath "$ANDROID_JAR" -d "$out/classes" "$dir/"*.java "$out/Learned.java"
 java -cp "$out/classes" lab.pocket.Bench

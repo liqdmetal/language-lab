@@ -7,9 +7,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 final class Engine {
-    static final String[] NAMES = {"", "Total", "Average", "Links", "Buttons", "Enabled", "Disabled"};
+    static final String[] NAMES = {"", "Total", "Average", "Links", "Buttons", "Enabled", "Disabled", "Words", "Nonblank lines"};
     static final String[][] EXAMPLES = {{}, {"Sum", "Average"}, {"Count links", "Count buttons"},
-        {"Count enabled controls", "Count disabled controls"}};
+        {"Count enabled controls", "Count disabled controls"}, {"Count words", "Count nonblank lines"}};
     private static final Pattern SPACE = Pattern.compile("\\s+");
     private static final Pattern NUMBER = Pattern.compile("-?[0-9]{1,9}");
     private static final Pattern ALLOWED = Pattern.compile("[a-z ']+[?.]?");
@@ -30,11 +30,12 @@ final class Engine {
     static boolean teachable(String text) {
         String s=key(text);
         return s.matches("[a-z ]{2,40}") &&
-            !Pattern.compile("\\b(click|tap|send|save|not|never|pay|enable|disable|delete|open|write|clear|and|or|then|except|sum|mean|average|total|links?|buttons?|enabled|disabled|active|inactive)\\b").matcher(s).find();
+            !Pattern.compile("\\b(click|tap|send|save|not|never|pay|enable|disable|delete|open|write|clear|and|or|then|except|sum|mean|average|total|links?|buttons?|enabled|disabled|active|inactive|words?|lines?|share|forward|post|email|copy|upload|download|publish)\\b").matcher(s).find();
     }
 
     static int predict(int domain, String text) {
-        if (domain < 1 || domain > 3 || text.length() > 256) return 0;
+        if (domain < 1 || domain > 4 || text.length() > 256) return 0;
+        if(domain==Document.DOMAIN) return Document.predict(text);
         String s = key(text);
         if (s.endsWith(".") || s.endsWith("?")) s = s.substring(0, s.length()-1);
         if(s.startsWith("please ")) s=s.substring(7);
@@ -101,15 +102,30 @@ final class Engine {
     static final class Preview {
         final int domain, op;
         private final int[] values;
+        private final String document;
         Preview(int domain, String data, String question) {
             this.domain = domain;
-            values = parse(domain, data);
             op = predict(domain, question);
+            document=domain==Document.DOMAIN ? data : null;
+            if(document!=null) {
+                values=null;
+                if(data.isEmpty() || data.length()>Learned.MAX_TEXT)
+                    throw new IllegalArgumentException("Use 1 to 32,768 text units.");
+                if(!Learned.validText(domain,op,data.length()))
+                    throw new IllegalArgumentException("Ask for words or nonblank lines.");
+                return;
+            }
+            values = parse(domain, data);
             if (!Learned.valid(domain, op, values.length))
                 throw new IllegalArgumentException("Try a shortcut or teach a new phrase.");
         }
-        int size() { return values.length; }
+        int size() { return document==null ? values.length : document.length(); }
         String approve(int current, String data, String question) {
+            if(document!=null) {
+                if(current!=domain || predict(current,question)!=op || !document.equals(data))
+                    throw new IllegalStateException("Document changed. Review it again.");
+                return Integer.toString(Document.count(document,op));
+            }
             if (current != domain || predict(current, question) != op ||
                 !Arrays.equals(values, parse(current, data)) || !Learned.valid(domain, op, size()))
                 throw new IllegalStateException("The input changed. Review it again.");
