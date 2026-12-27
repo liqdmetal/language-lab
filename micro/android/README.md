@@ -2,6 +2,21 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts and POST_NOTIFICATIONS for optional phone alerts. It has no network client, telemetry or model download. The launcher opens a command prompt. It never reads other applications or sends taps.
 
+## Version 0.15
+
+**I have twenty minutes** builds a private plan from the open tasks you have estimated. **What fits in 20 minutes** does the same thing. **Plan until 3 pm** counts full minutes left until that local time today. It rejects past times and ambiguous clock changes. The plan is a snapshot. Ask again when your available time changes.
+
+- **Add urgent task review invoice due today takes 12 minutes**
+- **Add task call supplier takes eight minutes**
+- **Estimate task 1 at 15 minutes** changes an existing estimate after review. Use the actual number from **tasks**.
+- **Plan for half an hour** or **what can I finish in 1 hour** accepts whole-minute durations from 1 to 1440 minutes. No calendar, model download or network is needed.
+
+[TimePlan](TimePlan.java) chooses complete tasks within the budget. It maximizes the count of urgent overdue tasks first, then other overdue tasks, urgent tasks due today, other tasks due today, remaining urgent tasks, tasks due tomorrow, then everything else. Ties favor earlier deadlines and lower task numbers. It can leave time free. For example, 8 and 12 minutes fit a 20-minute window together, while a 25-minute urgent task remains flagged for attention.
+
+The plan shows up to three important omissions and counts missing estimates. Tasks saved before this update remain available without estimates. Estimates are supplied by the owner and should include setup or travel. The planner neither checks external availability nor starts a timer. Marking a task done requires a separate confirmation. With Speak enabled, tap **Read next** to hear the summary and first task.
+
+[TimeChecks](TimeChecks.java) checks legacy records, parsing, priority, deadline handling and completion. It compares the planner against every subset of 128 seeded eight-task lists and exercises the 100-task limit.
+
 ## Version 0.14
 
 **Brief me** opens the daily briefing. It counts open, overdue, carried-over and completed work, shows the first three open tasks with reasons, and includes up to three other Pocket Lab prompts awaiting review. **What's next** focuses on the top task. The briefing reads only tasks and reminders you entered here. It cannot see your inbox, contacts or external calendar.

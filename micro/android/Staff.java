@@ -7,15 +7,17 @@ import java.util.regex.*;
 
 /** Local tasks only. Titles are display data, never action proposals. */
 final class Staff {
-    static final String HELP="add task call supplier due today\nadd urgent task check invoice due Friday\n"
+    static final String HELP="add task call supplier due today takes 10 minutes\nestimate task 1 15 minutes\nI have twenty minutes\nplan until 3 pm\nadd urgent task check invoice due Friday\n"
         +"brief me\nwhat's next\ntasks\ncompleted tasks\n"
         +"done 1\nreopen 1\nmove task 1 to tomorrow\nprioritize 1\nunprioritize 1\ndelete task 1\n"
         +"schedule morning briefing daily at 8 am";
     private static final Pattern ADD=Pattern.compile("(?i)^(?:add )?(urgent )?task (.+)$");
+    private static final Pattern ESTIMATE=Pattern.compile("estimate (?:task )?#?([1-9][0-9]{0,8}|[a-z]+) (?:at |to )?(.+)");
+    private static final Pattern EFFORT=Pattern.compile("(?i) takes (.+?)(?= due |$)");
     private static final Pattern EDIT=Pattern.compile("(done|complete|reopen|delete task|prioritize|unprioritize|move task) (?:task )?#?([1-9][0-9]{0,8}|[a-z]+)(?: to (.+))?");
     static boolean handles(String q) {
-        return q.matches("(?:brief me|morning briefing|briefing|what's next|what is next|what should i do next|tasks|completed tasks|task help)")
-            || q.matches("(?:add task|add urgent task|urgent task|task|done|complete|reopen|delete task|prioritize|unprioritize|move task)(?: .*)?");
+        return TimePlan.handles(q) || q.matches("(?:brief me|morning briefing|briefing|what's next|what is next|what should i do next|tasks|completed tasks|task help)")
+            || q.matches("(?:estimate|add task|add urgent task|urgent task|task|done|complete|reopen|delete task|prioritize|unprioritize|move task)(?: .*)?");
     }
     static LocalDate date(String s,LocalDate today) {
         if("today".equals(s))return today;
@@ -33,16 +35,24 @@ final class Staff {
         final LocalDate created;
         LocalDate due,done;
         boolean urgent;
+        int minutes;
         Task(int id,String title,LocalDate created,LocalDate due,boolean urgent) {
             this.id=id;this.title=title;this.created=created;this.due=due;this.urgent=urgent;
         }
         String encode() {
-            return created+"|"+(due==null?"":due)+"|"+(done==null?"":done)+"|"+urgent+"|"+title;
+            return "v2|"+minutes+"|"+created+"|"+(due==null?"":due)+"|"+(done==null?"":done)+"|"+urgent+"|"+title;
         }
         static Task read(int id,String text) {
+            int minutes=0;
+            if(text.startsWith("v2|")) {
+                String[] parts=text.split("\\|",3);
+                minutes=Integer.parseInt(parts[1]);
+                if(minutes<0 || minutes>TimePlan.MAX)throw new IllegalArgumentException("Invalid saved estimate.");
+                text=parts[2];
+            }
             String[] f=text.split("\\|",5);
             Task task=new Task(id,f[4],LocalDate.parse(f[0]),day(f[1]),Boolean.parseBoolean(f[3]));
-            task.done=day(f[2]);return task;
+            task.minutes=minutes;task.done=day(f[2]);return task;
         }
         int rank(LocalDate today) {
             if(due!=null && due.isBefore(today))return 0;
@@ -54,7 +64,7 @@ final class Staff {
         String reason(LocalDate today) {
             String when=due==null?"no deadline":due.isBefore(today)?"overdue since "+due:
                 today.equals(due)?"due today":today.plusDays(1).equals(due)?"due tomorrow":"due "+due;
-            return (urgent?"urgent, ":"")+when;
+            return (urgent?"urgent, ":"")+when+(minutes==0?"":", "+minutes+" min");
         }
         String display(LocalDate today) {
             return "#"+id+"  "+title+"\n"+(done==null?reason(today):"completed "+done);
@@ -117,6 +127,13 @@ final class Staff {
         if(add.matches()) {
             if(open.size()+finished.size()>=100)throw new IllegalArgumentException("Delete a task first. Limit 100.");
             String title=add.group(2);
+            int minutes=0;
+            Matcher effort=EFFORT.matcher(title);
+            if(effort.find()) {
+                minutes=TimePlan.minutes(effort.group(1));
+                title=title.substring(0,effort.start())+title.substring(effort.end());
+                if(EFFORT.matcher(title).find())throw new IllegalArgumentException("Use one estimate per task.");
+            }
             LocalDate due=null;
             int cut=-1;
             Matcher delimiter=Pattern.compile("(?i) due ").matcher(title);
@@ -130,7 +147,20 @@ final class Staff {
             for(Task existing:open)if(existing.title.equalsIgnoreCase(title) && Objects.equals(existing.due,due))
                 throw new IllegalArgumentException("Already open as task "+existing.id+".");
             Task t=new Task(next++,title,today,due,add.group(1)!=null);
+            t.minutes=minutes;
             key="t/"+t.id;value=t.encode();preview="Add this task?\n"+t.display(today);
+            return;
+        }
+        Matcher estimate=ESTIMATE.matcher(q);
+        if(estimate.matches()) {
+            String id=Shell.numbers(estimate.group(1));
+            String k="t/"+id;
+            if(id==null || !snapshot.containsKey(k))throw new IllegalArgumentException("Unknown task. Type tasks.");
+            Task t=Task.read(Integer.parseInt(id),(String)snapshot.get(k));
+            if(t.done!=null)throw new IllegalArgumentException("Reopen the task first.");
+            String before=t.display(today);
+            t.minutes=TimePlan.minutes(estimate.group(2));
+            key=k;value=t.encode();preview="Change estimate?\n"+before+"\n\nNew estimate: "+t.minutes+" min";
             return;
         }
         if(!edit.matches() || edit.group(1).equals("move task")!=(edit.group(3)!=null))

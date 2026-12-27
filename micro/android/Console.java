@@ -49,6 +49,17 @@ public final class Console extends Activity {
         SharedPreferences tasks=getSharedPreferences("tasks",MODE_PRIVATE);
         Staff view=new Staff(tasks.getAll(),java.time.LocalDate.now(),android.os.SystemClock.elapsedRealtime());
         try {
+            if(TimePlan.handles(query)) {
+                TimePlan plan=new TimePlan(view,TimePlan.budget(query,java.time.ZonedDateTime.now()));
+                AlertDialog.Builder report=new AlertDialog.Builder(this).setTitle("Plan for "+plan.budget+" min")
+                    .setMessage(plan.report()).setNegativeButton("Close",null);
+                if(!plan.chosen.isEmpty()) {
+                    int first=plan.chosen.get(0).id;
+                    report.setPositiveButton("Done #"+first,(d,i)->staff("done "+first,"done "+first));
+                }
+                if(spoken && ready)report.setNeutralButton("Read next",(d,i)->say(plan.summary()));
+                reviewPrompt(report);return;
+            }
             if(query.equals("task help")) {line(Staff.HELP,INK);return;}
             if(query.equals("tasks") || query.equals("completed tasks")) {
                 boolean completed=query.equals("completed tasks");
@@ -492,7 +503,7 @@ public final class Console extends Activity {
         });
         root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
         line("What can I help with?",INK);
-        line("> add task call supplier due today\n> brief me\n> help",DIM);
+        line("> add task call supplier takes 10 minutes\n> I have 20 minutes\n> help",DIM);
         controls();
         if(state==null && Prompts.OPEN.equals(getIntent().getAction()))due();
     }
