@@ -1,5 +1,7 @@
 # Select an expert from one request
 
+The CLI now uses the [compact grammar](COMPACT.md) before this router. The evaluation below records the original baseline.
+
 The [review CLI](REVIEW.md) takes one snapshot per supplied domain. The host controls the available files and range. The model receives only the request and expert instructions. Use the selected snapshot alone when resuming a queued action.
 
 ```sh

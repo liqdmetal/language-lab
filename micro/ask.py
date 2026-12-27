@@ -7,7 +7,7 @@ import sys
 from sheet.local_model import local_server
 from .runtime import BACKENDS, Grant, Snapshot, replay, run, validate
 from .experts import propose
-from .router import route
+from .compact import compact_route
 from .queue import enqueue, resume, cancel
 
 
@@ -29,7 +29,7 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     parser.add_argument("--also", type=Path, action="append", default=[],
                         help="Additional snapshot from a different domain")
-    group.add_argument("--rules", action="store_true", help="Exact commands without inference")
+    group.add_argument("--rules", action="store_true", help="Supported grammar without inference")
     group.add_argument("--model", type=Path)
     group.add_argument("--models", type=Path, help="Trusted directory of domain-specific GGUF files")
     group.add_argument("--replay", type=Path)
@@ -84,7 +84,7 @@ def main():
                 return propose(request, domain, text, first, count)
 
         print("Enter one read-only request.", file=sys.stderr)
-        decision = route(input(), snapshots, args.first, args.count, None if args.rules else infer)
+        decision = compact_route(input(), snapshots, args.first, args.count, None if args.rules else infer)
         if decision.status != "review":
             print(json.dumps({"delivery": decision.status, "reason": decision.reason}))
             return
