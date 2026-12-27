@@ -1,6 +1,18 @@
 # Pocket Lab
 
-Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
+Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts RECORD_AUDIO for optional foreground wake recognition and READ_CALENDAR for optional availability checks. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
+
+## Version 0.33
+
+### Plan before an appointment
+
+- **Agenda before 5 pm with 15 minutes travel** uses your cutoff alone, with no calendar permission. The buffer is optional. Clock times must be later today. **Refresh** keeps the same cutoff.
+- **Calendar agenda** or **What should I get done before my next appointment?** requests a read of visible Android calendars. On first use, review the explanation, tap Continue and grant Android calendar access if desired. Ask again after granting. Revoke access in Android app permissions. **Calendar help** lists examples.
+- **Calendar agenda with 15 minutes travel** reserves that much time before each timed event, including tomorrow if travel starts today. You supply the estimate. Pocket does not read location or calculate routes. **Refresh** or **replan my day** checks again. A new ordinary **plan my day** switches back to manual planning.
+- Only whole minutes before the next busy block or local midnight are offered. If already busy, Pocket shows the next usable gap today. Overlapping blocks are flagged. Busy all-day events use local dates. Tentative events block time. Hidden, canceled, declined and free events do not. Results reflect what the phone has synced.
+- Android's read permission is broad. Pocket queries occurrence times and availability flags only, off the UI thread, without saving event rows. It never requests calendar write access. Plans are previews and no background calendar checks are scheduled.
+
+[AvailabilityChecks](AvailabilityChecks.java) covers interval logic. [CalendarDeviceChecks](CalendarDeviceChecks.java) uses Android MatrixCursor with synthetic events and requires no calendar data.
 
 ## Version 0.32
 

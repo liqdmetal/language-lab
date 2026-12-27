@@ -402,6 +402,11 @@ public final class Console extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
         super.onRequestPermissionsResult(code,permissions,results);
+        if(code==17) {
+            if(results.length>0 && results[0]==0)line("Calendar access granted. Ask again to check availability.",DIM);
+            else line("Calendar access off. Try agenda before 3 pm.",DIM);
+            return;
+        }
         if(code==16) {
             if(results.length>0 && results[0]==0) {wakePending=true;entry.post(this::startWake);}
             else line("Microphone access declined. Tap Talk or type instead.",DIM);
@@ -532,13 +537,72 @@ public final class Console extends Activity {
             submit("resume mission "+board.first().name);
         };
     }
+    private android.os.CancellationSignal calendarJob;
+    private Availability.Request calendarRequest;
+    private void stopCalendar() {
+        if(calendarJob!=null) {calendarJob.cancel();calendarJob=null;}
+    }
+    private void calendarAgenda(String q) {
+        shell.clear();exchange.clear();suggestion=null;offered=null;justSaved=null;
+        if(q.equals("calendar help")) {line(Availability.HELP,INK);return;}
+        java.time.ZonedDateTime now=java.time.ZonedDateTime.now();
+        try {
+            Availability.Request request=q.equals("refresh agenda")?calendarRequest:new Availability.Request(q,now);
+            if(request.cutoff!=null) {
+                showAvailability(request,now,Collections.emptyList());return;
+            }
+            if(checkSelfPermission(CalendarReader.PERMISSION)!=0) {
+                line("Calendar access off. Try agenda before 3 pm.",DIM);
+                reviewPrompt(new AlertDialog.Builder(this).setTitle("Check calendar availability?")
+                    .setMessage("Android grants broad calendar read access. Pocket checks times and availability on request only. No titles, locations, saved events or calendar edits. You can revoke access in Android settings.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Continue",(d,i)->
+                        requestPermissions(new String[]{CalendarReader.PERMISSION},17)));
+                return;
+            }
+            int token=generation;
+            android.os.CancellationSignal job=new android.os.CancellationSignal();
+            calendarJob=job;
+            line("Checking busy times...",DIM);
+            new Thread(()->{
+                List<Availability.Block> result;
+                try {result=CalendarReader.query(getContentResolver(),now,request.buffer,job);}
+                catch(RuntimeException failed) {result=null;}
+                List<Availability.Block> blocks=result;
+                runOnUiThread(()->{
+                    if(calendarJob!=job)return;
+                    calendarJob=null;
+                    if(!resumed || isDestroyed() || generation!=token)return;
+                    java.time.ZonedDateTime fresh=java.time.ZonedDateTime.now();
+                    if(blocks==null || !fresh.getZone().equals(now.getZone()) || !fresh.toLocalDate().equals(now.toLocalDate())
+                            || checkSelfPermission(CalendarReader.PERMISSION)!=0) {
+                        reply("Could not check availability. Try again or use agenda before 3 pm.");return;
+                    }
+                    try {showAvailability(request,fresh,blocks);}
+                    catch(IllegalArgumentException bad) {reply("Could not build this agenda.");}
+                });
+            },"Pocket calendar").start();
+        } catch(IllegalArgumentException bad) {reply(bad.getMessage());}
+    }
+    private void showAvailability(Availability.Request request,java.time.ZonedDateTime now,List<Availability.Block> blocks) {
+        Availability free=new Availability(now,request,blocks);
+        calendarRequest=request;agendaWindow=null;
+        String body=free.note,spoken=free.minutes==0?"No time available right now.":free.minutes+" minutes available.";
+        if(free.minutes>0) {
+            Pace p=currentPace();
+            Agenda a=new Agenda(p,missionBoard(p.list.today,0),habits(),free.minutes);
+            body+="\n\n"+a.report;spoken+=" "+a.spoken;
+        }
+        answer("Available time",body,spoken,"Refresh",()->submit("refresh agenda"));
+    }
     private Agenda.Window agendaWindow;
     private void agenda(String q) {
         shell.clear();exchange.clear();suggestion=null;offered=null;justSaved=null;
         try {
             Pace p=currentPace();
-            if(!q.equals("refresh agenda") && !q.equals("replan my day"))
+            if(!q.equals("refresh agenda") && !q.equals("replan my day")) {
                 agendaWindow=new Agenda.Window(q,java.time.ZonedDateTime.now(),p.now);
+                calendarRequest=null;
+            }
             if(agendaWindow==null) {reply("Try agenda for 30 minutes.");return;}
             int budget=agendaWindow.left(p.list.today,p.now);
             Agenda a=new Agenda(p,missionBoard(p.list.today,0),habits(),budget);
@@ -1158,6 +1222,13 @@ public final class Console extends Activity {
         lastReply="";
         String previous=correction;correction="";
         String query=Engine.key(raw).replaceFirst("[?.]$","");
+        stopCalendar();
+        if(!workflow.active() && !shell.waitingForData() && !exchange.waiting()) {
+            if(Availability.handles(query)) {calendarAgenda(query);return;}
+            if(calendarRequest!=null && (query.equals("refresh agenda") || query.equals("replan my day"))) {
+                calendarAgenda("refresh agenda");return;
+            }
+        }
         if(!workflow.active() && !shell.waitingForData() && !exchange.waiting() && Agenda.handles(query)) {
             agenda(query);return;
         }
@@ -1341,7 +1412,7 @@ public final class Console extends Activity {
                 && !shell.reviewing() && !shell.waitingForData())due();
     }
     @Override protected void onResume() {super.onResume();resumed=true;tick.run();if(focusScreen)liveClock.run();}
-    @Override protected void onPause() {resumed=false;stopExpert();stopWake();context.removeCallbacks(tick);history.removeCallbacks(liveClock);super.onPause();}
+    @Override protected void onPause() {resumed=false;stopCalendar();stopExpert();stopWake();context.removeCallbacks(tick);history.removeCallbacks(liveClock);super.onPause();}
     @Override protected void onStop() {
         if(voiceGeneration<0) {
             suggestion=null;
@@ -1420,7 +1491,7 @@ public final class Console extends Activity {
         entry.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
-            public void afterTextChanged(Editable e){generation++;stopExpert();controls();}
+            public void afterTextChanged(Editable e){generation++;stopCalendar();stopExpert();controls();}
         });
         root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
         show("Try saying I have 20 minutes","What can I help with?",INK);
