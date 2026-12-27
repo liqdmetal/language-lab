@@ -64,7 +64,7 @@ class Checks(TestCase):
         event = run(self.obj, self.snap, self.grant)
         self.assertEqual(event["result"], "42")
         self.assertEqual(replay(json.loads(json.dumps(event)), self.snap, self.grant), event)
-        for key in ("wasm", "policy", "result", "host", "revision", "backend"):
+        for key in ("artifact", "policy", "result", "host", "revision", "backend"):
             with self.assertRaises(ValueError):
                 replay(dict(event, **{key:"changed"}), self.snap, self.grant)
         with self.assertRaises(ValueError):
@@ -73,14 +73,23 @@ class Checks(TestCase):
     def test_changed_artifact_does_not_execute(self):
         event = run(self.obj, self.snap, self.grant)
         with patch("micro.runtime.execute") as execute, self.assertRaises(ValueError):
-            replay(dict(event, wasm="different"), self.snap, self.grant)
+            replay(dict(event, artifact="different"), self.snap, self.grant)
         execute.assert_not_called()
 
     def test_backends(self):
-        for backend in ("blood", "edict"):
+        for backend in ("blood", "edict", "fire"):
             events = list(trial(backend=backend))
             self.assertEqual([e["result"] for e in events], ["42","16/3",None,"2","2",None,"3","1",None])
             self.assertEqual(list(trial(recorded=events, backend=backend)), events)
+
+    def test_signed_limits(self):
+        limit = (2**31 - 1) // 12
+        for values in ((-limit,)*12, (limit,)*12, (-limit, limit)*6, (-3,), (0,)):
+            snap = Snapshot("sheet", values)
+            action = Action("sheet", "SUM", 1, len(values))
+            for backend in ("blood", "edict", "fire"):
+                result = run(asdict(action), snap, Grant(snap.revision, action), backend)
+                self.assertEqual(result["result"], str(sum(values)), backend)
 
     def test_execution_failure_is_not_success(self):
         with patch("micro.runtime.execute", side_effect=RuntimeError):

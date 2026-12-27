@@ -1,6 +1,6 @@
 # Language Lab
 
-[Run the micro-model pipeline](micro/README.md) with Quod checks, host approval and replayable Blood or Edict WebAssembly.
+[Run the micro-model pipeline](micro/README.md) with Quod checks, host approval and replayable Fire native or Blood and Edict WebAssembly execution.
 
 Try the [local Workbook Assistant](excel/README.md) to query and edit Excel files on CPU.
 

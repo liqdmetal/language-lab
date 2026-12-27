@@ -37,7 +37,7 @@ def main():
     snap = Snapshot(obj["domain"], tuple(obj["values"]))
 
     def confirm(question):
-        print(question, "Type yes to approve.", file=sys.stderr)
+        print(question, f"Executor = {args.backend}. Type yes to approve.", file=sys.stderr)
         return input().strip() == "yes"
 
     if args.replay:

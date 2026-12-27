@@ -4,12 +4,14 @@ from fractions import Fraction
 from functools import lru_cache
 from hashlib import sha256
 import json
+import subprocess
 from pathlib import Path
 
 from . import policy
 
 ROOT = Path(__file__).resolve().parents[1]
-BACKENDS = {"edict": (ROOT / "sheet" / "sum.wasm", "main"),
+BACKENDS = {"fire": (ROOT / "micro" / "fire-sum", None),
+            "edict": (ROOT / "sheet" / "sum.wasm", "main"),
             "blood": (ROOT / "micro" / "blood.wasm", "sum12")}
 DOMAINS = {"sheet": 1, "browser": 2, "phone": 3}
 OPS = {"SUM": 1, "MEAN": 2, "LINKS": 3, "BUTTONS": 4, "ENABLED": 5, "DISABLED": 6}
@@ -90,12 +92,20 @@ def execute(action, snapshot, blob, export):
         cells = tuple(int(v == role) for v in cells)
     elif action.domain == "phone":
         cells = tuple(int(v == (action.op == "ENABLED")) for v in cells)
-    engine, compiled = module(blob)
-    store = wasm.Store(engine)
-    store.set_fuel(100_000)
-    store.set_limits(memory_size=16 * 1024**2)
-    add = wasm.Instance(store, compiled, []).exports(store)[export]
-    total = add(store, *cells, *([0] * (12 - len(cells))))
+    if export is None:
+        # This is a trusted local native binary, not a sandbox. No user-supplied paths.
+        output = subprocess.run([BACKENDS["fire"][0]], input=" ".join(map(str, cells)) + "\n",
+                                capture_output=True, text=True, check=True, timeout=2).stdout
+        total = int(output)
+        if str(total) != output or not -(2**31) <= total < 2**31:
+            raise ValueError("invalid native result")
+    else:
+        engine, compiled = module(blob)
+        store = wasm.Store(engine)
+        store.set_fuel(100_000)
+        store.set_limits(memory_size=16 * 1024**2)
+        add = wasm.Instance(store, compiled, []).exports(store)[export]
+        total = add(store, *cells, *([0] * (12 - len(cells))))
     return str(Fraction(total, action.count if action.op == "MEAN" else 1))
 
 
@@ -111,9 +121,9 @@ def validate(proposal, snapshot):
 
 
 def run(proposal, snapshot, grant, backend="blood", *, expected=None):
-    event = dict(version=1, revision=snapshot.revision, action=None, result=None,
+    event = dict(version=2, revision=snapshot.revision, action=None, result=None,
                  policy=sha256(Path(policy.__file__).read_bytes()).hexdigest(),
-                 host=sha256(Path(__file__).read_bytes()).hexdigest(), wasm=None)
+                 host=sha256(Path(__file__).read_bytes()).hexdigest(), artifact=None)
     event["backend"] = backend
     if expected is not None and any(expected.get(k) != event[k] for k in ("host", "policy")):
         raise ValueError("runtime or policy changed")
@@ -128,8 +138,8 @@ def run(proposal, snapshot, grant, backend="blood", *, expected=None):
     try:
         path, export = BACKENDS[backend]
         blob = path.read_bytes()
-        event["wasm"] = sha256(blob).hexdigest()
-        if expected is not None and expected.get("wasm") != event["wasm"]:
+        event["artifact"] = sha256(blob).hexdigest()
+        if expected is not None and expected.get("artifact") != event["artifact"]:
             return dict(event, status="artifact_changed")
         result = execute(action, snapshot, blob, export)
     except Exception:
@@ -139,7 +149,7 @@ def run(proposal, snapshot, grant, backend="blood", *, expected=None):
 
 def replay(event, snapshot, grant, backend='blood'):
     """Caller supplies a fresh grant. Never infer authority from a recording."""
-    if event.get("revision") != snapshot.revision or event.get("version") != 1:
+    if event.get("revision") != snapshot.revision or event.get("version") != 2:
         raise ValueError("snapshot or schema changed")
     if event.get("backend") != backend:
         raise ValueError("executor changed")

@@ -1,4 +1,4 @@
-"""Record one synthetic model pass and verify identical proposals on both executors."""
+"""Record one synthetic model pass and verify identical proposals on all executors."""
 import argparse
 from hashlib import file_digest
 import json
@@ -35,9 +35,10 @@ def main():
             raise ValueError("case set or expert definition changed")
         for name in BACKENDS:
             list(trial(recorded=data["runs"][name], backend=name))
-    for a, b in zip(data["runs"]["blood"], data["runs"]["edict"], strict=True):
-        if any(a[key] != b[key] for key in ("action", "result", "status", "revision")):
-            raise ValueError("backend disagreement")
+    for name in BACKENDS:
+        for a, b in zip(data["runs"]["blood"], data["runs"][name], strict=True):
+            if any(a[key] != b[key] for key in ("action", "result", "status", "revision")):
+                raise ValueError("backend disagreement")
     print(json.dumps(data, indent=2, sort_keys=True))
 
 
