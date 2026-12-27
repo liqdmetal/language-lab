@@ -2,6 +2,20 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.23
+
+### Optional on-device escalation
+
+The standard APK keeps the small router. The optional ARM64 build can start Dory 2.0 4B after a miss. Type **expert status** to check installation. Use **import expert** to pick the local Q4_K_M GGUF matching the [recorded hash](tests/ROUTING-4B.md). Import verifies SHA-256 and needs 2.76 GB for a separate private copy. Confirm **enable expert** to opt in. **Disable expert** keeps the copy. **Remove expert** deletes it after confirmation and leaves the original intact.
+
+Try **combine my grocery purchases**. The model receives only a short English phrase from a limited vocabulary. It gets no numbers, saved data or history. It cannot retrieve purchases or filter rows. It can suggest Sum, Average or Maximum over the entire selection. A matching operation word is required independently. Check **Use**, supply numbers if needed, then check the selection before **Run**. Unaccepted suggestions expire after two minutes. With **enable routing**, you can separately confirm **Save phrase** after a successful calculation. The shortcut then takes precedence on the next request.
+
+Each attempt starts a four-thread CPU process without a server. Tap **Cancel** to stop it. The runner waits up to 35 seconds. Pocket skips escalation in power saver, under low memory, with less than 4 GiB available, or under severe thermal pressure on Android 10+. The normal router works without weights.
+
+For the optional build, follow the standard build prerequisites below on Linux x86-64. Install CMake and Ninja, set ANDROID_NDK_ROOT to NDK r27d and LLAMA_SRC to a Dory-capable llama.cpp checkout (tested revision c7a2009584dce855eb7dece379010e89f1ceb521). From the repo root run `sh micro/android/build-expert.sh` instead of the standard build script. This targets Android 9+ ARM64 with dotprod, i8mm and fp16. The APK contains the runner and its license. Supply the weights separately.
+
+On a Pixel 9 Pro, three synthetic typed requests reached **Use** with Sum in 4556 ms (combine my grocery purchases), Average in 4752 ms (typical grocery purchases) and Maximum in 4652 ms (highest grocery purchases). Times cover starting the process through receiving the suggestion. These single trials do not establish accuracy or voice latency. The fallback exceeds the 200 ms target. A separate manual check verified cancellation and shortcut reuse after reviewing 12 and 18 and saving the phrase.
+
 ## Version 0.22
 
 **Enable routing** turns on personal routing after confirmation. It is independent of task learning. The console adapts across numbers, web elements, phone controls, text, dates and expenses.
@@ -166,7 +180,7 @@ Use these commands by voice or keyboard. External actions and nickname changes r
 
 In the 60-phrase regression, 11 supported requests reached review without restating the action, 13 more reached review after the harness repeated the exact suggested name, six missed and all 30 negatives stopped. The harness supplies data and accepts matching suggestions. It does not simulate speech transcription errors.
 
-### Optional 4B experiment
+### Separate developer shell experiment
 
 Run the following in a writable Android shell with Pocket Lab installed and the [probe dependencies](tests/ROUTING-4B.md) available. The app never starts a server. This developer command runs separately on the phone.
 

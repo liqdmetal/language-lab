@@ -14,11 +14,34 @@ public final class ExpertCli {
         return s.submit(q).startsWith("I couldn't match");
     }
 
+    private static final Set<String> TERMS=new HashSet<>(Arrays.asList(
+        ("please can could you show give tell me what is the my this these those all of for in here together "
+        +"sum total combine combined add mean average typical largest biggest highest maximum greatest "
+        +"grocery groceries shopping household travel monthly weekly bills costs purchases prices amounts "
+        +"expenses values numbers figures entries column items charges receipts payments fees").split(" ")));
+    static boolean supported(String query) {
+        if(!query.matches("[a-z ]{3,96}") || !eligible(query))return false;
+        int operations=0;
+        boolean object=false;
+        for(String word:query.split(" ")) {
+            if(!TERMS.contains(word))return false;
+            if(word.matches("sum|total|combine|combined|add|mean|average|typical|largest|biggest|highest|maximum|greatest"))operations++;
+            if(word.matches("bills|costs|purchases|prices|amounts|expenses|values|numbers|figures|entries|column|items|charges|receipts|payments|fees"))object=true;
+        }
+        return operations==1 && object;
+    }
+
+    static boolean agrees(String query,String action) {
+        if(!supported(query))return false;
+        String label=action.equals("Sum")?"SUM":action.equals("Average")?"MEAN":action.equals("Maximum")?"MAX":"NONE";
+        return !label.equals("NONE") && hint(query,label).equals(action);
+    }
+
     static String hint(String raw,String label) {
         if(!eligible(raw))return "STOP";
         String q=Engine.key(raw);
         // The model can propose a menu item only with independent supporting terms.
-        if(label.equals("SUM") && q.matches(".*\\b(sum|total|combine|combined|add|together)\\b.*"))return "Sum";
+        if(label.equals("SUM") && q.matches(".*\\b(sum|total|combine|combined|add)\\b.*"))return "Sum";
         if(label.equals("MEAN") && q.matches(".*\\b(mean|average|typical)\\b.*"))return "Average";
         if(label.equals("MAX") && q.matches(".*\\b(largest|biggest|highest|maximum|greatest)\\b.*"))return "Maximum";
         return "STOP";

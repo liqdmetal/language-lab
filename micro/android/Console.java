@@ -57,6 +57,7 @@ public final class Console extends Activity {
         else if(!focused && wake!=null)wakeEnded("Listening stopped.",null);
     }
     private void handsFree() {
+        stopExpert();
         if(wake!=null) {wakeEnded("Listening stopped.",null);return;}
         if(entry.length()!=0) {line("Send or clear your typed command first.",DIM);return;}
         if(speech!=null)speech.stop();
@@ -342,6 +343,7 @@ public final class Console extends Activity {
         } catch(IllegalArgumentException bad) {line(bad.getMessage(),DIM);}
     }
     private void due() {
+        stopExpert();
         exchange.clear();suggestion=null;
         refreshDue();
         List<String> names=new ArrayList<>();
@@ -861,7 +863,86 @@ public final class Console extends Activity {
             exchange.clear();shell.submit("cancel");reply(bad.getMessage());return true;
         }
     }
+    private LocalExpert activeExpert;
+    private LocalExpert localExpert() {
+        return new LocalExpert(new java.io.File(getApplicationInfo().nativeLibraryDir),getFilesDir(),getCacheDir());
+    }
+    private SharedPreferences expertPrefs() {return getSharedPreferences("expert",MODE_PRIVATE);}
+    private void stopExpert() {
+        if(activeExpert==null)return;
+        activeExpert.cancel();activeExpert=null;
+        line("Local expert stopped.",DIM);
+    }
+    private void expertSetting(String q) {
+        shell.clear();
+        if(q.equals("expert help")) {line(LocalExpert.HELP,INK);return;}
+        if(q.equals("disable expert")) {
+            expertPrefs().edit().clear().apply();reply("Local 4B expert off.");return;
+        }
+        if(q.equals("remove expert")) {
+            reviewPrompt(new AlertDialog.Builder(this).setTitle("Remove local model?")
+                .setMessage("Delete Pocket's private Dory copy and turn off escalation? Original files stay in place.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,i)->{
+                    expertPrefs().edit().clear().apply();
+                    reply(localExpert().remove()?"Local model removed.":"Could not remove model.");
+                }));
+            return;
+        }
+        if(android.os.Build.VERSION.SDK_INT<28) {reply("The optional expert needs Android 9 or later.");return;}
+        if(q.equals("import expert") && localExpert().available()) {
+            line("Choose the Dory 4B Q4_K_M GGUF file. Pocket needs 2.76 GB for a private copy.",DIM);
+            try {startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .putExtra(Intent.EXTRA_LOCAL_ONLY,true).setType("*/*"),23);}
+            catch(ActivityNotFoundException e) {reply("File picker unavailable.");}
+            return;
+        }
+        if(!localExpert().installed()) {reply("Optional arm64 runner and Dory model required. Small experts are available.");return;}
+        if(q.equals("expert status")) {
+            reply("Dory 4B installed. Escalation "+(expertPrefs().getBoolean("on",false)?"on.":"off."));return;
+        }
+        line("Local expert",DIM);
+        reviewPrompt(new AlertDialog.Builder(this).setTitle("Enable Dory 4B?")
+            .setMessage("Only unmatched whole-selection math phrases go to this phone's CPU. No selections or history. Uses several GB of memory and may take seconds. Suggestions require review.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,i)->{
+                expertPrefs().edit().putBoolean("on",true).apply();reply("Local 4B expert enabled.");
+            }));
+    }
+    private void escalate(String query) {
+        LocalExpert job=localExpert();
+        android.app.ActivityManager.MemoryInfo info=new android.app.ActivityManager.MemoryInfo();
+        getSystemService(android.app.ActivityManager.class).getMemoryInfo(info);
+        if(android.os.Build.VERSION.SDK_INT<28 || !job.installed() || info.lowMemory || info.availMem<4L*1024*1024*1024 || isPowerSave()) {
+            reply("Local model unavailable or conserving resources. Rephrase or teach a shortcut.");return;
+        }
+        int token=generation;
+        long started=SystemClock.elapsedRealtime();
+        activeExpert=job;
+        answer("Dory 4B","Checking the request on this phone...","","Cancel",this::stopExpert);
+        entry.postDelayed(()->{if(activeExpert==job)stopExpert();},45000);
+        new Thread(()->{
+            String result;
+            try {result=job.run(query);} catch(Exception e) {result="ERROR";}
+            String action=result;
+            runOnUiThread(()->{
+                if(job!=activeExpert || !resumed || isDestroyed() || token!=generation)return;
+                activeExpert=null;
+                if(action.equals("ERROR"))reply("The local expert could not finish. Rephrase or teach a shortcut.");
+                else if(action.equals("STOP"))reply("No supported match. Rephrase or teach a shortcut.");
+                else {
+                    shell.routing(routes().getAll(),SystemClock.elapsedRealtime());
+                    String message=shell.proposeExpert(query,action);
+                    answer("Dory 4B ("+(SystemClock.elapsedRealtime()-started)+" ms)",message,message,null,null);
+                }
+            });
+        },"pocket-expert").start();
+    }
+    private boolean isPowerSave() {
+        android.os.PowerManager power=getSystemService(android.os.PowerManager.class);
+        return power.isPowerSaveMode() || android.os.Build.VERSION.SDK_INT>=29
+            && power.getCurrentThermalStatus()>=android.os.PowerManager.THERMAL_STATUS_SEVERE;
+    }
     private void submit(String raw) {
+        stopExpert();
         if(raw.length()>32768){line("Input is too long. Use Tools for files.",DIM);return;}
         if(!raw.isEmpty() && raw.trim().isEmpty()) return;
         if(raw.isEmpty()) raw=shell.reviewing()?"run":shell.suggesting()?"yes":"help";
@@ -880,6 +961,7 @@ public final class Console extends Activity {
         suggestion=null;
         if(!shell.waitingForData()) {
             if(crossExpert(raw,query))return;
+            if(query.matches("enable expert|disable expert|expert help|expert status|import expert|remove expert")) {expertSetting(query);return;}
             if(Router.handles(query)) {routing(query);return;}
             if(Habits.handles(query)) {feedback(query,card);return;}
             if(Suggestion.handles(query)) {assist(query);return;}
@@ -910,6 +992,7 @@ public final class Console extends Activity {
             } catch(IllegalArgumentException e) {shell.submit("cancel");reply(e.getMessage());return;}
         }
         boolean running=shell.reviewing() && query.matches("run|confirm|yes");
+        boolean wasWaiting=shell.waitingForData();
         String answer=shell.submit(raw);
         Router done=shell.takeCredit();
         if(done!=null && done.candidate==null && done.current(shortcuts.getAll(),routes().getAll()))
@@ -918,6 +1001,8 @@ public final class Console extends Activity {
             exchange.completed(shell.mode(),java.time.LocalDate.now(),SystemClock.elapsedRealtime());
         if((answer.startsWith("I couldn't match") || answer.startsWith("Unsure.") || shell.suggesting())
                 && Engine.teachable(query))correction=query;
+        if(!wasWaiting && answer.startsWith("I couldn't match") && expertPrefs().getBoolean("on",false)
+                && ExpertCli.supported(query)) {escalate(query);return;}
         if(done!=null && done.candidate!=null) {
             long shown=SystemClock.elapsedRealtime();
             answer("Result",answer,answer,"Save phrase",()->savePhrase(done,shown));
@@ -962,6 +1047,7 @@ public final class Console extends Activity {
             .setPositiveButton("Enable",(d,i)->enableSpeech()).setNegativeButton("Cancel",null).show();
     }
     private void listen() {
+        stopExpert();
         stopWake();
         if(speech!=null)speech.stop();
         if(entry.length()>0) {line("Send or clear your typed command first.",DIM);return;}
@@ -984,6 +1070,24 @@ public final class Console extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,Intent data) {
         super.onActivityResult(code,result,data);
+        if(code==23) {
+            if(result!=RESULT_OK || data==null || data.getData()==null || !"content".equals(data.getScheme())) {
+                reply("Import cancelled.");return;
+            }
+            android.net.Uri uri=data.getData();
+            LocalExpert job=localExpert();
+            activeExpert=job;
+            answer("Model setup","Copying and verifying Dory...","","Cancel",this::stopExpert);
+            new Thread(()->{
+                String status;
+                try(java.io.InputStream src=getContentResolver().openInputStream(uri)) {
+                    job.install(src);status="Dory verified. Ask for expert status.";
+                } catch(Exception e) {status="Import failed. Check space and the Dory Q4_K_M file.";}
+                String text=status;
+                runOnUiThread(()->{if(activeExpert==job) {activeExpert=null;reply(text);}});
+            },"pocket-import").start();
+            return;
+        }
         if(code==2) {
             String value=export;export="";
             Memory source=exportSource;exportSource=null;
@@ -1019,10 +1123,11 @@ public final class Console extends Activity {
                 && !shell.reviewing() && !shell.waitingForData())due();
     }
     @Override protected void onResume() {super.onResume();resumed=true;tick.run();if(focusScreen)liveClock.run();}
-    @Override protected void onPause() {resumed=false;stopWake();context.removeCallbacks(tick);history.removeCallbacks(liveClock);super.onPause();}
+    @Override protected void onPause() {resumed=false;stopExpert();stopWake();context.removeCallbacks(tick);history.removeCallbacks(liveClock);super.onPause();}
     @Override protected void onStop() {
         if(voiceGeneration<0) {
             suggestion=null;
+            if(shell.dismissExpert())line("Expert suggestion closed. Ask again.",DIM);
             if(exchange.waiting() || exchange.reviewing() || !exchange.next().isEmpty())
                 line("Review closed. Ask again to continue.",DIM);
             exchange.clear();
@@ -1092,7 +1197,7 @@ public final class Console extends Activity {
         entry.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
-            public void afterTextChanged(Editable e){generation++;controls();}
+            public void afterTextChanged(Editable e){generation++;stopExpert();controls();}
         });
         root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
         show("Try saying I have 20 minutes","What can I help with?",INK);

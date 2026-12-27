@@ -28,6 +28,7 @@ java -cp "$out/classes" lab.pocket.ProjectChecks
 java -cp "$out/classes" lab.pocket.SuggestionChecks
 java -cp "$out/classes" lab.pocket.HabitsChecks
 java -cp "$out/classes" lab.pocket.RouterChecks
+java -cp "$out/classes" lab.pocket.ExpertChecks
 mkdir -p "$out/eval"
 javac --release 8 -cp "$out/classes" -d "$out/eval" "$dir/tests/EvalExperts.java"
 cat "$dir/tests/ensemble_holdout.tsv" "$dir/tests/scope_rejections.tsv" >"$out/eval/cases.tsv"
@@ -38,10 +39,13 @@ aapt2 compile --dir "$dir/res" -o "$out/resources.zip"
 aapt2 link -o "$out/base.apk" --manifest "$dir/AndroidManifest.xml" -I "$ANDROID_JAR" "$out/resources.zip"
 python3 - "$out" <<'PY'
 from pathlib import Path
-import sys, zipfile
+import os, sys, zipfile
 out = Path(sys.argv[1])
 with zipfile.ZipFile(out/"base.apk","a",zipfile.ZIP_DEFLATED) as z:
     z.write(out/"dex/classes.dex","classes.dex")
+    if os.environ.get("POCKET_ARM64_EXPERT"):
+        z.write(os.environ["POCKET_ARM64_EXPERT"],"lib/arm64-v8a/libpocket-expert.so")
+        z.write(os.environ["POCKET_LLAMA_LICENSE"],"assets/llama-license.txt")
 PY
 key=${POCKET_DEBUG_KEY:-$out/debug.jks}
 if [ ! -f "$key" ]; then

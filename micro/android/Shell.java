@@ -19,6 +19,7 @@ final class Shell {
     private Map<String,?> routing=Collections.emptyMap();
     private Router pendingRoute,completedRoute;
     private long now,routeTime;
+    private boolean expertOffer;
     private String routeQuery="";
     void routing(Map<String,?> prefs,long elapsed) {routing=prefs;now=elapsed;}
     private void track(Router route,String query) {
@@ -47,10 +48,20 @@ final class Shell {
     }
 
     boolean reviewing() {return plan!=null;}
+    String proposeExpert(String query,String action) {
+        if(reviewing() || waitingForData() || suggesting() || !ExpertCli.agrees(query,action))return "Please rephrase.";
+        proposed=action;expertOffer=true;
+        track(Router.candidate(query,action,nicknames,routing),query);
+        return action+" for all values. Use it?";
+    }
+    boolean dismissExpert() {
+        if(!expertOffer)return false;
+        proposed="";expertOffer=false;track(null,"");return true;
+    }
     boolean suggesting() {return !proposed.isEmpty();}
     String context() {return current==0?"No active data":MODES[current]+" in memory";}
     String clear() {
-        track(null,"");completedRoute=null;
+        track(null,"");completedRoute=null;expertOffer=false;
         current=waiting=0; data=requested=proposed=result=""; plan=null;
         return "Cleared. What can I help with?";
     }
@@ -97,11 +108,16 @@ final class Shell {
         String raw=input.trim(), q=Engine.key(raw).replaceFirst("[?.]$","");
         completedRoute=null;
         if(raw.isEmpty()) return "Type or say a command.";
+        if(expertOffer && (q.equals("yes") || q.equals("use suggestion")) &&
+                (now<routeTime || now-routeTime>=120000)) {
+            dismissExpert();return "Expert suggestion expired. Ask again.";
+        }
+        expertOffer=false;
         if(q.equals("clear") || q.equals("/clear")) return clear();
         if(q.equals("cancel") || q.equals("no")) {track(null,"");plan=null;waiting=0;proposed="";return "Cancelled.";}
         if(q.equals("help")||q.equals("/help")) {
             track(null,"");plan=null;waiting=0;proposed="";
-            return "Try these commands\n\nrouting help\nsuggest something\nenable suggestions\nlearning help\nsuggestion help\nproject help\nwhere did I leave off\ncheck my spending this month\ncompare it with last month\nremind me Friday to review it\nfocus help\nhands free\nadd task call supplier due today takes 10 minutes\nwhat fits in 20 minutes\nbrief me\ntask help\nadd twelve and eight\naverage 10 20 30\nsum and median: 4 6 8\ncount words in a short note\ndays between 2028-02-28 and 2028-03-13\ncount links: link button link\n\nteach morning check means average\ntimer five minutes\nremind me tomorrow at 3 pm to call the shop\nevent 2028-05-12 14:30 Team meeting\nsave result\n\nremember numbers groceries as 12 8 4\nsum using groceries then save result\nmemories\nrecall groceries\nforget memory groceries\nmemory help\nschedule help\ndue\ni meant average\n\nFollow up on the same data, or type clear. Open Tools for imports and saved routines.";
+            return "Try these commands\n\nexpert help\nrouting help\nsuggest something\nenable suggestions\nlearning help\nsuggestion help\nproject help\nwhere did I leave off\ncheck my spending this month\ncompare it with last month\nremind me Friday to review it\nfocus help\nhands free\nadd task call supplier due today takes 10 minutes\nwhat fits in 20 minutes\nbrief me\ntask help\nadd twelve and eight\naverage 10 20 30\nsum and median: 4 6 8\ncount words in a short note\ndays between 2028-02-28 and 2028-03-13\ncount links: link button link\n\nteach morning check means average\ntimer five minutes\nremind me tomorrow at 3 pm to call the shop\nevent 2028-05-12 14:30 Team meeting\nsave result\n\nremember numbers groceries as 12 8 4\nsum using groceries then save result\nmemories\nrecall groceries\nforget memory groceries\nmemory help\nschedule help\ndue\ni meant average\n\nFollow up on the same data, or type clear. Open Tools for imports and saved routines.";
         }
         if(plan!=null && (q.equals("run")||q.equals("confirm")||q.equals("yes"))) return run();
         plan=null;result="";
