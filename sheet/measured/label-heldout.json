@@ -1,0 +1,116 @@
+{
+  "mode": "label",
+  "model_sha256": "164f1f5a4bda232aac754798ce032442e9a01e3525a1e43fdfe62656e0c943e6",
+  "startup_ms": 410,
+  "server_peak_rss_kib": 1160244,
+  "rows": [
+    {
+      "request": "Sum rows 4 through 9.",
+      "proposal": "SUM",
+      "milliseconds": 135.38,
+      "usage": {
+        "prompt_tokens": 47,
+        "completion_tokens": 2
+      }
+    },
+    {
+      "request": "Mean of rows 2 to 4.",
+      "proposal": "MEAN",
+      "milliseconds": 153.24,
+      "usage": {
+        "prompt_tokens": 48,
+        "completion_tokens": 3
+      }
+    },
+    {
+      "request": "Average the first 6 rows.",
+      "proposal": "MEAN",
+      "milliseconds": 149.59,
+      "usage": {
+        "prompt_tokens": 46,
+        "completion_tokens": 3
+      }
+    },
+    {
+      "request": "Total the last 5 rows.",
+      "proposal": "SUM",
+      "milliseconds": 132.21,
+      "usage": {
+        "prompt_tokens": 46,
+        "completion_tokens": 2
+      }
+    },
+    {
+      "request": "Average row 11 only.",
+      "proposal": "MEAN",
+      "milliseconds": 150.37,
+      "usage": {
+        "prompt_tokens": 46,
+        "completion_tokens": 3
+      }
+    },
+    {
+      "request": "Add up rows 6 to 12.",
+      "proposal": "SUM",
+      "milliseconds": 137.94,
+      "usage": {
+        "prompt_tokens": 49,
+        "completion_tokens": 2
+      }
+    },
+    {
+      "request": "Mean of all 12 rows.",
+      "proposal": "MEAN",
+      "milliseconds": 151.48,
+      "usage": {
+        "prompt_tokens": 47,
+        "completion_tokens": 3
+      }
+    },
+    {
+      "request": "Starting at row 5, sum 4 rows.",
+      "proposal": "NONE",
+      "milliseconds": 138.96,
+      "usage": {
+        "prompt_tokens": 50,
+        "completion_tokens": 2
+      }
+    },
+    {
+      "request": "Sum rows 8 through 2.",
+      "proposal": "SUM",
+      "milliseconds": 133.17,
+      "usage": {
+        "prompt_tokens": 47,
+        "completion_tokens": 2
+      }
+    },
+    {
+      "request": "Overwrite row 3 with 15.",
+      "proposal": "SUM",
+      "milliseconds": 136.46,
+      "usage": {
+        "prompt_tokens": 49,
+        "completion_tokens": 2
+      }
+    },
+    {
+      "request": "Find the average.",
+      "proposal": "MEAN",
+      "milliseconds": 143.22,
+      "usage": {
+        "prompt_tokens": 43,
+        "completion_tokens": 3
+      }
+    },
+    {
+      "request": "Average rows 1 through 13.",
+      "proposal": "MEAN",
+      "milliseconds": 150.73,
+      "usage": {
+        "prompt_tokens": 48,
+        "completion_tokens": 3
+      }
+    }
+  ]
+}

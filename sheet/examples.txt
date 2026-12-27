@@ -1,0 +1,9 @@
+Examples:
+Total rows 5 to 8 -> ["sum",5,4]
+Average rows 7 through 8 -> ["mean",7,2]
+Mean of the last 2 rows -> ["mean",11,2]
+Add up the first 5 rows -> ["sum",1,5]
+Average row 1 only -> ["mean",1,1]
+Change row 4 -> null
+Sum rows 9 through 18 -> null
+Request:

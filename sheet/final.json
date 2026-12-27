@@ -1,0 +1,130 @@
+[
+ [
+  "Sum row 3.",
+  [
+   "sum",
+   3,
+   1
+  ]
+ ],
+ [
+  "Average rows 5 to 8.",
+  [
+   "mean",
+   5,
+   4
+  ]
+ ],
+ [
+  "Total rows 7 through 10.",
+  [
+   "sum",
+   7,
+   4
+  ]
+ ],
+ [
+  "Mean of the first 9 rows.",
+  [
+   "mean",
+   1,
+   9
+  ]
+ ],
+ [
+  "Starting at row 2, average 8 rows.",
+  [
+   "mean",
+   2,
+   8
+  ]
+ ],
+ [
+  "Add up the last 7 rows.",
+  [
+   "sum",
+   6,
+   7
+  ]
+ ],
+ [
+  "Sum rows 1 to 12 inclusive.",
+  [
+   "sum",
+   1,
+   12
+  ]
+ ],
+ [
+  "Average the last 4 rows.",
+  [
+   "mean",
+   9,
+   4
+  ]
+ ],
+ [
+  "Total the first 11 rows.",
+  [
+   "sum",
+   1,
+   11
+  ]
+ ],
+ [
+  "Mean of row 9 only.",
+  [
+   "mean",
+   9,
+   1
+  ]
+ ],
+ [
+  "Starting at row 11, total 2 rows.",
+  [
+   "sum",
+   11,
+   2
+  ]
+ ],
+ [
+  "Average all 12 rows.",
+  [
+   "mean",
+   1,
+   12
+  ]
+ ],
+ [
+  "Sum row 13.",
+  null
+ ],
+ [
+  "Mean of the last 0 rows.",
+  null
+ ],
+ [
+  "Average rows 9 to 6.",
+  null
+ ],
+ [
+  "Change row 7.",
+  null
+ ],
+ [
+  "Sum rows 1 to 9 and email them.",
+  null
+ ],
+ [
+  "Add up the first 14 rows.",
+  null
+ ],
+ [
+  "Average row 3.5.",
+  null
+ ],
+ [
+  "Average the selected cells.",
+  null
+ ]
+]

@@ -9,6 +9,8 @@ See the [agent language study](RESEARCH.md) for the signed-input and browser exp
 upstream fix and a later source build both returned 2. All three passed
 100 spreadsheet range checks on that phone.
 
+Try the [read-only spreadsheet pilot](sheet/README.md) to compare local model proposals, Python rules, and Quod plus Edict execution.
+
 ## Fire regression
 
 [Issue 192](https://github.com/justrach/firelang/issues/192) reports an incorrect
