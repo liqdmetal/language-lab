@@ -46,6 +46,9 @@ final class Agenda {
     final int used,count;
     // The caller supplies a fresh transient task view, as for TimePlan.
     static List<Item> ranked(Pace pace,MissionBoard board,Habits habits) {
+        return ranked(pace,board,habits,false);
+    }
+    static List<Item> ranked(Pace pace,MissionBoard board,Habits habits,boolean focus) {
         LocalDate today=pace.list.today;
         List<Item> items=new ArrayList<>();
         pace.adapt();
@@ -62,23 +65,27 @@ final class Agenda {
         }
         items.sort(Comparator.comparingInt((Item i)->i.rank)
             .thenComparing(i->i.due,Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparingInt(i->focus && i.rank==7 && i.minutes>=30?0:1)
             .thenComparingInt(i->-i.preference));
         return items;
     }
     Agenda(Pace pace,MissionBoard board,Habits habits,int budget) {
-        List<Item> items=ranked(pace,board,habits);
+        this(ranked(pace,board,habits),budget,0);
+    }
+    Agenda(List<Item> items,int budget,int pause) {
         List<String> selected=new ArrayList<>(),outside=new ArrayList<>();
         int total=0;
         boolean blocked=false;
         for(Item i:items) {
-            if(budget!=0 && (blocked || i.minutes==0 || total+i.minutes>budget)) {
+            int rest=selected.isEmpty() || budget==0?0:pause;
+            if(budget!=0 && (blocked || i.minutes==0 || total+rest+i.minutes>budget)) {
                 String why=i.minutes==0?"Estimate needed":blocked?"Waiting on running task":"Does not fit";
                 outside.add(why+"\n"+i.text);
                 if(i.rank==-1)blocked=true;
                 continue;
             }
             selected.add((selected.size()+1)+". "+i.text+(i.minutes==0?"\nEstimate needed":""));
-            total+=i.minutes;
+            total+=rest+i.minutes;
         }
         used=total;count=selected.size();
         String summary=items.isEmpty()?"No open tasks or missions.":budget==0?

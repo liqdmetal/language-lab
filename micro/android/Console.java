@@ -482,6 +482,7 @@ public final class Console extends Activity {
             key=model.key(p.remainingWork(s.task));
         }
         boolean valid() {
+            if(automatic && !workStyle().allowsSuggestions(java.time.LocalTime.now()))return false;
             return choice.validForReview(shown,currentPace(),deadline,planGroup,lastProject(),automatic,habits());
         }
         void record(Habits.Response response) {
@@ -531,11 +532,33 @@ public final class Console extends Activity {
         long shown=SystemClock.elapsedRealtime();
         return ()->{
             java.time.LocalDate today=java.time.LocalDate.now();
-            if((automatic && !missionAdvice(today)) || !board.current(missionStore().getAll(),today,SystemClock.elapsedRealtime()-shown)) {
+            if((automatic && (!missionAdvice(today) || !workStyle().allowsSuggestions(java.time.LocalTime.now()))) || !board.current(missionStore().getAll(),today,SystemClock.elapsedRealtime()-shown)) {
                 reply("Suggestion changed or expired. Try mission briefing.");return;
             }
             submit("resume mission "+board.first().name);
         };
+    }
+    private SharedPreferences workSettings() {return getSharedPreferences("workStyle",MODE_PRIVATE);}
+    private WorkStyle workStyle() {return new WorkStyle(workSettings().getAll());}
+    private void preferences(String query) {
+        shell.clear();exchange.clear();suggestion=null;offered=null;justSaved=null;
+        SharedPreferences store=workSettings();
+        try {
+            if(query.equals("work preferences help")) {line(WorkStyle.HELP,INK);return;}
+            if(query.equals("my work preferences") || query.equals("work preferences")) {
+                line(workStyle().summary()+"\n\nTry work preferences help.",INK);return;
+            }
+            WorkStyle.Edit edit=new WorkStyle.Edit(query,store.getAll(),SystemClock.elapsedRealtime());
+            line("Work preferences",DIM);
+            reviewPrompt(new AlertDialog.Builder(this).setTitle("Save work preferences?")
+                .setMessage(edit.preview).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,i)->{
+                    if(!edit.valid(store.getAll(),SystemClock.elapsedRealtime())) {reply("Review expired. Try again.");return;}
+                    SharedPreferences.Editor out=store.edit().clear();
+                    for(Map.Entry<String,String> e:edit.values.entrySet())out.putString(e.getKey(),e.getValue());
+                    out.apply();
+                    reply("Work preferences updated. Try plan my day.");
+                }));
+        } catch(IllegalArgumentException bad) {line(bad.getMessage(),DIM);}
     }
     private android.os.CancellationSignal calendarJob;
     private Availability.Request calendarRequest;
@@ -612,10 +635,11 @@ public final class Console extends Activity {
     }
     private void showAvailability(Availability.Request request,java.time.ZonedDateTime now,List<Availability.Block> blocks,
                                   boolean protect,boolean automatic) {
-        Availability free=new Availability(now,request,blocks);
+        WorkStyle style=workStyle();
+        Availability free=new Availability(now,request,blocks,style);
         if(protect) {
             Pace p=currentPace();
-            Protection plan=new Protection(free,now.getZone(),Agenda.ranked(p,missionBoard(p.list.today,0),habits()));
+            Protection plan=new Protection(free,now.getZone(),Agenda.ranked(p,missionBoard(p.list.today,0),habits(),style.active(now.toLocalTime())));
             if(automatic) {
                 TextView body=(TextView)history.getChildAt(1);
                 if(!plan.report.contentEquals(body.getText()))body.setText(plan.report);
@@ -631,7 +655,7 @@ public final class Console extends Activity {
         String body=free.note,spoken=free.minutes==0?"No time available right now.":free.minutes+" minutes available.";
         if(free.minutes>0) {
             Pace p=currentPace();
-            Agenda a=new Agenda(p,missionBoard(p.list.today,0),habits(),free.minutes);
+            Agenda a=new Agenda(Agenda.ranked(p,missionBoard(p.list.today,0),habits(),style.active(now.toLocalTime())),free.minutes,style.pause);
             body+="\n\n"+a.report;spoken+=" "+a.spoken;
         }
         answer("Available time",body,spoken,"Refresh",()->submit("refresh agenda"));
@@ -647,8 +671,18 @@ public final class Console extends Activity {
             }
             if(agendaWindow==null) {reply("Try agenda for 30 minutes.");return;}
             int budget=agendaWindow.left(p.list.today,p.now);
-            Agenda a=new Agenda(p,missionBoard(p.list.today,0),habits(),budget);
-            answer("Daily agenda",a.report,a.spoken,"Refresh",()->submit("refresh agenda"));
+            WorkStyle style=workStyle();
+            java.time.ZonedDateTime now=java.time.ZonedDateTime.now();
+            List<Agenda.Item> items=Agenda.ranked(p,missionBoard(p.list.today,0),habits(),style.active(now.toLocalTime()));
+            if(style.bounded()) {
+                Availability free=new Availability(now,style,budget);
+                Protection plan=new Protection(free,now.getZone(),items,false);
+                answer("Daily agenda",plan.report,plan.spoken,"Refresh",()->submit("refresh agenda"));
+            } else {
+                Agenda a=new Agenda(items,budget,style.pause);
+                String hint=style.hint(now.toLocalTime());
+                answer("Daily agenda",(hint.isEmpty()?"":hint+"\n\n")+a.report,a.spoken,"Refresh",()->submit("refresh agenda"));
+            }
         } catch(IllegalArgumentException bad) {reply(bad.getMessage());}
     }
     private void coordinate(String q) {
@@ -691,6 +725,11 @@ public final class Console extends Activity {
         } catch(IllegalArgumentException bad) {reply(bad.getMessage());}
     }
     private void homeScreen() {
+        if(!workStyle().allowsSuggestions(java.time.LocalTime.now())) {
+            suggestion=null;offered=null;lastReply="";
+            show("Pocket Lab","What can I help with?",INK);
+            home=true;return;
+        }
         if(Suggestion.enabled(assistance().getAll(),java.time.LocalDate.now()) && offer(true,0))return;
         suggestion=null;lastReply="";
         java.time.LocalDate today=java.time.LocalDate.now();
@@ -1271,6 +1310,7 @@ public final class Console extends Activity {
             reply("Schedule protection off. Tasks and calendar unchanged.");return;
         }
         if(!workflow.active() && !shell.waitingForData() && !exchange.waiting()) {
+            if(WorkStyle.handles(query)) {preferences(query);return;}
             if(Protection.handles(query) || Availability.handles(query)) {calendarAgenda(query);return;}
             if(calendarRequest!=null && (query.equals("refresh agenda") || query.equals("replan my day"))) {
                 calendarAgenda("refresh agenda");return;

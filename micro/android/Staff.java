@@ -7,7 +7,7 @@ import java.util.regex.*;
 
 /** Local tasks only. Titles are display data, never action proposals. */
 final class Staff {
-    static final String HELP="Calendar help\nPlan my day\nAgenda for 30 minutes\nRefresh agenda\nadd task call supplier due today takes 10 minutes\nestimate task 1 15 minutes\nI have twenty minutes\nplan until 3 pm\nadd urgent task check invoice due Friday\n"
+    static final String HELP="Work preferences help\nCalendar help\nPlan my day\nAgenda for 30 minutes\nRefresh agenda\nadd task call supplier due today takes 10 minutes\nestimate task 1 15 minutes\nI have twenty minutes\nplan until 3 pm\nadd urgent task check invoice due Friday\n"
         +"move that to tomorrow and give me something quicker\nstart it\nfocus help\nbrief me\nwhat's next\ntasks\ncompleted tasks\n"
         +"done 1\nreopen 1\nmove task 1 to tomorrow\nprioritize 1\nunprioritize 1\ndelete task 1\n"
         +"schedule morning briefing daily at 8 am";

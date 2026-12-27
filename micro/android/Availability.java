@@ -49,48 +49,69 @@ final class Availability {
     final List<Gap> later=new ArrayList<>();
     final int minutes;
     final String note;
+    final int pause;
+    final Instant origin;
     Availability(ZonedDateTime now,Request request,List<Block> events) {
+        this(now,request,events,WorkStyle.DEFAULT);
+    }
+    Availability(ZonedDateTime now,Request request,List<Block> events,WorkStyle style) {
+        this(now,request,events,style,0);
+    }
+    Availability(ZonedDateTime now,WorkStyle style,int budget) {
+        this(now,null,Collections.emptyList(),style,budget);
+    }
+    private Availability(ZonedDateTime now,Request request,List<Block> events,WorkStyle style,int budget) {
+        pause=style.pause;origin=now.toInstant();
         ZoneId zone=now.getZone();
         Instant start=now.toInstant(),midnight=now.toLocalDate().plusDays(1).atStartOfDay(zone).toInstant();
-        Instant limit=midnight,busyUntil=start;
+        Instant end=midnight;
+        int buffer=request==null?0:request.buffer;
         boolean conflict=false;
         List<Block> blocks=new ArrayList<>();
-        if(request.cutoff!=null) {
+        if(request!=null && request.cutoff!=null) {
             if(!request.cutoff.getZone().equals(zone) || !request.cutoff.toLocalDate().equals(now.toLocalDate())
                 || !request.cutoff.isAfter(now))throw new IllegalArgumentException("Choose a later appointment today.");
-            limit=request.cutoff.toInstant().minusSeconds(request.buffer*60L);
-        } else {
+            end=request.cutoff.toInstant().minusSeconds(buffer*60L);
+        } else if(request!=null) {
             for(Block b:events) {
                 if(!b.end.isAfter(start) || b.start.equals(b.end))continue;
-                Instant from=b.allDay?b.start:b.start.minusSeconds(request.buffer*60L);
-                if(from.isBefore(midnight))blocks.add(new Block(from,b.end,b.allDay));
+                Instant from=b.allDay?b.start:b.start.minusSeconds(buffer*60L);
+                if(from.isBefore(end))blocks.add(new Block(from,b.end,b.allDay));
             }
             blocks.sort(Comparator.comparing(b->b.start));
-            Instant previousEnd=null,cursor=start;
+            Instant previousEnd=null;
             for(Block b:blocks) {
-                if(cursor.isAfter(start) && !b.start.isBefore(cursor.plusSeconds(60)))
-                    later.add(new Gap(cursor,b.start));
-                if(b.end.isAfter(cursor))cursor=b.end;
                 if(previousEnd!=null && b.start.isBefore(previousEnd))conflict=true;
                 if(previousEnd==null || previousEnd.isBefore(b.end))previousEnd=b.end;
-                if(b.start.isBefore(busyUntil.plusSeconds(60))) {
-                    if(b.end.isAfter(busyUntil))busyUntil=b.end;
-                } else if(b.start.isBefore(limit))limit=b.start;
             }
-            if(cursor.isAfter(start) && !midnight.isBefore(cursor.plusSeconds(60)))
-                later.add(new Gap(cursor,midnight));
         }
-        long available=Duration.between(busyUntil,limit).toMinutes();
-        boolean busy=busyUntil.isAfter(start);
-        minutes=busy?0:(int)Math.max(0,Math.min(TimePlan.MAX,available));
-        String text=busy?(available<1?"No full minute free today.":"Busy or in travel time. Next gap at "
-            +clock(busyUntil,zone)+" for "+available+" min. Refresh then."):
-            minutes==0?"No full minute left before the cutoff.":
-            limit.equals(midnight)?"No more busy time found today. Planning to midnight.":
-            "Work until "+clock(limit,zone)+".";
+        if(budget>0 && start.plusSeconds(60L*budget).isBefore(end))end=start.plusSeconds(60L*budget);
+        if(style.bounded()) {
+            style.exclude(now,blocks);
+            blocks.sort(Comparator.comparing(b->b.start));
+        }
+        Instant cursor=start,limit=start;
+        for(Block b:blocks) {
+            if(!b.start.isBefore(end))break;
+            if(!b.end.isAfter(cursor) || b.start.equals(b.end))continue;
+            if(!cursor.isAfter(start))limit=b.start;
+            else if(!b.start.isBefore(cursor.plusSeconds(60)))later.add(new Gap(cursor,b.start));
+            cursor=b.end;
+        }
+        if(cursor.equals(start))limit=end;
+        else if(!end.isBefore(cursor.plusSeconds(60)))later.add(new Gap(cursor,end));
+        minutes=(int)Math.max(0,Math.min(TimePlan.MAX,Duration.between(start,limit).toMinutes()));
+        String text;
+        if(minutes==0 && !later.isEmpty()) {
+            Gap next=later.get(0);
+            text="Next gap at "+clock(next.start,zone)+" for "+next.minutes+" min. Refresh then.";
+        } else if(minutes==0)text=end.equals(midnight)?"No full minute free today.":"No full minute left before the cutoff.";
+        else text=limit.equals(midnight)?"Planning to midnight.":"Work until "+clock(limit,zone)+".";
         if(minutes>0)text+=" "+minutes+" min available.";
-        if(request.buffer>0)text+=" Travel buffer: "+request.buffer+" min.";
+        if(buffer>0)text+=" Travel buffer: "+buffer+" min.";
         if(conflict)text+=" Busy or travel blocks overlap.";
+        if(style.bounded())text+=" Work preferences applied.";
+        if(!style.hint(now.toLocalTime()).isEmpty())text+=" "+style.hint(now.toLocalTime());
         note=text;
     }
 }

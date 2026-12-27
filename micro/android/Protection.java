@@ -15,31 +15,46 @@ final class Protection {
     final String report,spoken;
     final int risk,planned,postponed;
     Protection(Availability free,ZoneId zone,List<Agenda.Item> items) {
+        this(free,zone,items,true);
+    }
+    Protection(Availability free,ZoneId zone,List<Agenda.Item> items,boolean live) {
         int left=free.minutes,urgent=0;
         boolean blocked=false;
         List<String> current=new ArrayList<>(),review=new ArrayList<>();
         SortedMap<Instant,String> later=new TreeMap<>();
-        int[] used=new int[free.later.size()];
+        NavigableMap<Instant,Instant> booked=new TreeMap<>();
+        long spacing=free.pause*60L;
         for(Agenda.Item item:items) {
             boolean running=item.rank==-1;
-            if(!blocked && item.minutes>0 && item.minutes<=left) {
-                left-=item.minutes;
+            int rest=current.isEmpty()?0:free.pause;
+            Instant finish=free.origin.plusSeconds((free.minutes-left+rest+item.minutes)*60L);
+            if(!blocked && item.minutes>0 && rest+item.minutes<=left &&
+                    (later.isEmpty() || !finish.plusSeconds(spacing).isAfter(later.firstKey()))) {
+                left-=rest+item.minutes;
+                booked.put(free.origin,finish);
                 current.add(item.text);
                 continue;
             }
             if(running)blocked=true;
             boolean important=item.rank<=4;
             if(important)urgent++;
-            int slot=-1;
+            Instant slot=null;
             if(item.minutes>0 && !running) {
-                for(int n=0;n<used.length;n++) {
-                    if(free.later.get(n).minutes-used[n]>=item.minutes) {slot=n;break;}
+                for(Availability.Gap gap:free.later) {
+                    Instant at=gap.start;
+                    Instant boundary=gap.start.plusSeconds(gap.minutes*60L);
+                    Map.Entry<Instant,Instant> previous=booked.lowerEntry(boundary);
+                    if(previous!=null && previous.getValue().plusSeconds(spacing).isAfter(at))
+                        at=previous.getValue().plusSeconds(spacing);
+                    Instant end=at.plusSeconds(item.minutes*60L);
+                    if(end.isAfter(boundary))continue;
+                    Instant next=booked.ceilingKey(boundary);
+                    if(next!=null && end.plusSeconds(spacing).isAfter(next))continue;
+                    booked.put(at,end);slot=at;break;
                 }
             }
-            if(slot>=0) {
-                Instant at=free.later.get(slot).start.plusSeconds(used[slot]*60L);
-                used[slot]+=item.minutes;
-                later.put(at,Availability.clock(at,zone)+"  "+item.text);
+            if(slot!=null) {
+                later.put(slot,Availability.clock(slot,zone)+"  "+item.text);
             } else {
                 String why=running?"Review the timer. Consider pausing.":item.minutes==0?"Estimate needed.":
                     blocked?"Review after the timer.":"No confirmed fit.";
@@ -53,7 +68,7 @@ final class Protection {
         spoken=alert+free.minutes+" min available. "+planned+" fit now. "+postponed+" suggested later.";
         report=alert+free.note+(items.isEmpty()?"\n\nNo open tasks or missions.":"")
             +section("Now",current)+section("Later today (proposed)",later.values())+section("Review",review)
-            +"\n\nLive while open. No changes made.";
+            +(live?"\n\nLive while open. No changes made.":"");
     }
     private static String section(String title,Collection<String> lines) {
         return lines.isEmpty()?"":"\n\n"+title+"\n"+String.join("\n\n",lines);

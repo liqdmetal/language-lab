@@ -2,6 +2,19 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts, RECORD_AUDIO for optional foreground wake recognition and READ_CALENDAR for optional availability checks. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never sends taps or reads other apps' screens.
 
+## Version 0.35
+
+### Personal work preferences
+
+Say **work preferences help** for examples or **my work preferences** to see the current settings. Review each change and tap Save. Settings stay on this device and repeat daily in local time. Each category supports one same-day interval, including its start and excluding its end. All are optional.
+
+- **Set working hours 9 am to 5 pm** limits agenda and schedule protection proposals. **Set family time 12 pm to 1 pm** excludes that interval even if it overlaps working hours. Automatic home suggestions pause during family time and outside working hours. Scheduled reminders and explicit task-only commands such as **I have 20 minutes** stay independent.
+- **Set focus time 9 am to 11 am** and **set peak energy 2 pm to 4 pm** favor sessions of at least 30 minutes when planning during either window. This breaks ties among flexible items with equal deadlines. Running tasks, urgent work and near deadlines retain priority. Length is a proxy for focus, not a measurement of energy.
+- **Set minimum break 5 minutes** leaves that much separation between items in a timed agenda or protected schedule. Existing gaps count toward separation. This does not start a break timer. An unrestricted **plan my day** without working or family hours remains a ranked list.
+- **Clear family time** removes just that setting. Use **clear** with any category or **reset work preferences** to remove all five. No settings grant calendar permission or change calendar events.
+
+[WorkStyleChecks](WorkStyleChecks.java) covers saved edits, stale reviews, home suggestions, interval boundaries, travel, breaks across gaps and clock changes.
+
 ## Version 0.34
 
 ### Protect a work window
