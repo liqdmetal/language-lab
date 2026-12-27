@@ -1,0 +1,28 @@
+#!/bin/sh
+# Run from the repo root after building the Quod predicate.
+set -eu
+: "${ANDROID_JAR:?path to API 36 android.jar}" "${D8_JAR:?path to d8.jar}" "${SIGNER_JAR:?path to apksigner.jar}"
+dir=micro/android
+out=$dir/out
+mkdir -p "$out/classes" "$out/dex"
+python3 -m micro.android.generate >"$out/Learned.java"
+javac --release 8 -encoding UTF-8 -classpath "$ANDROID_JAR" -d "$out/classes" "$dir/"*.java "$out/Learned.java"
+java -cp "$out/classes" lab.pocket.Bench
+java -cp "$D8_JAR" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" "$out/classes/lab/pocket/"*.class
+aapt2 compile --dir "$dir/res" -o "$out/resources.zip"
+aapt2 link -o "$out/base.apk" --manifest "$dir/AndroidManifest.xml" -I "$ANDROID_JAR" "$out/resources.zip"
+python3 - "$out" <<'PY'
+from pathlib import Path
+import sys, zipfile
+out = Path(sys.argv[1])
+with zipfile.ZipFile(out/"base.apk","a",zipfile.ZIP_DEFLATED) as z:
+    z.write(out/"dex/classes.dex","classes.dex")
+PY
+key=${POCKET_DEBUG_KEY:-$out/debug.jks}
+if [ ! -f "$key" ]; then
+    keytool -genkeypair -keystore "$key" -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 \
+        -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+fi
+java -jar "$SIGNER_JAR" sign --ks "$key" --ks-pass pass:android --out "$out/PocketLab.apk" "$out/base.apk"
+java -jar "$SIGNER_JAR" verify "$out/PocketLab.apk"
+ls -l "$out/PocketLab.apk"

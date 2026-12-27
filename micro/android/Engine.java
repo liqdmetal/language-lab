@@ -1,0 +1,93 @@
+package lab.pocket;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+final class Engine {
+    static final String[] NAMES = {"", "Total", "Average", "Links", "Buttons", "Enabled", "Disabled"};
+    static final String[][] EXAMPLES = {{}, {"Sum", "Average"}, {"Count links", "Count buttons"},
+        {"Count enabled controls", "Count disabled controls"}};
+    private static final Pattern SPACE = Pattern.compile("\\s+");
+    private static final Pattern NUMBER = Pattern.compile("-?[0-9]{1,9}");
+    private static final Pattern ALLOWED = Pattern.compile("[a-z ']+[?.]?");
+    private static final Set<String> COMMON = words("a all an are can could do for get give how i i'd is me my of on please tell that the these this there to what what's would you need like selected shown visible count many number tally see");
+    private static final Set<String> SHEET = words("sheet spreadsheet csv rows figures numbers values sum average mean add up combined value total arithmetic calculate compute find");
+    private static final Set<String> WEB = words("browser page webpage links hyperlinks buttons");
+    private static final Set<String> PHONE = words("phone android controls enabled disabled active inactive");
+
+    private static Set<String> words(String s) { return new HashSet<>(Arrays.asList(SPACE.split(s))); }
+
+    static int predict(int domain, String text) {
+        if (domain < 1 || domain > 3 || text.length() > 256) return 0;
+        String s = text.trim().toLowerCase(Locale.ROOT);
+        if (!ALLOWED.matcher(s).matches()) return 0;
+        if (s.endsWith(".") || s.endsWith("?")) s = s.substring(0, s.length()-1);
+        Set<String> terms = words(s);
+        Set<String> vocabulary = domain == 1 ? SHEET : domain == 2 ? WEB : PHONE;
+        for (String t : terms) if (!COMMON.contains(t) && !vocabulary.contains(t)) return 0;
+        if (domain != 1 && !(terms.contains("count") || terms.contains("tally") ||
+                s.contains("how many") || s.contains("number of"))) return 0;
+        if (domain == 1 && (terms.contains("count") || terms.contains("tally") ||
+                terms.contains("many") || terms.contains("number"))) return 0;
+        boolean left, right;
+        if (domain == 1) {
+            left = terms.contains("total") || terms.contains("sum") || s.contains("add up") || terms.contains("combined");
+            right = terms.contains("mean") || terms.contains("average");
+        } else if (domain == 2) {
+            left = terms.contains("links") || terms.contains("hyperlinks");
+            right = terms.contains("buttons");
+        } else {
+            left = terms.contains("enabled") || terms.contains("active");
+            right = terms.contains("disabled") || terms.contains("inactive");
+        }
+        if (left == right) return 0;
+        int label = Learned.predict(domain, terms);
+        return label == 2 * domain - (left ? 1 : 0) ? label : 0;
+    }
+
+    static int[] parse(int domain, String data) {
+        if (data.length() > 512 || data.trim().isEmpty()) throw new IllegalArgumentException("Enter 1 to 12 items.");
+        String[] items = SPACE.split(data.trim().toLowerCase(Locale.ROOT));
+        if (items.length > 12) throw new IllegalArgumentException("Use at most 12 items.");
+        int[] values = new int[items.length];
+        for (int i=0; i<items.length; i++) {
+            String t = items[i];
+            if (domain == 1 && NUMBER.matcher(t).matches()) {
+                values[i] = Integer.parseInt(t);
+                if (Math.abs(values[i]) > Integer.MAX_VALUE/12) throw new IllegalArgumentException("Use smaller whole numbers.");
+            } else if (domain == 2 && (t.equals("link") || t.equals("button") || t.equals("other"))) {
+                values[i] = t.equals("link") ? 1 : t.equals("button") ? 2 : 0;
+            } else if (domain == 3 && (t.equals("on") || t.equals("off"))) {
+                values[i] = t.equals("on") ? 1 : 2;
+            } else throw new IllegalArgumentException("Check the input format above.");
+        }
+        return values;
+    }
+
+    static final class Preview {
+        final int domain, op;
+        private final int[] values;
+        Preview(int domain, String data, String question) {
+            this.domain = domain;
+            values = parse(domain, data);
+            op = predict(domain, question);
+            if (!Learned.valid(domain, op, values.length))
+                throw new IllegalArgumentException("Try one of the two questions below.");
+        }
+        int size() { return values.length; }
+        String approve(int current, String data, String question) {
+            if (current != domain || predict(current, question) != op ||
+                !Arrays.equals(values, parse(current, data)) || !Learned.valid(domain, op, size()))
+                throw new IllegalStateException("The input changed. Review it again.");
+            int total = 0;
+            for (int v : values) total += domain == 1 ? v : (v == (op % 2 == 1 ? 1 : 2) ? 1 : 0);
+            if (op != 2 || total % size() == 0) return Integer.toString(op == 2 ? total / size() : total);
+            int a = Math.abs(total), b = size();
+            while (b != 0) { int r = a % b; a = b; b = r; }
+            return (total/a) + "/" + (size()/a);
+        }
+    }
+}
