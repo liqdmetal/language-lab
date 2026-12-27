@@ -37,6 +37,7 @@ java -cp "$out/classes" lab.pocket.GoalChecks
 java -cp "$out/classes" lab.pocket.ReplanChecks
 java -cp "$out/classes" lab.pocket.MissionChecks
 java -cp "$out/classes" lab.pocket.CoordinationChecks
+java -cp "$out/classes" lab.pocket.AgendaChecks
 mkdir -p "$out/eval"
 javac --release 8 -cp "$out/classes" -d "$out/eval" "$dir/tests/EvalExperts.java"
 cat "$dir/tests/ensemble_holdout.tsv" "$dir/tests/scope_rejections.tsv" >"$out/eval/cases.tsv"

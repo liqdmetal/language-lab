@@ -39,11 +39,12 @@ final class MissionBoard {
             .thenComparing(m->m.due,Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(m->m.day).thenComparing(m->m.name));
     }
-    private boolean stalled(Mission m) {return ChronoUnit.DAYS.between(m.day,today)>=3;}
+    boolean stalled(Mission m) {return ChronoUnit.DAYS.between(m.day,today)>=3;}
     private int rank(Mission m) {
         if(m.due!=null && !m.due.isAfter(today.plusDays(1)))return 0;
         return stalled(m)?1:2;
     }
+    List<Mission> activeMissions() {return Collections.unmodifiableList(ranked);}
     Mission first() {return ranked.isEmpty()?null:ranked.get(0);}
     boolean proactive() {return first()!=null && rank(first())<2;}
     boolean current(Map<String,?> live,LocalDate date,long age) {

@@ -532,6 +532,19 @@ public final class Console extends Activity {
             submit("resume mission "+board.first().name);
         };
     }
+    private Agenda.Window agendaWindow;
+    private void agenda(String q) {
+        shell.clear();exchange.clear();suggestion=null;offered=null;justSaved=null;
+        try {
+            Pace p=currentPace();
+            if(!q.equals("refresh agenda") && !q.equals("replan my day"))
+                agendaWindow=new Agenda.Window(q,java.time.ZonedDateTime.now(),p.now);
+            if(agendaWindow==null) {reply("Try agenda for 30 minutes.");return;}
+            int budget=agendaWindow.left(p.list.today,p.now);
+            Agenda a=new Agenda(p,missionBoard(p.list.today,0),habits(),budget);
+            answer("Daily agenda",a.report,a.spoken,"Refresh",()->submit("refresh agenda"));
+        } catch(IllegalArgumentException bad) {reply(bad.getMessage());}
+    }
     private void coordinate(String q) {
         shell.clear();exchange.clear();suggestion=null;offered=null;justSaved=null;
         java.time.LocalDate today=java.time.LocalDate.now();
@@ -1145,6 +1158,9 @@ public final class Console extends Activity {
         lastReply="";
         String previous=correction;correction="";
         String query=Engine.key(raw).replaceFirst("[?.]$","");
+        if(!workflow.active() && !shell.waitingForData() && !exchange.waiting() && Agenda.handles(query)) {
+            agenda(query);return;
+        }
         if(!workflow.active() && !shell.waitingForData() && !exchange.waiting() && MissionBoard.handles(query)) {
             coordinate(query);return;
         }

@@ -2,6 +2,18 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.32
+
+### Plan tasks and missions together
+
+- **Plan my day** shows all open tasks and unfinished missions in priority order. Each mission contributes one session. The total includes only known estimates.
+- **Agenda for twenty minutes** or **agenda until 3 pm** shares one budget across both lists. A running task goes first. If its remaining effort is unknown, exhausted or too long, resolve it before planning more work. Otherwise Pocket takes each whole item that fits in order, showing skipped items and missing estimates separately. It favors priority over filling every minute.
+- Overdue work precedes work due today, then urgent tasks, tomorrow's work, stalled missions and other work. Urgency breaks ties within overdue and today. Pocket uses recorded task pace and time already worked. With learning enabled, time-of-day preferences break ties among lower-priority items with equal deadlines.
+- Tap **Refresh** or say **refresh agenda** or **replan my day** to reread progress and use only full minutes left in the original window. The window lasts for this activity and expires at the end of the local day at the latest. Starting a new agenda leaves task-only time plans unchanged.
+- Agendas are explicit requests, including when automatic mission suggestions are off. Speech gives totals only. To act, use **start task 1** or **resume mission atlas** and review as usual. The agenda does not consult a calendar, schedule alerts or execute steps.
+
+[AgendaChecks](AgendaChecks.java) measured a 1.632 ms median and 4.893 ms p95 on the Pixel over 100 warm trials with 100 synthetic tasks and 20 missions. This includes decoding in-memory records and building the report, excluding storage I/O, UI and speech.
+
 ## Version 0.31
 
 ### Coordinate missions
