@@ -1,0 +1,150 @@
+package lab.pocket;
+
+import java.util.*;
+import java.util.regex.*;
+
+/** Stateful command conversation. No Android dependencies, disk, or shell execution. */
+final class Shell {
+    static final String[] MODES={"","numbers","web","phone","text","time","spend"};
+    private static final String[] SMALL="zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
+    private static final String[] ASK={"","Enter numbers, for example 12 8 5.","Enter link, button or other for each item.",
+        "Enter on or off for each control.","Paste your text.","Enter two dates as YYYY-MM-DD YYYY-MM-DD.",
+        "Enter one expense per line as YYYY-MM-DD amount category."};
+    private static final Pattern DATES=Pattern.compile("(.+?) (\\d{4}-\\d\\d-\\d\\d) (?:and |to )?(\\d{4}-\\d\\d-\\d\\d)");
+    private int current,waiting;
+    private String data="",requested="",proposed="";
+    private Plan plan;
+
+    boolean reviewing() {return plan!=null;}
+    boolean suggesting() {return !proposed.isEmpty();}
+    String context() {return current==0?"No active data":MODES[current]+" in memory";}
+    String clear() {
+        current=waiting=0; data=requested=proposed=""; plan=null;
+        return "Cleared. What can I help with?";
+    }
+
+    private static String numbers(String text) {
+        String[] parts=Engine.key(text).replaceAll("\\s*,\\s+"," ").replaceAll(" (?:and|plus) "," ").split(" ");
+        List<String> values=new ArrayList<>();
+        for(String part:parts) {
+            int n=Arrays.asList(SMALL).indexOf(part);
+            if(n>=0) part=Integer.toString(n);
+            if(!Engine.NUMBER.matcher(part).matches()) return null;
+            values.add(part);
+        }
+        return String.join(" ",values);
+    }
+
+    private static String alias(String s) {
+        switch(s) {
+            case "add": case "add up": case "total": return "sum";
+            case "mean": return "average";
+            case "count the words": return "count words";
+            default:return s;
+        }
+    }
+
+    private String review(int d,String q,String input) {
+        Plan candidate=new Plan(d,input,q);
+        current=d; data=input; requested=q; plan=candidate; waiting=0;
+        String selected=d==1||d==5?"\n"+input:"";
+        return candidate.title()+selected+"\n"+candidate.scope()+"\nRun this?";
+    }
+
+    String run() {
+        if(plan==null) return "Enter a command first.";
+        Plan p=plan; plan=null;
+        String answer=p.approve(current,data,requested);
+        return p.multiple()?answer:p.title()+"\n"+answer;
+    }
+
+    String submit(String input) {
+        String raw=input.trim(), q=Engine.key(raw).replaceFirst("[?.]$","");
+        if(raw.isEmpty()) return "Type or say a command.";
+        if(q.equals("clear") || q.equals("/clear")) return clear();
+        if(q.equals("cancel") || q.equals("no")) {plan=null;waiting=0;proposed="";return "Cancelled.";}
+        if(q.equals("help")||q.equals("/help")) {
+            plan=null;waiting=0;proposed="";
+            return "Try these commands\n\nadd twelve and eight\naverage 10 20 30\nsum and median: 4 6 8\ncount words in a short note\ndays between 2028-02-28 and 2028-03-13\ncount links: link button link\n\nFollow up on the same data, or type clear. Open Tools for imports and saved routines.";
+        }
+        if(plan!=null && (q.equals("run")||q.equals("confirm")||q.equals("yes"))) return run();
+        plan=null;
+        if(!proposed.isEmpty() && (q.equals("yes")||q.equals("use suggestion"))) {
+            raw=proposed; q=Engine.key(raw);
+        }
+        proposed="";
+        if(waiting!=0) {
+            String value=waiting==1?numbers(raw):raw;
+            if(value==null) return ASK[waiting]+" Or say cancel.";
+            try {return review(waiting,requested,value);}
+            catch(IllegalArgumentException bad) {return bad.getMessage()+" Or say cancel.";}
+        }
+        if(q.matches("(?:what is )?[0-9]+(?:[.][0-9]{1,2})?(?: *[+] *[0-9]+(?:[.][0-9]{1,2})?){1,11}"))
+            q="sum "+q.replaceFirst("^what is ","").replaceAll(" *[+] *"," ");
+        String inline=null;
+        int d=0;
+        int colon=raw.indexOf(':');
+        Matcher note=Pattern.compile("(?is)^count\\s+words\\s+in\\s+(.+)$").matcher(raw);
+        if(note.matches()) {
+            inline=note.group(1);q="count words";d=4;
+        } else if(colon>=0 && !q.startsWith("find:")) {
+            inline=raw.substring(colon+1).trim();
+            q=Engine.key(raw.substring(0,colon));
+
+        } else {
+            if(q.length()>256) return "Use a shorter command. Type help for examples.";
+            if(q.contains(" plus ")) {
+                String operands=numbers(q.replaceFirst("^what is ",""));
+                if(operands!=null) q="sum "+operands;
+            }
+            Matcher dates=DATES.matcher(q);
+            if(dates.matches()) {
+                q=dates.group(1);inline=dates.group(2)+" "+dates.group(3);d=5;
+            } else if(!q.startsWith("find:") && !q.startsWith("budget report ")) {
+                for(int i=q.indexOf(' ');i>0;i=q.indexOf(' ',i+1)) {
+                    String prefix=alias(q.substring(0,i).replaceFirst("^(?:please |what is the )","").replaceFirst(" of$",""));
+                    if(!Arrays.asList("sum","average","minimum","maximum","median","range","budget left","budget used").contains(prefix)) continue;
+                    String tail=numbers(q.substring(i+1));
+                    if(tail!=null) {q=prefix;inline=tail;d=1;break;}
+                }
+            }
+        }
+        if(q.length()>256 || q.isEmpty()) return "Use a shorter command. Type help for examples.";
+        q=alias(q);
+        if(d==0) {
+            for(int i=1;i<MODES.length;i++) {
+                if(Engine.predict(i,q)!=0) {
+                    if(d!=0) return "That matches multiple tools. Please be more specific.";
+                    d=i;
+                }
+            }
+        }
+        if(d==0 && (q.contains(" and ")||q.contains(" then ")||q.contains(","))) {
+            String first=q.split(" and | then |,",2)[0];
+            for(int i=1;i<MODES.length;i++) if(Engine.predict(i,first)!=0) {d=i;break;}
+        }
+        if(d==0) {
+            for(int i=1;i<MODES.length;i++) {
+                int index=Ensemble.index(i,q);
+                if(index<0) continue;
+                if(!proposed.isEmpty()) {proposed="";break;}
+                proposed=Engine.EXAMPLES[i][index];
+            }
+            if(!proposed.isEmpty() && inline==null) return "Did you mean "+proposed+"?";
+            proposed="";
+            return "I couldn't match that request. Type help for examples.";
+        }
+        if(inline==null && current==d) inline=data;
+        if(inline==null || inline.isEmpty()) {
+            if(Engine.predict(d,q)==0) {
+                String[] sample={"","10 2","link","on","sample","2026-01-01 2026-01-02","2026-01-01 1 food"};
+                try {new Plan(d,sample[d],q);}
+                catch(IllegalArgumentException ex) {return ex.getMessage();}
+            }
+            requested=q;waiting=d;
+            return ASK[d]+" Or say cancel.";
+        }
+        try {return review(d,q,inline);}
+        catch(IllegalArgumentException bad) {return bad.getMessage();}
+    }
+}

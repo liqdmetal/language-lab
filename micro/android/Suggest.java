@@ -11,6 +11,11 @@ final class Suggest {
         return grams;
     }
     static int index(int domain,String query,Map<String,?> saved) {
+        if(query.length()>96 || Ensemble.blocked(Engine.key(query))) return -1;
+        int choice=spelling(domain,query,saved);
+        return choice>=0 ? choice : Ensemble.index(domain,query);
+    }
+    static int spelling(int domain,String query,Map<String,?> saved) {
         if(query.length()>48) return -1;
         String q=Engine.key(query);
         if(!q.matches("[a-z ]{4,48}") || q.matches(".*\\b(no|not|never|only|except|and|or|then|send|email|delete|share|pay|post|save|schedule|cancel|transfer|upload|remove)\\b.*")) return -1;

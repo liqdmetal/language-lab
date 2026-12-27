@@ -1,8 +1,22 @@
 # Pocket Lab
 
-Native Android debug application, API 26 and above. The APK requests no Android permissions. It has no network client, telemetry or model download. The screen starts with editable examples. It never reads other applications or sends taps.
+Native Android debug application, API 26 and above. The APK requests no Android permissions. It has no network client, telemetry or model download. The launcher opens a command prompt. It never reads other applications or sends taps.
 
-## Try version 0.9
+## Command prompt in 0.10
+
+Type **add twelve and eight**, check the selected values and tap **Run**. Try **average** to reuse them. **Help** lists examples. **Cancel** drops a pending request. **Clear** also removes console history and the current selection. The console keeps up to 20 messages in memory. **Tools** opens the separate editor for imports, teaching, reports and routines.
+
+Tap **Voice** to give one command to the installed Android recognizer. Offline recognition is preferred but the provider may use the network. Check the plan, then tap **Voice** again and say **confirm**, or tap **Run**. **Speak off** opens an opt-in for spoken replies using an installed offline English voice. The Android speech engine receives reply text. The console has no always-on listener, general shell access or automatic control over other apps.
+
+### How a draft is chosen
+
+1. [Shell](Shell.java) parses commands and data. [Engine](Engine.java) uses explicit rules and the existing learned trees for basic numeric, web and phone actions. The console asks for missing data. A follow-up can reuse the current selection in the same mode.
+2. For unmatched short phrases without inline data, [Ensemble](Ensemble.java) tries six pairs of classifiers. One scores words and one scores character trigrams. Unknown features, blocked terms, small score margins or disagreement prevent a vote. Exactly one mode must propose an action. Accepting a suggestion only selects a command.
+3. [Plan](Plan.java) validates the steps and shows their scope. The owner approves the read. Changed data or requests invalidate approval. Local Java code computes the answer. Quod checks structural rules, not what the owner meant.
+
+The build trains 12 integer classifiers on 215 labeled examples using [train_ensemble.py](train_ensemble.py). [EvalExperts](tests/EvalExperts.java) runs spelling, ensemble, combined suggestions and the full console in that order. The last test starts without a mode, accepts a matching suggestion if needed, supplies synthetic data and checks the preview. On the [developer-written set](tests/ensemble_holdout.tsv), the console reached 24 correct previews, missed six and stopped all 30 unsupported phrases. Exact training phrases are excluded. This small text regression set does not measure real-world speech recognition or guarantee safety.
+
+## Try the Tools screen
 
 1. Under Numbers, enter 1 to 12 numbers with up to two decimal places separated by spaces or newlines. Try "add these up" or "find the average". Confirm the operation and item count. Try Minimum, Maximum, Median or Range on the same selection. Range is maximum minus minimum. Averages and even-length medians preserve exact fractions. For example, 7 and -2 have a median of 5/2 and a range of 9.
 2. Under Numbers, use Import to choose a local document with the Android picker. Review the values and select a column to replace Numbers. Cancelling keeps the previous data. Import takes a copy. Reopen the file for fresher data.
@@ -19,7 +33,7 @@ Type **Sum, average and median** in Numbers or **Count words then extract dates*
 
 Use **Save steps** before approval to keep one routine per mode. The app stores canonical commands only. After changing the input, tap **My routine**, then **Review**. Approval is always separate. **Forget** removes the saved routine. The Teach menu manages single-action nicknames separately.
 
-**Voice** asks before opening an installed speech provider. The app requests offline recognition, but the provider may use a network. Use typing for sensitive requests. Dictation fills the request field and cannot approve it.
+**Voice** asks before opening an installed speech provider. The app requests offline recognition, but the provider may use a network. Use typing for sensitive requests. In Tools, dictation fills the request field and cannot approve it.
 
 ## Search a note, plan dates and check expenses
 

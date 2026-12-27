@@ -1,0 +1,190 @@
+package lab.pocket;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.speech.RecognizerIntent;
+import android.speech.tts.TextToSpeech;
+import android.text.*;
+import android.view.*;
+import android.view.inputmethod.*;
+import android.widget.*;
+import java.util.*;
+
+public final class Console extends Activity {
+    private static final int BG=0xff101919, INK=0xffecf5ef, DIM=0xffa5bab2, GREEN=0xffadf3bd, PANEL=0xff1d2c2a;
+    private final Shell shell=new Shell();
+    private LinearLayout history;
+    private ScrollView scroll;
+    private EditText entry;
+    private TextView send,replyToggle,context;
+    private TextToSpeech speech;
+    private boolean spoken,ready,voiceConsent;
+    private int generation,voiceGeneration=-1;
+    private String lastReply="";
+
+    private int dp(int n) {return Math.round(n*getResources().getDisplayMetrics().density);}
+    private TextView text(String s,int color,int size) {
+        TextView t=new TextView(this); t.setText(s); t.setTextColor(color);
+        t.setTypeface(Typeface.MONOSPACE); t.setTextSize(size); t.setLineSpacing(dp(2),1);
+        return t;
+    }
+    private GradientDrawable box(int color) {
+        GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(10));return g;
+    }
+    private TextView button(String title,boolean primary,View.OnClickListener listener) {
+        Button b=new Button(this,null,android.R.attr.borderlessButtonStyle);
+        b.setText(title);b.setTextSize(15);b.setAllCaps(false);b.setTextColor(primary?BG:INK);
+        b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(dp(48));b.setPadding(dp(10),0,dp(10),0);
+        b.setBackground(box(primary?GREEN:PANEL));b.setOnClickListener(listener);return b;
+    }
+    private void cell(LinearLayout row,View v,float weight) {
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(weight==0?-2:0,-2,weight);
+        if(row.getChildCount()>0)p.leftMargin=dp(8);
+        row.addView(v,p);
+    }
+    private void line(String value,int color) {
+        TextView t=text(value,color,16);
+        t.setPadding(0,dp(7),0,dp(7));t.setTextIsSelectable(true);
+        history.addView(t);
+        if(history.getChildCount()>20)history.removeViewAt(0);
+        scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+    }
+    private void controls() {
+        boolean empty=entry.length()==0;
+        send.setText(empty?(shell.reviewing()?"Run":shell.suggesting()?"Use":"Help"):"Enter");
+        context.setText(shell.context());
+    }
+    private void submit(String raw) {
+        if(raw.length()>32768){line("Input is too long. Use Tools for files.",DIM);return;}
+        if(!raw.isEmpty() && raw.trim().isEmpty()) return;
+        if(raw.isEmpty()) raw=shell.reviewing()?"run":shell.suggesting()?"yes":"help";
+        generation++;
+        entry.setText("");
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(entry.getWindowToken(),0);
+        entry.clearFocus();
+        if(raw.trim().matches("(?i)/?clear[?.]?")) history.removeAllViews();
+        else line("> "+(raw.length()>200?raw.substring(0,200)+"…":raw),GREEN);
+        lastReply=shell.submit(raw);
+        line(lastReply,INK);
+        controls();say(lastReply);
+    }
+    private void say(String s) {
+        if(!spoken || !ready || s.isEmpty() || isFinishing() || isDestroyed())return;
+        String output=s.length()>420?"The result is long. Review it on screen.":s;
+        if(speech.speak(output,TextToSpeech.QUEUE_FLUSH,null,"reply")==TextToSpeech.ERROR)
+            speechFailed();
+    }
+    private void speechFailed() {
+        ready=spoken=false;
+        replyToggle.setText("Speak off");
+        if(speech!=null) {speech.shutdown();speech=null;}
+        line("No offline English voice available. Check Android text-to-speech settings.",DIM);
+    }
+    private void enableSpeech() {
+        spoken=true;replyToggle.setText("Speak on");
+        if(ready) {say(lastReply.isEmpty()?"Spoken replies on.":lastReply);return;}
+        if(speech!=null)return;
+        speech=new TextToSpeech(this,status->runOnUiThread(()->{
+            if(isDestroyed() || speech==null)return;
+            if(status!=TextToSpeech.SUCCESS || speech.getVoices()==null) {speechFailed();return;}
+            for(android.speech.tts.Voice v:speech.getVoices()) {
+                if(v.getLocale().getLanguage().equals("en") && !v.isNetworkConnectionRequired()
+                        && (v.getFeatures()==null || !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))
+                        && speech.setVoice(v)==TextToSpeech.SUCCESS) {
+                    ready=true;say(lastReply.isEmpty()?"Spoken replies on.":lastReply);return;
+                }
+            }
+            speechFailed();
+        }));
+    }
+    private void toggleSpeech() {
+        if(spoken) {
+            if(speech!=null)speech.stop();
+            spoken=false;replyToggle.setText("Speak off");return;
+        }
+        new AlertDialog.Builder(this).setTitle("Read replies aloud?")
+            .setMessage("Replies may contain private information. Your Android speech engine receives the text. Pocket Lab selects an offline English voice for this session.")
+            .setPositiveButton("Enable",(d,i)->enableSpeech()).setNegativeButton("Cancel",null).show();
+    }
+    private void listen() {
+        if(speech!=null)speech.stop();
+        if(entry.length()>0) {line("Send or clear your typed command first.",DIM);return;}
+        if(!voiceConsent) {
+            new AlertDialog.Builder(this).setTitle("Use voice commands?")
+                .setMessage("Your speech app may use the network. Speak a request, then tap Voice again and say confirm to run it. To hear replies, turn on Speak.")
+                .setPositiveButton("Continue",(d,i)->{voiceConsent=true;listen();})
+                .setNegativeButton("Cancel",null).show();
+            return;
+        }
+        voiceGeneration=generation;
+        Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US")
+            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true)
+            .putExtra(RecognizerIntent.EXTRA_PROMPT,shell.reviewing()?"Confirm or cancel":"Speak your command");
+        try {startActivityForResult(i,1);}
+        catch(ActivityNotFoundException e) {line("No speech recognizer installed. Type a command below.",DIM);}
+    }
+    @Override protected void onActivityResult(int code,int result,Intent data) {
+        super.onActivityResult(code,result,data);
+        if(code!=1 || result!=RESULT_OK || data==null || voiceGeneration!=generation)return;
+        voiceGeneration=-1;
+        ArrayList<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if(words==null||words.isEmpty()||words.get(0)==null||words.get(0).trim().isEmpty()||words.get(0).length()>256) {
+            line("I didn't catch that. Try a shorter command.",DIM);return;
+        }
+        submit(words.get(0));
+    }
+    @Override protected void onStop() {if(speech!=null)speech.stop();super.onStop();}
+    @Override protected void onDestroy() {
+        if(speech!=null) {speech.shutdown();speech=null;}
+        super.onDestroy();
+    }
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
+        root.setPadding(dp(16),dp(10),dp(16),dp(12));
+        root.setOnApplyWindowInsetsListener((v,i)->{
+            v.setPadding(dp(16)+i.getSystemWindowInsetLeft(),dp(10)+i.getSystemWindowInsetTop(),
+                dp(16)+i.getSystemWindowInsetRight(),dp(12)+i.getSystemWindowInsetBottom());return i;
+        });
+        LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
+        cell(bar,text("Pocket Lab",INK,17),1);
+        replyToggle=button("Speak off",false,v->toggleSpeech());cell(bar,replyToggle,0);
+        cell(bar,button("Tools",false,v->startActivity(new Intent(this,Main.class))),0);
+        root.addView(bar);
+        scroll=new ScrollView(this);history=new LinearLayout(this);history.setOrientation(LinearLayout.VERTICAL);
+        history.setPadding(0,dp(15),0,dp(16));scroll.addView(history);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        context=text("",DIM,12);context.setPadding(0,dp(6),0,dp(8));root.addView(context);
+        LinearLayout prompt=new LinearLayout(this);prompt.setGravity(Gravity.CENTER_VERTICAL);
+        cell(prompt,text(">",GREEN,22),0);
+        entry=new EditText(this);entry.setTextColor(INK);entry.setTextSize(16);entry.setTypeface(Typeface.MONOSPACE);
+        entry.setHint("Type a command");entry.setHintTextColor(DIM);entry.setBackground(null);
+        entry.setMinHeight(dp(48));entry.setSingleLine(true);entry.setSaveEnabled(false);
+        entry.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        entry.setImeOptions(EditorInfo.IME_ACTION_SEND|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        cell(prompt,entry,1);root.addView(prompt);
+        LinearLayout buttons=new LinearLayout(this);
+        cell(buttons,button("Voice",false,v->listen()),1);
+        send=button("Help",true,v->submit(entry.getText().toString()));cell(buttons,send,1);
+        root.addView(buttons);
+        entry.setOnEditorActionListener((v,id,e)->{
+            if(entry.length()>0 && (e==null || e.getAction()==KeyEvent.ACTION_DOWN))submit(entry.getText().toString());
+            return true;
+        });
+        entry.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(Editable e){generation++;controls();}
+        });
+        root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
+        line("What can I help with?",INK);
+        line("> add twelve and eight\n> count words in a short note\n> help",DIM);
+        controls();
+    }
+}

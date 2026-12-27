@@ -1,0 +1,213 @@
+{
+  "1": {
+    "Sum": [
+      "total all amounts",
+      "add these bills together",
+      "pool these values",
+      "combined amount",
+      "what is the overall cost",
+      "sum all entries"
+    ],
+    "Average": [
+      "typical value",
+      "average amount",
+      "arithmetic mean of amounts",
+      "calculate average cost",
+      "work out the mean"
+    ],
+    "Minimum": [
+      "cheapest price",
+      "smallest figure",
+      "show lowest cost",
+      "find the minimum value",
+      "least expensive one"
+    ],
+    "Maximum": [
+      "most expensive one",
+      "largest amount",
+      "show highest cost",
+      "priciest item",
+      "maximum value"
+    ],
+    "Median": [
+      "median amount",
+      "middle number",
+      "find middle value",
+      "get the median"
+    ],
+    "Range": [
+      "high low spread",
+      "gap between extremes",
+      "difference from lowest to highest",
+      "value range",
+      "spread of numbers"
+    ],
+    "-": [
+      "price of one item",
+      "how many values",
+      "round numbers",
+      "change costs",
+      "sort amounts",
+      "which bill",
+      "count the figures",
+      "show expenses"
+    ]
+  },
+  "2": {
+    "Count links": [
+      "number of urls on page",
+      "tally clickable links",
+      "how many anchors",
+      "website hyperlink count",
+      "tally urls",
+      "count anchors here"
+    ],
+    "Count buttons": [
+      "count all push buttons",
+      "tally buttons on page",
+      "number of buttons",
+      "button count here",
+      "count every button"
+    ],
+    "-": [
+      "how many elements",
+      "visit page",
+      "number of images",
+      "read this website",
+      "click on it",
+      "what is clickable",
+      "all visible items"
+    ]
+  },
+  "3": {
+    "Count enabled controls": [
+      "how many switches are on",
+      "count live toggles",
+      "tally running controls",
+      "count enabled settings",
+      "which settings are turned on",
+      "active switches tally",
+      "number switched on"
+    ],
+    "Count disabled controls": [
+      "count switches that are off",
+      "tally inactive toggles",
+      "how many disabled settings",
+      "number turned off",
+      "total switched off",
+      "count disabled switches"
+    ],
+    "-": [
+      "show controls",
+      "how many switches",
+      "list settings",
+      "change toggles",
+      "how many are there",
+      "list phone settings"
+    ]
+  },
+  "4": {
+    "Count words": [
+      "count all words",
+      "how many words are here",
+      "word total",
+      "tally words",
+      "number of words in text"
+    ],
+    "Count nonblank lines": [
+      "count filled lines",
+      "how many nonempty rows",
+      "number of nonblank lines",
+      "tally lines with text",
+      "filled line count"
+    ],
+    "Duplicate lines": [
+      "repeated rows",
+      "show duplicate lines",
+      "which rows occur twice",
+      "find repeated lines",
+      "list duplicates"
+    ],
+    "Extract dates": [
+      "extract all dates",
+      "find calendar dates",
+      "pull dates from text",
+      "list dates in the document",
+      "show date strings"
+    ],
+    "-": [
+      "number of lines",
+      "how many rows",
+      "read the note",
+      "what does this say",
+      "count characters",
+      "summarize text"
+    ]
+  },
+  "5": {
+    "Days between": [
+      "time interval in days",
+      "days between dates",
+      "duration in days",
+      "length in calendar days",
+      "days separating start and end",
+      "how long until deadline"
+    ],
+    "Weekdays": [
+      "how many weekdays",
+      "monday to friday count",
+      "tally weekdays",
+      "count days monday to friday",
+      "number of weekdays"
+    ],
+    "Due day": [
+      "day of week for deadline",
+      "which weekday is it due",
+      "what day is the end date",
+      "weekday of deadline",
+      "due day"
+    ],
+    "Weekly dates": [
+      "show weekly dates",
+      "weekly schedule",
+      "list weekly intervals",
+      "dates every seven days",
+      "make weekly list"
+    ],
+    "-": [
+      "show dates",
+      "which date",
+      "change the time",
+      "show calendar",
+      "what is due",
+      "days next year"
+    ]
+  },
+  "6": {
+    "Category totals": [
+      "total expenses by group",
+      "spending breakdown by category",
+      "grouped costs",
+      "tally each category",
+      "break down expenses per category",
+      "spending for each group"
+    ],
+    "Recurring": [
+      "spot recurring expenses",
+      "which payments repeat",
+      "matching monthly charges",
+      "look for repeated payments",
+      "charges that keep coming back",
+      "repeating costs"
+    ],
+    "-": [
+      "how much money",
+      "show expenses",
+      "list payments",
+      "my spending",
+      "show categories",
+      "bills to pay",
+      "what did i buy"
+    ]
+  }
+}
