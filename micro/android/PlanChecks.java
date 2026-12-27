@@ -29,6 +29,15 @@ public final class PlanChecks {
         verify(5,"2028-02-28 2028-03-13","days between and due day","Days between  14\nDue day  Monday");
         verify(6,"2026-01-01 3 X\n2026-02-01 3 X","category totals and recurring",
             "Category totals  x 6.00\nPossible repeats  x 3.00");
+        verify(1,"5 12 4","Which amount is the smallest?","4");
+        verify(1,"5 12 4","Show me the highest figure in this column","12");
+        verify(1,"5 12 4","What do my entries come to?","21");
+        verify(1,"5 12 4","How much per row on average?","7");
+        verify(1,"5 12 4","Could you compute the arithmetic mean for this selection?","7");
+        for(String bad:new String[]{"total of only these entries","greatest value above zero",
+                "share the average of this column","sum excluding returns","which amount is the highest after tax",
+                "show me the highest two values","show me the mean for March","sum the first 4"})
+            reject(1,"5 12 4",bad);
         String saved=new Plan(1,"90210 2","average and total").routine();
         check(saved.equals("Average then Sum"));
         verify(1,"2 6",saved,"Average  4\nTotal  8");

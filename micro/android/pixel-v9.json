@@ -1,0 +1,19 @@
+{
+  "version": "0.9",
+  "device": "Pixel 9 Pro",
+  "apk_bytes": 57814,
+  "apk_sha256": "c66fe47dfc6b392d5bec8738b232db2a5096efcc7e07f5557625ddb27228347e",
+  "model_in_apk": false,
+  "request": "how much per row on average",
+  "data": "100.00 12.25 20.10 -2.35",
+  "result": "32.50",
+  "approval_release_to_predraw_ms": [
+    20
+  ],
+  "engine": {
+    "reads": 3000,
+    "median_ns": 29297,
+    "p95_ns": 59041
+  },
+  "probe": "tests/ROUTING-4B.md"
+}

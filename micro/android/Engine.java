@@ -16,6 +16,39 @@ final class Engine {
         {"Count enabled controls", "Count disabled controls"}, {"Count words", "Count nonblank lines", "Duplicate lines", "Extract dates", "Text brief"},
         {"Days between", "Weekdays", "Due day", "Weekly dates", "Deadline brief"}, {"Category totals", "Recurring", "Spend report", "Budget report"}};
     static final int MIN=9, MAX=10, MEDIAN=11, RANGE=12, LEFT=13, USED=14;
+    // Complete selection only. Never strip an unknown qualifier to make a phrase match.
+    private static final String ITEMS="(?:amounts|values|figures|numbers|entries|transactions)";
+    private static final Pattern WHOLE=Pattern.compile(
+        "(?:(?:can|could) you )?(?:give me |show me |find |calculate |compute |what is |what's )?"
+        +"(?:the )?(sum|grand total|total|(?:arithmetic )?(?:average|mean)|highest|greatest|largest|lowest|smallest|least)"
+        +"(?: (?:value|number|figure|amount))?(?: (?:of|in|for) (?:the |this |these |my |all )?(?:column|selection|"+ITEMS+"))?"
+        +"(?: please)?");
+    private static final Pattern TOGETHER=Pattern.compile(
+        "what do (?:all )?(?:these|the|my) "+ITEMS+" (?:come to|add up to)(?: altogether)?");
+    private static final Pattern EACH=Pattern.compile(
+        "how much per (?:item|entry|transaction|row) on average");
+    private static final Pattern COMPARE=Pattern.compile(
+        "which (?:value|number|figure|amount) is (?:the )?(highest|largest|greatest|lowest|smallest|least)");
+
+    private static int wholeOperation(String phrase) {
+        java.util.regex.Matcher match=WHOLE.matcher(phrase);
+        if(!match.matches()) {
+            match=COMPARE.matcher(phrase);
+            if(!match.matches()) {
+                if(TOGETHER.matcher(phrase).matches()) return 1;
+                if(EACH.matcher(phrase).matches()) return 2;
+                return 0;
+            }
+        }
+        switch(match.group(1)) {
+            case "sum": case "grand total": case "total": return 1;
+            case "average": case "mean": case "arithmetic mean": case "arithmetic average": return 2;
+            case "highest": case "largest": case "greatest": return MAX;
+            case "lowest": case "smallest": case "least": return MIN;
+            default: return 0;
+        }
+    }
+
     private static final Pattern STAT = Pattern.compile(
         "(?:(?:find|show|calculate|give me|what is|what's) )?(?:the )?"
         +"(minimum|min|lowest|smallest|maximum|max|highest|largest|median|range)"
@@ -45,6 +78,15 @@ final class Engine {
 
     static int predict(int domain, String text) {
         if (domain < 1 || domain > 6 || text.length() > 256) return 0;
+        int selected=primary(domain,text);
+        if(selected!=0 || domain!=1) return selected;
+        String phrase=key(text);
+        if(phrase.endsWith("?") || phrase.endsWith(".")) phrase=phrase.substring(0,phrase.length()-1);
+        if(phrase.startsWith("please ")) phrase=phrase.substring(7);
+        return wholeOperation(phrase);
+    }
+
+    private static int primary(int domain,String text) {
         if(domain>=4) {
             int report=Report.predict(domain,text);
             if(report!=0) return report;

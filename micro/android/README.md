@@ -2,7 +2,7 @@
 
 Native Android debug application, API 26 and above. The APK requests no Android permissions. It has no network client, telemetry or model download. The screen starts with editable examples. It never reads other applications or sends taps.
 
-## Try version 0.8
+## Try version 0.9
 
 1. Under Numbers, enter 1 to 12 numbers with up to two decimal places separated by spaces or newlines. Try "add these up" or "find the average". Confirm the operation and item count. Try Minimum, Maximum, Median or Range on the same selection. Range is maximum minus minimum. Averages and even-length medians preserve exact fractions. For example, 7 and -2 have a median of 5/2 and a range of 9.
 2. Under Numbers, use Import to choose a local document with the Android picker. Review the values and select a column to replace Numbers. Cancelling keeps the previous data. Import takes a copy. Reopen the file for fresher data.
@@ -87,6 +87,12 @@ python3 micro/android/tests/phrases.py
 Run `python3 micro/android/tests/files.py` after the build with openpyxl installed to verify 11 generated XLSX fixtures. This compiles the test helper outside the APK.
 
 The script runs the Java engine checks, builds and verifies out/PocketLab.apk. Use the same signing key to update an existing debug installation. The signed binary and keystore are excluded from Git.
+
+## Version 0.9 checks
+
+The [4B routing trial](tests/ROUTING-4B.md) compares Qwen3.5-4B and Dory 2.0 on the Pixel. Both were tested separately from the APK. No model server or network permission is required to use Pocket Lab.
+
+When the existing Numbers router abstains, a whole-request grammar checks common wording for totals, averages and extreme values. Try "Which amount is the smallest?" or "How much per row on average?". Unsupported qualifiers still require clarification. The [on-device check](pixel-v9.json) records which paths were tested.
 
 ## Version 0.8 checks
 
