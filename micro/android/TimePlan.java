@@ -100,7 +100,7 @@ final class TimePlan {
         StringBuilder out=new StringBuilder(summary());
         for(int i=1;i<chosen.size();i++)out.append("\n\nThen ").append(chosen.get(i).display(today));
         int important=0;
-        for(Staff.Task t:skipped)if(t.urgent || t.rank(today)<=1) {
+        for(Staff.Task t:skipped)if(t.overrun || t.urgent || t.rank(today)<=1) {
             if(important++==0)out.append("\n\nStill needs attention");
             if(important<=3)out.append("\n").append(t.display(today))
                 .append(t.minutes==0?" (estimate needed)":t.minutes>budget?" (too long)":" (outside this plan)");
@@ -108,12 +108,12 @@ final class TimePlan {
         if(important>3)out.append("\nAnd ").append(important-3).append(" more. Type tasks.");
         if(unknown>0) {
             for(Staff.Task t:skipped)if(t.minutes==0) {
-                out.append("\n\nMissing estimates: ").append(unknown).append(". Try estimate task ")
+                out.append("\n\nNeeds an estimate: ").append(unknown).append(". Try estimate task ")
                     .append(t.id).append(" 10 minutes.");
                 break;
             }
         } else if(chosen.isEmpty() && !skipped.isEmpty()) {
-            int shortest=MAX;
+            int shortest=Integer.MAX_VALUE;
             for(Staff.Task t:skipped)shortest=Math.min(shortest,t.minutes);
             out.append("\n\nShortest task needs ").append(shortest).append(" min.");
         }

@@ -6,6 +6,8 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
+import android.os.SystemClock;
+import java.util.regex.Matcher;
 import android.speech.tts.TextToSpeech;
 import android.text.*;
 import android.view.*;
@@ -19,7 +21,69 @@ public final class Console extends Activity {
     private LinearLayout history;
     private ScrollView scroll;
     private EditText entry;
-    private TextView send,replyToggle,context;
+    private TextView send,replyToggle,context,talk,wakeToggle;
+    private Runnable shortcut;
+    private String shortcutTitle;
+    private Wake wake;
+    private boolean wakePending,resumed;
+    private ComponentName provider;
+    private void stopWake() {
+        wakePending=false;
+        if(wake!=null) {
+            wake.stop();wake=null;
+            wakeToggle.setText("Hey Pocket");
+            controls();
+        }
+    }
+    void wakePrompt() {line("Listening for your command...",GREEN);}
+    void wakeEnded(String message,String command) {
+        stopWake();
+        if(message!=null)line(message,DIM);
+        else if(hasWindowFocus() && entry.length()==0)submit(command);
+    }
+    private void startWake() {
+        if(!hasWindowFocus() || !wakePending || entry.length()!=0)return;
+        wakePending=false;
+        if(speech!=null)speech.stop();
+        wake=new Wake(this);wakeToggle.setText("Stop");
+        line("Listening. Say Hey Pocket, then your command.",GREEN);
+        wake.start(provider);
+    }
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if(focused && wakePending)startWake();
+        else if(!focused && wake!=null)wakeEnded("Listening stopped.",null);
+    }
+    private void handsFree() {
+        if(wake!=null) {wakeEnded("Listening stopped.",null);return;}
+        if(entry.length()!=0) {line("Send or clear your typed command first.",DIM);return;}
+        if(speech!=null)speech.stop();
+        if(android.os.Build.VERSION.SDK_INT>=31 && android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+            consent(null);return;
+        }
+        List<android.content.pm.ResolveInfo> apps=getPackageManager().queryIntentServices(
+            new Intent(android.speech.RecognitionService.SERVICE_INTERFACE),0);
+        List<ComponentName> services=new ArrayList<>();
+        for(android.content.pm.ResolveInfo info:apps)if(info.serviceInfo.exported && info.serviceInfo.enabled)
+            services.add(new ComponentName(info.serviceInfo.packageName,info.serviceInfo.name));
+        if(services.isEmpty()) {line("No recognition provider available. Tap Talk or type instead.",DIM);return;}
+        String[] choices=new String[services.size()];
+        for(int i=0;i<choices.length;i++)choices[i]=services.get(i).getPackageName();
+        new AlertDialog.Builder(this).setTitle("Choose a speech provider")
+            .setItems(choices,(d,i)->consent(services.get(i))).setNegativeButton("Cancel",null).show();
+    }
+    private void consent(ComponentName service) {
+        provider=service;
+        String privacy=service==null?"On-device recognition. ":service.getPackageName()+
+            " receives nearby audio even before the phrase and may use the network. ";
+        new AlertDialog.Builder(this).setTitle("Listen for Hey Pocket?")
+            .setMessage(privacy+"Anyone nearby can speak. One foreground command only. Stops after eight attempts, two minutes or leaving. Say Hey Pocket, brief me.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Listen",(d,i)->{
+                if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0)
+                    requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},16);
+                else {wakePending=true;entry.post(this::startWake);}
+            }).show();
+    }
     private TextToSpeech speech;
     private boolean spoken,ready,voiceConsent;
     private int generation,voiceGeneration=-1;
@@ -42,44 +106,155 @@ public final class Console extends Activity {
         pendingMemory.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         pendingMemory.show();
     }
+    private long deadline;
+    private final Set<Integer> previousPlan=new LinkedHashSet<>();
+    private boolean focusScreen;
+    private final Runnable liveClock=new Runnable() {
+        public void run() {
+            if(!focusScreen || history.getChildCount()!=2)return;
+            SharedPreferences tasks=getSharedPreferences("tasks",MODE_PRIVATE);
+            Pace p=pace(new Staff(tasks.getAll(),java.time.LocalDate.now(),SystemClock.elapsedRealtime()),tasks);
+            ((TextView)history.getChildAt(1)).setText(p.status());
+            if(p.running && !p.expired)history.postDelayed(this,1000);
+        }
+    };
+    private int boot() {
+        return android.provider.Settings.Global.getInt(getContentResolver(),"boot_count",-1);
+    }
+    private Pace pace(Staff view,SharedPreferences tasks) {
+        return new Pace(view,tasks.getAll(),SystemClock.elapsedRealtime(),boot());
+    }
+    private void plan(Staff view,Pace p,int budget,String prefix) {
+        p.adapt();
+        TimePlan plan=new TimePlan(view,budget);
+        List<String> deferred=new ArrayList<>();
+        for(Staff.Task t:plan.skipped)if(previousPlan.contains(t.id))deferred.add("#"+t.id+" "+t.title);
+        previousPlan.clear();
+        boolean adjusted=false;
+        for(Staff.Task t:plan.chosen) {
+            previousPlan.add(t.id);
+            if(t.original!=t.minutes)adjusted=true;
+        }
+        String note=adjusted?"\n\nAdjusted for pace or time worked.":"";
+        if(!deferred.isEmpty())note+="\n\nNo longer fits\n"+String.join("\n",deferred);
+        String text=prefix+plan.report()+note;
+        String action=null;
+        if(p.active!=null && !p.expired)
+            action=p.running?"pause":previousPlan.contains(p.active.id)?"resume":"timer status";
+        else if(!plan.chosen.isEmpty())action="start task "+plan.chosen.get(0).id;
+        String cmd=action;
+        answer("Plan for "+budget+" min",text,prefix+plan.summary(),cmd==null?null:
+            cmd.startsWith("start")?"Start #"+plan.chosen.get(0).id:
+            (p.running?"Pause":cmd.equals("resume")?"Resume":"Status")+" #"+p.active.id,
+            cmd==null?null:()->staff(cmd,cmd));
+    }
+    private void focus(String q,Staff view,SharedPreferences tasks) {
+        Pace p=pace(view,tasks);
+        if(q.equals("focus help")) {
+            line("start task 1\npause\nresume\nfinish\nstop timing\ntimer status\nfinished task 1 in 12 minutes\nmy pace\nreset pace\nreplan",INK);
+            return;
+        }
+        if(q.equals("replan")) {
+            int left=Pace.remaining(deadline,p.now);
+            if(left==0)throw new IllegalArgumentException("Give me a new window. Try I have 20 minutes.");
+            plan(view,p,left,"");return;
+        }
+        if(q.endsWith("pace") && !q.equals("reset pace")) {
+            answer("Your pace",p.pace(),p.pace(),null,null);return;
+        }
+        if(q.equals("timer status")) {
+            String action=p.active==null || p.expired?null:p.running?"pause":"resume";
+            answer("Focus",p.status(),p.status(),action==null?null:p.running?"Pause":"Resume",
+                action==null?null:()->staff(action,action));return;
+        }
+        Matcher start=Pace.START.matcher(q),manual=Pace.FINISHED.matcher(q);
+        String preview;
+        Runnable apply;
+        if(q.equals("reset pace")) {
+            preview="Erase all recorded durations? Tasks and original estimates stay saved.";
+            apply=()->{
+                SharedPreferences.Editor edit=tasks.edit();
+                for(String key:tasks.getAll().keySet())if(key.startsWith(Pace.SAMPLE))edit.remove(key);
+                edit.apply();
+            };
+        } else if(q.equals("stop timing")) {
+            preview="Discard timing without marking anything done?";
+            apply=()->tasks.edit().remove(Pace.TIMER).apply();
+        } else if(start.matches() || q.equals("pause") || q.equals("resume")) {
+            boolean begin=start.matches(),run=!q.equals("pause");
+            if(begin && p.active!=null && !p.expired)throw new IllegalArgumentException("Finish or stop timing the current task first.");
+            if(!begin && (p.active==null || p.expired || p.running==run))throw new IllegalArgumentException(p.status());
+            Staff.Task t=begin?p.task(start.group(1)):p.active;
+            preview=(begin?"Start timing":run?"Resume timing":"Pause timing")+"?\n"+t.display(view.today)
+                +(run?"\nTime continues while you use other apps.":"\nThe plan deadline stays fixed.");
+            apply=()->{
+                Pace fresh=pace(view,tasks);
+                tasks.edit().putString(Pace.TIMER,fresh.timer(fresh.task(Integer.toString(t.id)),run)).apply();
+            };
+        } else {
+            boolean timed=!manual.matches();
+            int actual=timed?p.measured():TimePlan.minutes(manual.group(2));
+            Staff.Task t=timed?p.active:p.task(manual.group(1));
+            view.draft("done "+t.id);
+            preview="Complete and record "+actual+" min?\n"+t.display(view.today)
+                +"\nThree measured tasks with the same title or group adjust future plans.";
+            apply=()->{
+                SharedPreferences.Editor edit=tasks.edit().putString(view.key,view.value).putInt(Pace.SAMPLE+t.id,actual);
+                if(t==p.active)edit.remove(Pace.TIMER);
+                edit.apply();
+            };
+        }
+        Map<String,?> snapshot=tasks.getAll();
+        reviewPrompt(new AlertDialog.Builder(this).setTitle("Focus review").setMessage(preview)
+            .setNegativeButton("Cancel",null).setPositiveButton("Confirm",(d,i)->{
+                if(!snapshot.equals(tasks.getAll()) || SystemClock.elapsedRealtime()-p.now>=120000
+                        || !java.time.LocalDate.now().equals(view.today)) {reply("Review expired. Try again.");return;}
+                try {
+                    apply.run();
+                    Staff updated=new Staff(tasks.getAll(),view.today,SystemClock.elapsedRealtime());
+                    Pace now=pace(updated,tasks);
+                    int left=Pace.remaining(deadline,now.now);
+                    if(q.equals("pause") || q.equals("finish") || manual.matches()) {
+                        String message=q.equals("pause")?"Paused. ":"Task completed. ";
+                        if(left>0)plan(updated,now,left,message);
+                        else reply(message+(deadline==0?"":"Time window ended."));
+                    } else if(q.equals("reset pace"))reply("Recorded durations erased.");
+                    else if(q.equals("stop timing"))reply("Timing discarded.");
+                    else answer("Focus",now.status(),now.status(),"Pause",()->staff("pause","pause"));
+                } catch(IllegalArgumentException bad) {line(bad.getMessage(),DIM);}
+            }));
+    }
     private void staff(String raw,String query) {
         if(speech!=null)speech.stop();
         shell.clear();lastReply="";correction="";justSaved=null;refreshDue();
-        line("> tasks",GREEN);
+        line("Ready.",DIM);
         SharedPreferences tasks=getSharedPreferences("tasks",MODE_PRIVATE);
         Staff view=new Staff(tasks.getAll(),java.time.LocalDate.now(),android.os.SystemClock.elapsedRealtime());
         try {
+            if(Pace.handles(query)) {focus(query,view,tasks);return;}
             if(TimePlan.handles(query)) {
-                TimePlan plan=new TimePlan(view,TimePlan.budget(query,java.time.ZonedDateTime.now()));
-                AlertDialog.Builder report=new AlertDialog.Builder(this).setTitle("Plan for "+plan.budget+" min")
-                    .setMessage(plan.report()).setNegativeButton("Close",null);
-                if(!plan.chosen.isEmpty()) {
-                    int first=plan.chosen.get(0).id;
-                    report.setPositiveButton("Done #"+first,(d,i)->staff("done "+first,"done "+first));
-                }
-                if(spoken && ready)report.setNeutralButton("Read next",(d,i)->say(plan.summary()));
-                reviewPrompt(report);return;
+                java.time.ZonedDateTime now=java.time.ZonedDateTime.now();
+                int budget=TimePlan.budget(query,now);
+                previousPlan.clear();
+                deadline=SystemClock.elapsedRealtime()+budget*60000L;
+                if(query.startsWith("plan until "))deadline+=(60000-now.getSecond()*1000L-now.getNano()/1000000L)%60000;
+                plan(view,pace(view,tasks),budget,"");return;
             }
             if(query.equals("task help")) {line(Staff.HELP,INK);return;}
             if(query.equals("tasks") || query.equals("completed tasks")) {
                 boolean completed=query.equals("completed tasks");
-                reviewPrompt(new AlertDialog.Builder(this).setTitle(completed?"Completed tasks":"Open tasks")
-                    .setMessage(view.list(completed)).setPositiveButton("Close",null));
+                String rows=view.list(completed);
+                answer(completed?"Completed tasks":"Open tasks",rows,rows,null,null);
                 return;
             }
             if(query.matches("brief me|morning briefing|briefing|what's next|what is next|what should i do next")) {
                 boolean next=query.endsWith("next");
                 List<String> prompts=new ArrayList<>();
                 for(Schedule s:Prompts.all(this))if(s.due!=0 && !s.briefing())prompts.add(s.name);
-                AlertDialog.Builder report=new AlertDialog.Builder(this)
-                    .setTitle(next?"Suggested next task":"Daily briefing")
-                    .setMessage(view.brief(prompts,next)).setNegativeButton("Close",null);
-                if(!view.open.isEmpty()) {
-                    int first=view.open.get(0).id;
-                    report.setPositiveButton("Done #"+first,(d,i)->staff("done "+first,"done "+first));
-                }
-                if(spoken && ready)report.setNeutralButton("Read next",(d,i)->say(view.brief(Collections.emptyList(),true)));
-                reviewPrompt(report);
+                String first=view.open.isEmpty()?null:Integer.toString(view.open.get(0).id);
+                answer(next?"Suggested next task":"Daily briefing",view.brief(prompts,next),
+                    view.brief(Collections.emptyList(),true),first==null?null:"Done #"+first,
+                    first==null?null:()->staff("done "+first,"done "+first));
                 if(!next) {
                     for(Schedule s:Prompts.all(this))if(s.briefing() && s.due!=0)Prompts.reviewed(this,s.name);
                     refreshDue();
@@ -87,12 +262,21 @@ public final class Console extends Activity {
                 return;
             }
             view.draft(raw);
+            Pace current=pace(view,tasks);
+            if(current.active!=null && view.key.equals("t/"+current.active.id)
+                    && (view.value==null || Staff.Task.read(current.active.id,view.value).done!=null))
+                view.preview+="\nTiming will be discarded. Use finish to record it.";
             reviewPrompt(new AlertDialog.Builder(this).setTitle("Task review").setMessage(view.preview)
                 .setNegativeButton("Cancel",null).setPositiveButton(view.value==null?"Delete":"Confirm",(d,i)->{
                     try {
                         view.approve(tasks.getAll(),java.time.LocalDate.now(),android.os.SystemClock.elapsedRealtime());
                         SharedPreferences.Editor edit=tasks.edit().putInt("next",view.next);
                         if(view.value==null)edit.remove(view.key);else edit.putString(view.key,view.value);
+                        int id=Integer.parseInt(view.key.substring(2));
+                        Pace running=pace(view,tasks);
+                        if(running.active!=null && running.active.id==id && (view.value==null || Staff.Task.read(id,view.value).done!=null))
+                            edit.remove(Pace.TIMER);
+                        edit.remove(Pace.SAMPLE+id);
                         edit.apply();
                         reply(view.value==null?"Task deleted.":"Task "+view.key.substring(2)+" saved.");
                     } catch(IllegalArgumentException stale) {line(stale.getMessage(),DIM);}
@@ -148,6 +332,10 @@ public final class Console extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
         super.onRequestPermissionsResult(code,permissions,results);
+        if(code==16) {
+            if(results.length>0 && results[0]==0) {wakePending=true;entry.post(this::startWake);}
+            else line("Microphone access declined. Tap Talk or type instead.",DIM);
+        }
         if(code==13) {
             if(results.length==0 || results[0]!=0)Prompts.prefs(this).edit().remove("alerts").apply();
             alertStatus();
@@ -158,7 +346,7 @@ public final class Console extends Activity {
         if(!q.matches("(?:schedule|schedules|unschedule|due|prefer reminders at|enable alerts|disable alerts|remind me every|remind me daily|no,? make that)(?: .*)?"))return false;
         shell.clear();lastReply="";refreshDue();
         if(speech!=null)speech.stop();
-        line("> prompts",GREEN);
+        line("Routine prompts",DIM);
         try {
             if(q.equals("due"))due();
             else if(q.equals("schedules")) {
@@ -206,7 +394,7 @@ public final class Console extends Activity {
         lastReply="";
         controls();
         if(speech!=null)speech.stop();
-        line("> memory",GREEN);
+        line("Personal memory",DIM);
         try {
             Memory m=Memory.parse(raw,memories.getAll());
             AlertDialog.Builder review=new AlertDialog.Builder(this).setTitle("Personal memory")
@@ -291,7 +479,7 @@ public final class Console extends Activity {
     private int dp(int n) {return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView text(String s,int color,int size) {
         TextView t=new TextView(this); t.setText(s); t.setTextColor(color);
-        t.setTypeface(Typeface.MONOSPACE); t.setTextSize(size); t.setLineSpacing(dp(2),1);
+        t.setTypeface(Typeface.DEFAULT); t.setTextSize(size); t.setLineSpacing(dp(2),1);
         return t;
     }
     private GradientDrawable box(int color) {
@@ -308,16 +496,39 @@ public final class Console extends Activity {
         if(row.getChildCount()>0)p.leftMargin=dp(8);
         row.addView(v,p);
     }
+    private void answer(String heading,String body,String aloud,String label,Runnable action) {
+        show(heading,body,INK);
+        focusScreen=heading.equals("Focus");
+        if(focusScreen)history.post(liveClock);
+        shortcut=action;shortcutTitle=label;
+        lastReply=aloud;
+        controls();say(aloud);
+    }
     private void line(String value,int color) {
-        TextView t=text(value,color,16);
-        t.setPadding(0,dp(7),0,dp(7));t.setTextIsSelectable(true);
+        show("",value,color);
+    }
+    private void show(String heading,String body,int color) {
+        focusScreen=false;
+        history.removeCallbacks(liveClock);
+        shortcut=null;shortcutTitle=null;
+        history.removeAllViews();
+        if(!heading.isEmpty()) {
+            TextView title=text(heading,GREEN,16);
+            title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+            title.setPadding(0,0,0,dp(16));
+            history.addView(title);
+        }
+        TextView t=text(body,color,body.length()<65?32:body.length()<190?24:19);
+        t.setTypeface(Typeface.DEFAULT);t.setLineSpacing(dp(3),1);
+        t.setTextIsSelectable(true);
         history.addView(t);
-        if(history.getChildCount()>20)history.removeViewAt(0);
-        scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+        scroll.scrollTo(0,0);
+        controls();
     }
     private void controls() {
         boolean empty=entry.length()==0;
-        send.setText(empty?(shell.reviewing()?"Run":shell.suggesting()?"Use":"Help"):"Enter");
+        send.setText(empty?(shortcut!=null?shortcutTitle:shell.reviewing()?"Run":shell.suggesting()?"Use":"Help"):"Enter");
+        context.setVisibility(dueCount>0 || !shell.context().equals("No active data")?View.VISIBLE:View.GONE);
         context.setClickable(dueCount>0);
         context.setTextColor(dueCount>0?GREEN:DIM);
         context.setText(dueCount>0?dueCount+" due - tap to review":shell.context());
@@ -330,8 +541,12 @@ public final class Console extends Activity {
         entry.setText("");
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(entry.getWindowToken(),0);
         entry.clearFocus();
+        stopWake();
+        if(speech!=null)speech.stop();
+        lastReply="";
         String previous=correction;correction="";
         String query=Engine.key(raw).replaceFirst("[?.]$","");
+        if(!shell.waitingForData() && query.equals("hands free")) {handsFree();return;}
         if(!shell.waitingForData() && Staff.handles(query)) {staff(raw,query);return;}
         if(!shell.waitingForData() && schedule(Schedule.normalize(query)))return;
         if(!shell.waitingForData() && query.startsWith("i meant ")) {
@@ -343,7 +558,7 @@ public final class Console extends Activity {
         if(!shell.waitingForData() && Memory.handles(Engine.key(raw).replaceFirst("[?.]$",""))) {
             memory(raw);return;
         }
-        if(raw.trim().matches("(?i)/?clear[?.]?")) history.removeAllViews();
+        if(raw.trim().matches("(?i)/?clear[?.]?")) {history.removeAllViews();deadline=0;previousPlan.clear();}
         else line("> "+(raw.length()>200?raw.substring(0,200)+"…":raw),GREEN);
         Map<String,?> prefs=shortcuts.getAll();
         shell.nicknames(prefs);
@@ -359,7 +574,7 @@ public final class Console extends Activity {
         reply(answer);
     }
     private void say(String s) {
-        if(!spoken || !ready || s.isEmpty() || isFinishing() || isDestroyed())return;
+        if(!resumed || wake!=null || !spoken || !ready || s.isEmpty() || isFinishing() || isDestroyed())return;
         String output=s.length()>420?"The result is long. Review it on screen.":s;
         if(speech.speak(output,TextToSpeech.QUEUE_FLUSH,null,"reply")==TextToSpeech.ERROR)
             speechFailed();
@@ -393,15 +608,16 @@ public final class Console extends Activity {
             spoken=false;replyToggle.setText("Speak off");return;
         }
         new AlertDialog.Builder(this).setTitle("Read replies aloud?")
-            .setMessage("Replies may contain private information. Your Android speech engine receives the text. Pocket Lab selects an offline English voice for this session.")
+            .setMessage("Spoken replies may include private task names and results. Your Android speech engine receives the text. Pocket Lab selects an offline English voice for this session.")
             .setPositiveButton("Enable",(d,i)->enableSpeech()).setNegativeButton("Cancel",null).show();
     }
     private void listen() {
+        stopWake();
         if(speech!=null)speech.stop();
         if(entry.length()>0) {line("Send or clear your typed command first.",DIM);return;}
         if(!voiceConsent) {
             new AlertDialog.Builder(this).setTitle("Use voice commands?")
-                .setMessage("Your speech app may use the network. Speak a request, then tap Voice again and say confirm to run it. To hear replies, turn on Speak.")
+                .setMessage("Your speech app may use the network. Speak a request, then tap Talk again and say confirm to run it. To hear replies, turn on Speak.")
                 .setPositiveButton("Continue",(d,i)->{voiceConsent=true;listen();})
                 .setNegativeButton("Cancel",null).show();
             return;
@@ -413,7 +629,7 @@ public final class Console extends Activity {
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true)
             .putExtra(RecognizerIntent.EXTRA_PROMPT,shell.reviewing()?"Confirm or cancel":"Speak your command");
         try {startActivityForResult(i,1);}
-        catch(ActivityNotFoundException e) {line("No speech recognizer installed. Type a command below.",DIM);}
+        catch(ActivityNotFoundException | SecurityException e) {voiceGeneration=-1;line("Speech recognition unavailable. Type a command below.",DIM);}
     }
     @Override protected void onActivityResult(int code,int result,Intent data) {
         super.onActivityResult(code,result,data);
@@ -435,21 +651,24 @@ public final class Console extends Activity {
                 runOnUiThread(()->{if(!isDestroyed())line("Result saved.",DIM);});
             }).start();return;
         }
-        if(code!=1 || result!=RESULT_OK || data==null || voiceGeneration!=generation)return;
+        if(code!=1)return;
+        int requested=voiceGeneration;
         voiceGeneration=-1;
+        if(result!=RESULT_OK || data==null || requested!=generation)return;
         ArrayList<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         if(words==null||words.isEmpty()||words.get(0)==null||words.get(0).trim().isEmpty()||words.get(0).length()>256) {
             line("I didn't catch that. Try a shorter command.",DIM);return;
         }
-        submit(words.get(0));
+        String recognized=words.get(0);
+        entry.post(()->{if(resumed && !isDestroyed() && generation==requested)submit(recognized);});
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if(Prompts.OPEN.equals(intent.getAction()) && (pendingMemory==null || !pendingMemory.isShowing()) && entry.length()==0
                 && !shell.reviewing() && !shell.waitingForData())due();
     }
-    @Override protected void onResume() {super.onResume();tick.run();}
-    @Override protected void onPause() {context.removeCallbacks(tick);super.onPause();}
+    @Override protected void onResume() {super.onResume();resumed=true;tick.run();if(focusScreen)liveClock.run();}
+    @Override protected void onPause() {resumed=false;stopWake();context.removeCallbacks(tick);history.removeCallbacks(liveClock);super.onPause();}
     @Override protected void onStop() {
         if(pendingMemory!=null) {pendingMemory.dismiss();pendingMemory=null;}
         if(speech!=null)speech.stop();
@@ -461,6 +680,7 @@ public final class Console extends Activity {
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         memories=getSharedPreferences("personal",MODE_PRIVATE);
         shortcuts=getSharedPreferences("Main",MODE_PRIVATE);
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
@@ -476,22 +696,36 @@ public final class Console extends Activity {
         cell(bar,button("Tools",false,v->startActivity(new Intent(this,Main.class))),0);
         root.addView(bar);
         scroll=new ScrollView(this);history=new LinearLayout(this);history.setOrientation(LinearLayout.VERTICAL);
-        history.setPadding(0,dp(15),0,dp(16));scroll.addView(history);
+        scroll.setFillViewport(true);
+        history.setGravity(Gravity.CENTER_VERTICAL);
+        history.setPadding(dp(6),dp(14),dp(6),dp(14));scroll.addView(history);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         context=text("",DIM,12);context.setPadding(0,dp(6),0,dp(8));root.addView(context);
         context.setOnClickListener(v->{if(dueCount>0)due();});
+        LinearLayout buttons=new LinearLayout(this);
+        talk=button("Talk",true,v->listen());talk.setTextSize(23);
+        talk.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        talk.setMinHeight(dp(64));talk.setMinimumHeight(dp(64));
+        cell(buttons,talk,1);
+        wakeToggle=button("Hey Pocket",false,v->handsFree());
+        cell(buttons,wakeToggle,0);buttons.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(buttons);
         LinearLayout prompt=new LinearLayout(this);prompt.setGravity(Gravity.CENTER_VERTICAL);
-        cell(prompt,text(">",GREEN,22),0);
-        entry=new EditText(this);entry.setTextColor(INK);entry.setTextSize(16);entry.setTypeface(Typeface.MONOSPACE);
-        entry.setHint("Type a command");entry.setHintTextColor(DIM);entry.setBackground(null);
+        prompt.setPadding(0,dp(8),0,0);
+        entry=new EditText(this);entry.setTextColor(INK);entry.setTextSize(16);
+        entry.setHint("Or type here");entry.setHintTextColor(DIM);entry.setBackground(box(PANEL));
+        entry.setPadding(dp(14),0,dp(8),0);
         entry.setMinHeight(dp(48));entry.setSingleLine(true);entry.setSaveEnabled(false);
         entry.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         entry.setImeOptions(EditorInfo.IME_ACTION_SEND|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        cell(prompt,entry,1);root.addView(prompt);
-        LinearLayout buttons=new LinearLayout(this);
-        cell(buttons,button("Voice",false,v->listen()),1);
-        send=button("Help",true,v->submit(entry.getText().toString()));cell(buttons,send,1);
-        root.addView(buttons);
+        cell(prompt,entry,1);
+        send=button("Help",false,v->{
+            stopWake();
+            if(entry.length()==0 && shortcut!=null)shortcut.run();
+            else submit(entry.getText().toString());
+        });
+        cell(prompt,send,0);root.addView(prompt);
+        entry.setOnFocusChangeListener((v,focused)->{if(focused)stopWake();});
         entry.setOnEditorActionListener((v,id,e)->{
             if(entry.length()>0 && (e==null || e.getAction()==KeyEvent.ACTION_DOWN))submit(entry.getText().toString());
             return true;
@@ -502,8 +736,7 @@ public final class Console extends Activity {
             public void afterTextChanged(Editable e){generation++;controls();}
         });
         root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
-        line("What can I help with?",INK);
-        line("> add task call supplier takes 10 minutes\n> I have 20 minutes\n> help",DIM);
+        show("Try saying I have 20 minutes","What can I help with?",INK);
         controls();
         if(state==null && Prompts.OPEN.equals(getIntent().getAction()))due();
     }

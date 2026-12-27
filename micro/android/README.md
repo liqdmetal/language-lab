@@ -1,6 +1,15 @@
 # Pocket Lab
 
-Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts and POST_NOTIFICATIONS for optional phone alerts. It has no network client, telemetry or model download. The launcher opens a command prompt. It never reads other applications or sends taps.
+Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
+
+## Version 0.16
+
+Tap **Talk** and say **I have twenty minutes**. Turn on **Speak** for spoken answers. Alternatively, tap **Hey Pocket**, review the provider and consent, then say **Hey Pocket, I have twenty minutes**. Listening ends after one command, two minutes, eight attempts or leaving the screen. The selected speech provider may process audio online even before the phrase. Use the keyboard for private requests.
+
+1. Try **add task check draft takes 15 minutes in group reviews** and confirm.
+2. Tap **Start** on a plan or say **start task 1** with the correct number. **Timer status**, **pause**, **resume**, **finish** and **stop timing** manage one stopwatch. Finish needs at least one minute. Alternatively use **finished task 1 in 25 minutes**.
+3. **Replan** uses whole minutes left in the current session. Pauses consume the time window but do not count as work. The stopwatch survives leaving the app and expires on reboot or after 24 hours of work.
+4. **My pace** shows measured tasks. After three completed samples with estimates in the same group (or same ungrouped title), planning multiplies the estimate by the median actual-to-estimated ratio, bounded to 50%-300%, rounding up. Original estimates stay intact. **Reset pace** removes recorded durations after confirmation.
 
 ## Version 0.15
 
@@ -13,7 +22,7 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [TimePlan](TimePlan.java) chooses complete tasks within the budget. It maximizes the count of urgent overdue tasks first, then other overdue tasks, urgent tasks due today, other tasks due today, remaining urgent tasks, tasks due tomorrow, then everything else. Ties favor earlier deadlines and lower task numbers. It can leave time free. For example, 8 and 12 minutes fit a 20-minute window together, while a 25-minute urgent task remains flagged for attention.
 
-The plan shows up to three important omissions and counts missing estimates. Tasks saved before this update remain available without estimates. Estimates are supplied by the owner and should include setup or travel. The planner neither checks external availability nor starts a timer. Marking a task done requires a separate confirmation. With Speak enabled, tap **Read next** to hear the summary and first task.
+The plan shows up to three important omissions and counts missing estimates. Tasks saved before this update remain available without estimates. Estimates are supplied by the owner and should include setup or travel. The planner neither checks external availability nor starts a timer. Marking a task done requires a separate confirmation. Enable Speak to hear the plan summary.
 
 [TimeChecks](TimeChecks.java) checks legacy records, parsing, priority, deadline handling and completion. It compares the planner against every subset of 128 seeded eight-task lists and exercises the 100-task limit.
 
@@ -21,16 +30,16 @@ The plan shows up to three important omissions and counts missing estimates. Tas
 
 **Brief me** opens the daily briefing. It counts open, overdue, carried-over and completed work, shows the first three open tasks with reasons, and includes up to three other Pocket Lab prompts awaiting review. **What's next** focuses on the top task. The briefing reads only tasks and reminders you entered here. It cannot see your inbox, contacts or external calendar.
 
-Try these at the prompt or with Voice.
+Try these at the prompt or with Talk.
 
 - **Add task call supplier due tomorrow** or **add urgent task check invoice due Friday**. Review the title and date, then confirm. A weekday means the next occurrence including today. You can also use YYYY-MM-DD or skip the deadline.
 - **Tasks** lists open tasks. **Completed tasks** shows finished items. Use the stable number shown beside a task. For task 1 try **done 1**, **reopen 1**, **move task 1 to Monday**, **prioritize 1**, **unprioritize 1** or **delete task 1**. Each change needs a tap. Reviews expire after two minutes or when the date or list changes.
 - **Schedule morning briefing daily at 8 am** or **schedule morning briefing on Monday** sets an optional review prompt. **Unschedule morning briefing** removes it. The prompt follows the alert settings below. Open it from **due**. Viewing the briefing acknowledges its prompt, leaving other reminders and tasks alone.
-- **Task help** shows examples. With Speak enabled, **Read next** sends the suggested task to Android speech only when tapped.
+- **Task help** shows examples.
 
 [Task ordering](Staff.java) is deterministic. Overdue items come first, then items due today, other urgent work, tomorrow's tasks and the remaining list. Within a group, urgent items precede ordinary ones, followed by earlier deadlines and lower task numbers. Tasks with no date sort last within their group. Titles are treated as text, even if they look like commands.
 
-Tasks are stored in private preferences with no additional encryption. Keep up to 100 tasks including completed items. **Clear** resets the conversation and leaves tasks intact. The app omits task titles from console history and background notifications. Your keyboard or speech provider can still receive what you enter.
+Tasks are stored in private preferences with no additional encryption. Keep up to 100 tasks including completed items. **Clear** resets the conversation and leaves tasks intact. Task titles appear in replies and are omitted from background notifications. Your keyboard or speech provider can still receive what you enter.
 
 ## Version 0.13
 
@@ -100,9 +109,9 @@ On one Pixel, Dory suggested Maximum for "please find the highest number in this
 
 ## Command prompt
 
-Type **add twelve and eight**, check the selected values and tap **Run**. Try **average** to reuse them. **Help** lists examples. **Cancel** drops a pending request. **Clear** also removes console history and the current selection. The console keeps up to 20 messages in memory. **Tools** opens the separate editor for imports, teaching, reports and routines.
+Type **add twelve and eight**, check the selected values and tap **Run**. Try **average** to reuse them. **Help** lists examples. **Cancel** drops a pending request. **Clear** also removes console history and the current selection. Each new answer replaces the previous one. **Tools** opens the separate editor for imports, teaching, reports and routines.
 
-Tap **Voice** to give one command to the installed Android recognizer. Offline recognition is preferred but the provider may use the network. Check the plan, then tap **Voice** again and say **confirm**, or tap **Run**. **Speak off** opens an opt-in for spoken replies using an installed offline English voice. The Android speech engine receives reply text. The console has no always-on listener, general shell access or automatic control over other apps.
+Tap **Talk** to give one command to the installed Android recognizer. Offline recognition is preferred but the provider may use the network. Check the plan, then tap **Talk** again and say **confirm**, or tap **Run**. **Speak off** opens an opt-in for spoken replies using an installed offline English voice. The Android speech engine receives reply text. The console has no always-on listener, general shell access or automatic control over other apps.
 
 ### How a draft is chosen
 
