@@ -84,7 +84,7 @@ final class ImportData {
             StringBuilder values=new StringBuilder();
             for(int r=start;r<rows.size();r++) {
                 String s=rows.get(r)[col];
-                if(!s.matches("-?[0-9]{1,9}")) {values.setLength(0); break;}
+                if(!Engine.NUMBER.matcher(s).matches()) {values.setLength(0); break;}
                 if (values.length()>0) values.append(' ');
                 values.append(s);
             }
@@ -94,7 +94,7 @@ final class ImportData {
                 out.put("Column "+(col+1)+(header?" · "+rows.get(0)[col]:""),values.toString());
             }
         }
-        if(out.isEmpty()) throw invalid("No complete whole-number column. Check blanks, headers and decimals.");
+        if(out.isEmpty()) throw invalid("Choose a complete numeric column with up to two decimal places.");
         return out;
     }
 

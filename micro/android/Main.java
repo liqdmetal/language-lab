@@ -19,9 +19,9 @@ public final class Main extends Activity {
     private static final int INK=0xff143a33, PAPER=0xfff5f6ee, WHITE=0xffffffff,
         MUTE=0xff47655b, LIME=0xffcefa8c, LINE=0xffd5dfd6;
     private static final String[] TABS={"","Numbers","Web","Phone","Text"};
-    private static final String[] HELP={"","Whole numbers separated by spaces or new lines",
+    private static final String[] HELP={"","Up to 12 numbers, like 50 12.25 -3.50. For budgets, enter the limit first.",
         "Use link, button or other for each web element","Use on or off for each control","Paste plain text or import a UTF-8 TXT file"};
-    private final String[] data={"","7  12  -3  20  13  1","link button other link button","on off on on off","First note\n\nSecond note"};
+    private final String[] data={"","100.00  12.25  20.10  -2.35","link button other link button","on off on on off","First note\n\nSecond note"};
     private final String[] questions={"","","","",""};
     private final TextView[] tabs=new TextView[5];
     private LinearLayout actions;
@@ -197,7 +197,7 @@ public final class Main extends Activity {
             } catch(Exception bad) {
                 runOnUiThread(()->{
                     importing=false;
-                    if(!isFinishing() && !isDestroyed()) toast(code==8?"Choose nonempty UTF-8 TXT up to 32,768 text units.":"Could not read this file. Use plain TXT, CSV or XLSX with 1-12 whole numbers per column.");
+                    if(!isFinishing() && !isDestroyed()) toast(code==8?"Choose nonempty UTF-8 TXT up to 32,768 text units.":"Could not read this file. Use plain TXT, CSV or XLSX with 1-12 numbers per column, up to two decimal places.");
                 });
             }
         },"read-selection").start();
@@ -227,7 +227,7 @@ public final class Main extends Activity {
             String kind=!question.equals(request())?"Saved phrase. ":"";
             detail.setText(kind+(domain==Document.DOMAIN?
                 (pending.op==Document.WORDS?"All text, split on whitespace":"All lines containing non-space text"):
-                "Read all "+pending.size()+" items in this selection"));
+                pending.scope()));
         } catch (IllegalArgumentException ex) {
             status.setText("READY   /   "+TABS[domain].toUpperCase(java.util.Locale.ROOT));
             answer.setText(question.trim().isEmpty() ? "Ask a question" : "Check input");

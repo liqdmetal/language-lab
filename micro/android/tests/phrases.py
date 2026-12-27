@@ -14,6 +14,10 @@ for suite in ("routing_cases", "transfer_cases", "tree_cases"):
                 label = "MEDIAN"
             cases.append((label, request))
 cases.extend([
+    ("LEFT", "How much is left in my budget?"),
+    ("USED", "What percent of my budget have I used?"),
+    ("NONE", "Budget left after rent only"),
+    ("NONE", "Email my budget remaining"),
     ("MIN", "What's the smallest number?"),
     ("MAX", "Please find the highest value"),
     ("MEDIAN", "Median"),

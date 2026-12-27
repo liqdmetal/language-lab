@@ -23,7 +23,7 @@ def generate():
     # The phone always reads the full, user-visible selection. Bit n represents size n.
     masks = []
     for domain in range(1, 4):
-        for op in range(1, 13):
+        for op in range(1, 15):
             if op in OPS.values():
                 allowed = lambda n: policy.allowed(domain, op, 1, n, n)
             else:
@@ -52,8 +52,8 @@ final class Learned {
     }
     private static final int[] masks = {%s};
     static boolean valid(int domain, int op, int size) {
-        return domain >= 1 && domain <= 3 && op >= 1 && op <= 12 && size >= 1 && size <= 12
-            && (masks[(domain-1)*12+op-1] & (1<<size)) != 0;
+        return domain >= 1 && domain <= 3 && op >= 1 && op <= 14 && size >= 1 && size <= 12
+            && (masks[(domain-1)*14+op-1] & (1<<size)) != 0;
     }
 }
 """ % (limit, "\n            ".join(cases), ", ".join(map(str, masks)))

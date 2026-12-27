@@ -75,7 +75,8 @@ public final class ImportChecks {
         reject(bytes("value\n\"4"),true);
         reject(bytes("value\n\"4\"oops"),true);
         reject(bytes("1,000"),false);
-        reject(bytes("0.25"),true);
+        check(parse(bytes("0.25"),true).containsValue("0.25"));
+        reject(bytes("0.251"),true);
         reject(bytes("2e9"),true);
         reject(bytes("178956971"),true);
         reject(new byte[]{(byte)0xfe,(byte)0xff},true);
@@ -83,7 +84,7 @@ public final class ImportChecks {
         check(parse(workbook("<c r=\"A2\"><v>23</v></c>"),false).containsValue("23"));
         reject(workbook("<c r=\"A2\"><f>SUM(B1)</f><v>12</v></c>"),false);
         reject(workbook("<c r=\"A2\" s=\"1\"><v>12345</v></c>"),false);
-        reject(workbook("<c r=\"A2\"><v>3.4</v></c>"),false);
+        check(parse(workbook("<c r=\"A2\"><v>3.4</v></c>"),false).containsValue("3.4"));
         check(Engine.teachable("weekly tally") && !Engine.teachable("delete rows") && !Engine.teachable("sum"));
         check(Engine.predict(1,"add these up")==1 && Engine.predict(1,"please find the average")==2);
         check(Engine.predict(2,"link count")==3 && Engine.predict(3,"how many are off?")==6);

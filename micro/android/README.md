@@ -2,9 +2,9 @@
 
 Native Android debug application, API 26 and above. The APK requests no Android permissions. It has no network client, telemetry or model download. The screen starts with editable examples. It never reads other applications or sends taps.
 
-## Try version 0.4
+## Try version 0.5
 
-1. Under Numbers, enter 1 to 12 whole numbers separated by spaces or newlines. Try "add these up" or "find the average". Confirm the operation and item count. Try Minimum, Maximum, Median or Range on the same selection. Range is maximum minus minimum. Averages and even-length medians preserve exact fractions. For example, 7 and -2 have a median of 5/2 and a range of 9.
+1. Under Numbers, enter 1 to 12 numbers with up to two decimal places separated by spaces or newlines. Try "add these up" or "find the average". Confirm the operation and item count. Try Minimum, Maximum, Median or Range on the same selection. Range is maximum minus minimum. Averages and even-length medians preserve exact fractions. For example, 7 and -2 have a median of 5/2 and a range of 9.
 2. Under Numbers, use Import to choose a local document with the Android picker. Review the values and select a column to replace Numbers. Cancelling keeps the previous data. Import takes a copy. Reopen the file for fresher data.
 3. Under Web enter link, button or other for each item. Under Phone enter on or off for each control. Try "link count" or "how many are off?".
 4. Under Text, paste a note or import a UTF-8 TXT file. Try "count words" or "count nonblank lines". Review and approve the whole document. Words are whitespace-separated tokens including punctuation. Blank lines contain only whitespace. CR, LF, CRLF, NEL and Unicode line and paragraph separators break lines. The limit is 32,768 UTF-16 code units. A changed document needs fresh approval.
@@ -13,16 +13,22 @@ Native Android debug application, API 26 and above. The APK requests no Android 
 
 On small screens scroll down for Import, Teach and Share. Inputs and results stay in memory and can reset on rotation or restart. The picker does not grant ongoing access. The keyboard and document provider have their own privacy policies.
 
+## Check a budget
+
+In Numbers, enter `100.00 12.25 20.10 -2.35`. Choose **Budget left** for 70.00 or **Budget used** for 30.00%. The first entry is a positive spending limit. Enter up to 11 expenses after it, using negative entries for refunds. A negative balance means spending exceeded the limit. All values must use the same unit. The other six actions include every entry, including the first.
+
+Numbers uses integer hundredths. Budget percentages round half up to two decimal places. Averages and medians that fall between hundredths are exact fractions of a whole unit. An imported column follows the same order and rules.
+
 ## File limits
 
-- In Numbers, UTF-8 TXT with whitespace-separated integers, UTF-8 CSV or tab-separated text, or an ordinary single-sheet XLSX workbook. PDF, Word and macro-enabled spreadsheets are unsupported.
-- Tables have at most 32 columns and 12 data rows, optionally preceded by a simple text header row. Every offered column must contain only integers without blanks. The app shows the parsed values before replacing anything. Each integer must be within +/-178956970.
+- In Numbers, UTF-8 TXT with whitespace-separated numbers, UTF-8 CSV or tab-separated text, or an ordinary single-sheet XLSX workbook. PDF, Word and macro-enabled spreadsheets are unsupported.
+- Tables have at most 32 columns and 12 data rows, optionally preceded by a simple text header row. Every offered column must contain only numbers without blanks. The app shows the parsed values before replacing anything. Each value must be within +/-178956970. Use a decimal point and at most two decimal places. Omit currency symbols, grouping separators and exponents.
 - XLSX must be a contiguous rectangle starting at A1. Avoid merged cells, hidden rows, formulas, dates and number formatting. The parser reads raw stored values, without a spreadsheet calculation engine. Use trusted plain files only.
 - Maximum file size 1 MiB. Text tables are capped at 32768 characters. Expanded workbook parts are bounded to 4 MiB total.
 
 ## How it works
 
-[generate.py](generate.py) requires the checked-in trees to match retraining. It turns token splits into Java branches and enumerates Quod's generated predicate for the finite domain of full selections. The app checks a human-readable operation against the predicted label and a precomputed permission mask. The mask describes structural validity. User approval is separate. Java does the arithmetic locally. The four additional statistics use whole-request matching and [their own Quod rule](statistics.quod) for complete numeric selections. Text uses an explicit whole-request grammar. The build checks the Java bounds against the separate [document rule](document.quod) for both counts at every supported length and checks invalid operations at the boundaries. Quod does not prove the UI, classification or Java arithmetic.
+[generate.py](generate.py) requires the checked-in trees to match retraining. It turns token splits into Java branches and enumerates Quod's generated predicate for the finite domain of full selections. The app checks a human-readable operation against the predicted label and a precomputed permission mask. The mask describes structural validity. User approval is separate. Java does the arithmetic locally. The four additional statistics and two budget operations use whole-request matching and [their own Quod rule](statistics.quod) for complete numeric selections. Text uses an explicit whole-request grammar. The build checks the Java bounds against the separate [document rule](document.quod) for both counts at every supported length and checks invalid operations at the boundaries. Quod does not prove the UI, classification or Java arithmetic.
 
 ## Build
 
@@ -38,6 +44,10 @@ python3 micro/android/tests/phrases.py
 Run `python3 micro/android/tests/files.py` after the build with openpyxl installed to verify 11 generated XLSX fixtures. This compiles the test helper outside the APK.
 
 The script runs the Java engine checks, builds and verifies out/PocketLab.apk. Use the same signing key to update an existing debug installation. The signed binary and keystore are excluded from Git.
+
+## Version 0.5 checks
+
+The [Pixel 9 Pro test record](pixel-v5.json) includes the two initial budget checks and 20 repeated approvals. The repeated taps took 15 ms median and 20 ms maximum from release to result pre-draw. The 200 ms target applies to in-app responses. This measurement excludes display scanout, typing, launch and file loading. It covers one device.
 
 ## Version 0.2 checks
 

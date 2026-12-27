@@ -32,6 +32,8 @@ def main():
         path = Path(directory) / "test.xlsx"
         fixture(path)
         verify(path, "7 -2")
+        fixture(path, lambda wb, ws: setattr(ws["B3"], "value", 4.25))
+        verify(path, "7 4.25")
         for change in [
             lambda wb, ws: wb.create_sheet(),
             lambda wb, ws: ws.merge_cells("A1:B1"),
@@ -39,14 +41,14 @@ def main():
             lambda wb, ws: setattr(ws.column_dimensions["A"], "hidden", True),
             lambda wb, ws: setattr(ws["B3"], "value", "=SUM(B2)"),
             lambda wb, ws: setattr(ws["B3"], "value", date(2025, 1, 1)),
-            lambda wb, ws: setattr(ws["B3"], "value", 4.5),
+            lambda wb, ws: setattr(ws["B3"], "value", 4.555),
             lambda wb, ws: setattr(ws["B3"], "value", None),
             lambda wb, ws: setattr(ws["B3"], "number_format", "0%"),
             lambda wb, ws: ws.append(["C", 178956971]),
         ]:
             fixture(path, change)
             verify(path)
-        print("PASS 11 openpyxl import fixtures")
+        print("PASS 12 openpyxl import fixtures")
 
 
 if __name__ == "__main__":

@@ -1,22 +1,24 @@
 package lab.pocket;
 
 import java.util.Arrays;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 final class Engine {
-    static final String[] NAMES = {"", "Total", "Average", "Links", "Buttons", "Enabled", "Disabled", "Words", "Nonblank lines", "Minimum", "Maximum", "Median", "Range (max - min)"};
-    static final String[][] EXAMPLES = {{}, {"Sum", "Average", "Minimum", "Maximum", "Median", "Range"}, {"Count links", "Count buttons"},
+    static final String[] NAMES = {"", "Total", "Average", "Links", "Buttons", "Enabled", "Disabled", "Words", "Nonblank lines", "Minimum", "Maximum", "Median", "Range (max - min)", "Budget left", "Budget used"};
+    static final String[][] EXAMPLES = {{}, {"Sum", "Average", "Minimum", "Maximum", "Median", "Range", "Budget left", "Budget used"}, {"Count links", "Count buttons"},
         {"Count enabled controls", "Count disabled controls"}, {"Count words", "Count nonblank lines"}};
-    static final int MIN=9, MAX=10, MEDIAN=11, RANGE=12;
+    static final int MIN=9, MAX=10, MEDIAN=11, RANGE=12, LEFT=13, USED=14;
     private static final Pattern STAT = Pattern.compile(
         "(?:(?:find|show|calculate|give me|what is|what's) )?(?:the )?"
         +"(minimum|min|lowest|smallest|maximum|max|highest|largest|median|range)"
         +"(?: value| number)?(?: (?:of|in) (?:these|the|my) (?:numbers|values))?");
     private static final Pattern SPACE = Pattern.compile("\\s+");
-    private static final Pattern NUMBER = Pattern.compile("-?[0-9]{1,9}");
+    static final Pattern NUMBER = Pattern.compile("-?[0-9]{1,9}(?:[.][0-9]{1,2})?");
     private static final Pattern ALLOWED = Pattern.compile("[a-z ']+[?.]?");
     private static final Set<String> COMMON = words("a all an are can could do for get give how i i'd is me my of on please tell that the these this there to what what's would you need like selected shown visible count many number tally see");
     private static final Set<String> SHEET = words("sheet spreadsheet csv rows figures numbers values sum average mean add up combined value total arithmetic calculate compute find");
@@ -35,7 +37,7 @@ final class Engine {
     static boolean teachable(String text) {
         String s=key(text);
         return s.matches("[a-z ]{2,40}") &&
-            !Pattern.compile("\\b(click|tap|send|save|not|never|pay|enable|disable|delete|open|write|clear|and|or|then|except|sum|mean|average|total|links?|buttons?|enabled|disabled|active|inactive|words?|lines?|share|forward|post|email|copy|upload|download|publish|min|max|minimum|maximum|lowest|highest|smallest|largest|median|range)\\b").matcher(s).find();
+            !Pattern.compile("\\b(click|tap|send|save|not|never|pay|enable|disable|delete|open|write|clear|and|or|then|except|sum|mean|average|total|links?|buttons?|enabled|disabled|active|inactive|words?|lines?|share|forward|post|email|copy|upload|download|publish|min|max|minimum|maximum|lowest|highest|smallest|largest|median|range|budget|spending|expenses)\\b").matcher(s).find();
     }
 
     static int predict(int domain, String text) {
@@ -45,6 +47,12 @@ final class Engine {
         if (s.endsWith(".") || s.endsWith("?")) s = s.substring(0, s.length()-1);
         if(s.startsWith("please ")) s=s.substring(7);
         if(domain==1) {
+            switch(s) {
+                case "budget left": case "budget remaining": case "how much is left in my budget":
+                case "what's left in my budget": return LEFT;
+                case "budget used": case "percent of budget used": case "what percent of my budget have i used":
+                case "percentage of budget spent": return USED;
+            }
             java.util.regex.Matcher match=STAT.matcher(s);
             if(match.matches()) {
                 switch(match.group(1)) {
@@ -96,16 +104,17 @@ final class Engine {
         return label == 2 * domain - (left ? 1 : 0) ? label : 0;
     }
 
-    static int[] parse(int domain, String data) {
+    static long[] parse(int domain, String data) {
         if (data.length() > 512 || data.trim().isEmpty()) throw new IllegalArgumentException("Enter 1 to 12 items.");
         String[] items = SPACE.split(data.trim().toLowerCase(Locale.ROOT));
         if (items.length > 12) throw new IllegalArgumentException("Use at most 12 items.");
-        int[] values = new int[items.length];
+        long[] values = new long[items.length];
         for (int i=0; i<items.length; i++) {
             String t = items[i];
             if (domain == 1 && NUMBER.matcher(t).matches()) {
-                values[i] = Integer.parseInt(t);
-                if (Math.abs(values[i]) > Integer.MAX_VALUE/12) throw new IllegalArgumentException("Use smaller whole numbers.");
+                // Store all Numbers as hundredths. Never convert amounts through binary floats.
+                values[i] = t.indexOf('.')<0 ? Long.parseLong(t)*100 : new BigDecimal(t).movePointRight(2).longValueExact();
+                if (Math.abs(values[i]) > 17895697000L) throw new IllegalArgumentException("Use values within +/-178956970.");
             } else if (domain == 2 && (t.equals("link") || t.equals("button") || t.equals("other"))) {
                 values[i] = t.equals("link") ? 1 : t.equals("button") ? 2 : 0;
             } else if (domain == 3 && (t.equals("on") || t.equals("off"))) {
@@ -117,10 +126,12 @@ final class Engine {
 
     static final class Preview {
         final int domain, op;
-        private final int[] values;
+        private final long[] values;
+        private final boolean decimal;
         private final String document;
         Preview(int domain, String data, String question) {
             this.domain = domain;
+            decimal=domain==1 && data.indexOf('.')>=0;
             op = predict(domain, question);
             document=domain==Document.DOMAIN ? data : null;
             if(document!=null) {
@@ -132,10 +143,29 @@ final class Engine {
                 return;
             }
             values = parse(domain, data);
+            if ((op==LEFT || op==USED) && (values.length<2 || values[0]<=0))
+                throw new IllegalArgumentException("Enter a positive budget first, then one or more expenses.");
             if (!Learned.valid(domain, op, values.length))
                 throw new IllegalArgumentException("Try a shortcut or teach a new phrase.");
         }
         int size() { return document==null ? values.length : document.length(); }
+        String scope() {
+            if(op==LEFT || op==USED)
+                return "Budget "+money(values[0])+" with "+(size()-1)+" expense entries. Negatives are refunds. "
+                    +(op==USED?"Show percent spent.":"Subtract net spending.");
+            return "Read all "+size()+" items in this selection";
+        }
+        private static String money(long cents) {
+            return BigDecimal.valueOf(cents,2).toPlainString();
+        }
+        private String result(long cents,int divisor) {
+            if(decimal && cents%divisor==0) return money(cents/divisor);
+            long denominator=100L*divisor;
+            if(cents%denominator==0) return Long.toString(cents/denominator);
+            long a=Math.abs(cents), b=denominator;
+            while(b!=0) { long remainder=a%b; a=b; b=remainder; }
+            return (cents/a)+"/"+(denominator/a);
+        }
         String approve(int current, String data, String question) {
             if(document!=null) {
                 if(current!=domain || predict(current,question)!=op || !document.equals(data))
@@ -143,24 +173,27 @@ final class Engine {
                 return Integer.toString(Document.count(document,op));
             }
             if (current != domain || predict(current, question) != op ||
-                !Arrays.equals(values, parse(current, data)) || !Learned.valid(domain, op, size()))
+                decimal!=(current==1 && data.indexOf('.')>=0) || !Arrays.equals(values, parse(current, data)) || !Learned.valid(domain, op, size()))
                 throw new IllegalStateException("The input changed. Review it again.");
+            if(op==LEFT || op==USED) {
+                long spent=0;
+                for(int i=1;i<size();i++) spent+=values[i];
+                if(op==LEFT) return money(values[0]-spent);
+                return BigDecimal.valueOf(spent*100).divide(BigDecimal.valueOf(values[0]),2,RoundingMode.HALF_UP)
+                    .toPlainString()+"%";
+            }
             if(op>=MIN && op<=RANGE) {
-                int[] sorted=values.clone();
+                long[] sorted=values.clone();
                 Arrays.sort(sorted);
                 int last=sorted.length-1;
-                if(op==MIN) return Integer.toString(sorted[0]);
-                if(op==MAX) return Integer.toString(sorted[last]);
-                if(op==RANGE) return Integer.toString(sorted[last]-sorted[0]);
-                int pair=sorted[last/2]+sorted[sorted.length/2];
-                return pair%2==0 ? Integer.toString(pair/2) : pair+"/2";
+                if(op==MIN) return result(sorted[0],1);
+                if(op==MAX) return result(sorted[last],1);
+                if(op==RANGE) return result(sorted[last]-sorted[0],1);
+                return result(sorted[last/2]+sorted[sorted.length/2],2);
             }
-            int total = 0;
-            for (int v : values) total += domain == 1 ? v : (v == (op % 2 == 1 ? 1 : 2) ? 1 : 0);
-            if (op != 2 || total % size() == 0) return Integer.toString(op == 2 ? total / size() : total);
-            int a = Math.abs(total), b = size();
-            while (b != 0) { int r = a % b; a = b; b = r; }
-            return (total/a) + "/" + (size()/a);
+            long total=0;
+            for(long v:values) total+=domain==1 ? v : (v==(op%2==1 ? 1 : 2) ? 1 : 0);
+            return domain==1 ? result(total,op==2?size():1) : Long.toString(total);
         }
     }
 }

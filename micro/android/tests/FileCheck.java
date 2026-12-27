@@ -11,7 +11,9 @@ public final class FileCheck {
             if (args[1].equals("reject")) throw new AssertionError("Expected rejection");
             if (data.size()!=1 || !data.containsValue(args[1])) throw new AssertionError("Wrong selection");
             String column=data.values().iterator().next();
-            String[] results={"-2","7","5/2","9"};
+            String[] results=column.equals("7 4.25") ?
+                new String[]{"4.25","7.00","45/8","2.75","2.75","60.71%"} :
+                new String[]{"-2","7","5/2","9","9.00","-28.57%"};
             for(int i=0;i<results.length;i++) {
                 String q=Engine.EXAMPLES[1][i+2];
                 if(!new Engine.Preview(1,column,q).approve(1,column,q).equals(results[i]))
