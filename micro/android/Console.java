@@ -107,6 +107,17 @@ public final class Console extends Activity {
         pendingMemory.show();
     }
     private long deadline;
+    private FollowUp suggestion;
+    private void quicker(FollowUp last,Staff view,SharedPreferences tasks,String prefix) {
+        Pace p=pace(view,tasks);
+        try {
+            Staff.Task t=last.quicker(p);
+            String text=prefix+t.display(view.today)+(p.remainingWork(t)==t.minutes?"":"\n"+p.remainingWork(t)+" min of work left");
+            String start="start task "+t.id;
+            answer("Shorter task",text,text,"Start #"+t.id,()->staff(start,start));
+            suggestion=new FollowUp(t,view.today,p.now,last.deadline);
+        } catch(IllegalArgumentException e) {reply(prefix+e.getMessage());}
+    }
     private final Set<Integer> previousPlan=new LinkedHashSet<>();
     private boolean focusScreen;
     private final Runnable liveClock=new Runnable() {
@@ -127,6 +138,11 @@ public final class Console extends Activity {
     private void plan(Staff view,Pace p,int budget,String prefix) {
         p.adapt();
         TimePlan plan=new TimePlan(view,budget);
+        suggestion=null;
+        if(!plan.chosen.isEmpty()) {
+            int first=plan.chosen.get(0).id;
+            suggestion=new FollowUp(view.original(first),view.today,p.now,deadline);
+        }
         List<String> deferred=new ArrayList<>();
         for(Staff.Task t:plan.skipped)if(previousPlan.contains(t.id))deferred.add("#"+t.id+" "+t.title);
         previousPlan.clear();
@@ -224,13 +240,19 @@ public final class Console extends Activity {
                 } catch(IllegalArgumentException bad) {line(bad.getMessage(),DIM);}
             }));
     }
-    private void staff(String raw,String query) {
+    private void staff(String raw,String query) {staff(raw,query,null,null);}
+    private void staff(String raw,String query,FollowUp last,FollowUp.Request request) {
+        suggestion=null;
         if(speech!=null)speech.stop();
         shell.clear();lastReply="";correction="";justSaved=null;refreshDue();
         line("Ready.",DIM);
         SharedPreferences tasks=getSharedPreferences("tasks",MODE_PRIVATE);
         Staff view=new Staff(tasks.getAll(),java.time.LocalDate.now(),android.os.SystemClock.elapsedRealtime());
         try {
+            if(request!=null) {
+                raw=query=FollowUp.resolve(request,last,view,SystemClock.elapsedRealtime());
+                if(query.isEmpty()) {quicker(last,view,tasks,"");return;}
+            }
             if(Pace.handles(query)) {focus(query,view,tasks);return;}
             if(TimePlan.handles(query)) {
                 java.time.ZonedDateTime now=java.time.ZonedDateTime.now();
@@ -252,6 +274,8 @@ public final class Console extends Activity {
                 List<String> prompts=new ArrayList<>();
                 for(Schedule s:Prompts.all(this))if(s.due!=0 && !s.briefing())prompts.add(s.name);
                 String first=view.open.isEmpty()?null:Integer.toString(view.open.get(0).id);
+                if(first!=null && (next || view.open.size()==1 && prompts.isEmpty()))
+                    suggestion=new FollowUp(view.open.get(0),view.today,SystemClock.elapsedRealtime(),0);
                 answer(next?"Suggested next task":"Daily briefing",view.brief(prompts,next),
                     view.brief(Collections.emptyList(),true),first==null?null:"Done #"+first,
                     first==null?null:()->staff("done "+first,"done "+first));
@@ -262,12 +286,19 @@ public final class Console extends Activity {
                 return;
             }
             view.draft(raw);
+            if(request!=null && request.quicker)view.preview+="\nThen suggest a shorter task.";
             Pace current=pace(view,tasks);
             if(current.active!=null && view.key.equals("t/"+current.active.id)
                     && (view.value==null || Staff.Task.read(current.active.id,view.value).done!=null))
                 view.preview+="\nTiming will be discarded. Use finish to record it.";
+            Runnable cancelled=()->{
+                if(last==null) {reply("No changes made.");return;}
+                suggestion=last;
+                reply("No changes made.\n"+view.original(last.id).display(view.today));
+            };
             reviewPrompt(new AlertDialog.Builder(this).setTitle("Task review").setMessage(view.preview)
-                .setNegativeButton("Cancel",null).setPositiveButton(view.value==null?"Delete":"Confirm",(d,i)->{
+                .setOnCancelListener(d->cancelled.run())
+                .setNegativeButton("Cancel",(d,i)->cancelled.run()).setPositiveButton(view.value==null?"Delete":"Confirm",(d,i)->{
                     try {
                         view.approve(tasks.getAll(),java.time.LocalDate.now(),android.os.SystemClock.elapsedRealtime());
                         SharedPreferences.Editor edit=tasks.edit().putInt("next",view.next);
@@ -278,12 +309,25 @@ public final class Console extends Activity {
                             edit.remove(Pace.TIMER);
                         edit.remove(Pace.SAMPLE+id);
                         edit.apply();
-                        reply(view.value==null?"Task deleted.":"Task "+view.key.substring(2)+" saved.");
+                        if(view.value==null) {reply("Task deleted.");return;}
+                        Staff.Task saved=Staff.Task.read(id,view.value);
+                        String message="Task #"+id+" saved.";
+                        if(saved.done==null) {
+                            long now=SystemClock.elapsedRealtime();
+                            long until=last==null?0:last.deadline;
+                            FollowUp updated=new FollowUp(saved,view.today,now,until);
+                            if(request!=null && request.quicker) {
+                                quicker(updated,new Staff(tasks.getAll(),view.today,now),tasks,message+"\n\n");return;
+                            }
+                            suggestion=updated;
+                        }
+                        reply(message+"\n"+saved.display(view.today));
                     } catch(IllegalArgumentException stale) {line(stale.getMessage(),DIM);}
                 }));
         } catch(IllegalArgumentException bad) {line(bad.getMessage(),DIM);}
     }
     private void due() {
+        suggestion=null;
         refreshDue();
         List<String> names=new ArrayList<>();
         for(Schedule s:Prompts.all(this))if(s.due!=0)names.add(s.name);
@@ -547,6 +591,12 @@ public final class Console extends Activity {
         String previous=correction;correction="";
         String query=Engine.key(raw).replaceFirst("[?.]$","");
         if(!shell.waitingForData() && query.equals("hands free")) {handsFree();return;}
+        FollowUp last=suggestion;
+        suggestion=null;
+        if(!shell.waitingForData()) {
+            FollowUp.Request request=FollowUp.parse(query);
+            if(request!=null) {staff(raw,query,last,request);return;}
+        }
         if(!shell.waitingForData() && Staff.handles(query)) {staff(raw,query);return;}
         if(!shell.waitingForData() && schedule(Schedule.normalize(query)))return;
         if(!shell.waitingForData() && query.startsWith("i meant ")) {
@@ -670,6 +720,7 @@ public final class Console extends Activity {
     @Override protected void onResume() {super.onResume();resumed=true;tick.run();if(focusScreen)liveClock.run();}
     @Override protected void onPause() {resumed=false;stopWake();context.removeCallbacks(tick);history.removeCallbacks(liveClock);super.onPause();}
     @Override protected void onStop() {
+        if(voiceGeneration<0)suggestion=null;
         if(pendingMemory!=null) {pendingMemory.dismiss();pendingMemory=null;}
         if(speech!=null)speech.stop();
         super.onStop();

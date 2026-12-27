@@ -8,7 +8,7 @@ import java.util.regex.*;
 /** Local tasks only. Titles are display data, never action proposals. */
 final class Staff {
     static final String HELP="add task call supplier due today takes 10 minutes\nestimate task 1 15 minutes\nI have twenty minutes\nplan until 3 pm\nadd urgent task check invoice due Friday\n"
-        +"focus help\nbrief me\nwhat's next\ntasks\ncompleted tasks\n"
+        +"move that to tomorrow and give me something quicker\nstart it\nfocus help\nbrief me\nwhat's next\ntasks\ncompleted tasks\n"
         +"done 1\nreopen 1\nmove task 1 to tomorrow\nprioritize 1\nunprioritize 1\ndelete task 1\n"
         +"schedule morning briefing daily at 8 am";
     private static final Pattern ADD=Pattern.compile("(?i)^(?:add )?(urgent )?task (.+)$");
@@ -97,6 +97,7 @@ final class Staff {
             .thenComparing(t->t.due==null?LocalDate.MAX:t.due).thenComparingInt(t->t.id));
         finished.sort(Comparator.comparing((Task t)->t.done).reversed().thenComparingInt(t->t.id));
     }
+    Task original(int id) {return Task.read(id,(String)snapshot.get("t/"+id));}
     String list(boolean completed) {
         List<String> rows=new ArrayList<>();
         for(Task t:completed?finished:open)rows.add(t.display(today));

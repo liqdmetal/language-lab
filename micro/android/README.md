@@ -2,6 +2,16 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.17
+
+Ask **what's next** or **I have twenty minutes**. The suggested task or the plan's **Start with** task becomes the subject of a short follow-up.
+
+- **Actually, move that to tomorrow and give me something quicker** shows a date change for review. Confirm to save it and see the highest-priority shorter task that fits the remaining window. Cancel keeps the old date.
+- **Something quicker** compares estimated work left, including learned pace and stopwatch progress. A missing estimate is never treated as zero work.
+- **Start it**, **make it ten minutes**, **prioritize that** and **mark that done** use the latest recommendation or saved open task. Review still requires a tap. Use a number to delete a task.
+
+The reference lives in memory for two minutes. An unrelated command, a changed task, a new day or leaving the screen (except for voice input) invalidates it. A multi-task briefing or plain list has no default target. Ask **what's next** to establish one.
+
 ## Version 0.16
 
 Tap **Talk** and say **I have twenty minutes**. Turn on **Speak** for spoken answers. Alternatively, tap **Hey Pocket**, review the provider and consent, then say **Hey Pocket, I have twenty minutes**. Listening ends after one command, two minutes, eight attempts or leaving the screen. The selected speech provider may process audio online even before the phrase. Use the keyboard for private requests.
