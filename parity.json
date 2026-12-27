@@ -1,0 +1,17 @@
+{
+  "matched": {
+    "quod-python": 182,
+    "quod-rust": 182,
+    "intent-rust": 182,
+    "intent-js": 182,
+    "jac-source": 182,
+    "jac-sealed": 182
+  },
+  "verification": {
+    "quod_original": "verified",
+    "quod_off_by_one": "counterexample",
+    "quod_witness": "first = 1048576, count = 1",
+    "intent_original": "unverified",
+    "intent_off_by_one": "unverified"
+  }
+}
