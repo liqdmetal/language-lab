@@ -2,7 +2,7 @@
 
 Native Android debug application, API 26 and above. The APK requests no Android permissions. It has no network client, telemetry or model download. The screen starts with editable examples. It never reads other applications or sends taps.
 
-## Try version 0.6
+## Try version 0.7
 
 1. Under Numbers, enter 1 to 12 numbers with up to two decimal places separated by spaces or newlines. Try "add these up" or "find the average". Confirm the operation and item count. Try Minimum, Maximum, Median or Range on the same selection. Range is maximum minus minimum. Averages and even-length medians preserve exact fractions. For example, 7 and -2 have a median of 5/2 and a range of 9.
 2. Under Numbers, use Import to choose a local document with the Android picker. Review the values and select a column to replace Numbers. Cancelling keeps the previous data. Import takes a copy. Reopen the file for fresher data.
@@ -24,6 +24,25 @@ On small screens scroll down for Import, Teach and Share. Inputs and results sta
 2026-12-04 12.50 Music
 2026-12-05 23.40 Food
 ```
+
+## Run a report
+
+Each report shows a plan and requires one approval. Editing the input or request invalidates the previous result. Share opens a separate preview. Reports are fixed local operations with no background execution or saved report history.
+
+1. Open Spend. Use the sample, paste dated rows, or choose TXT / CSV. CSV must have three columns in the order shown below. The header is optional. Use up to 12 entries in one currency.
+2. Tap Budget report and enter 100, or type `Budget report 100`. The limit is supplied per request. Check the displayed month and expense count before approval.
+3. The latest calendar month present in the selection determines category totals, net spending, percent used and balance. All selected months supply evidence of possible repeated charges. They are never added again to spending. The sample gives 35.90 spent, 64.10 remaining and a possible 12.50 music repeat. Use Spend report to omit the budget calculations.
+
+```csv
+date,amount,category
+2026-11-04,12.50,Music
+2026-12-04,12.50,Music
+2026-12-05,23.40,Food
+```
+
+**Deadline brief** in Time combines the due weekday with elapsed days and Monday-to-Friday counts. **Text brief** combines word and line counts, dates and duplicate lines. Review excerpts before sharing. Both use the same limits as their individual operations.
+
+[Report.java](Report.java) builds a fixed list of validated operations and checks the request and input again at approval. [ReportChecks.java](ReportChecks.java) checks deterministic reruns, stale approvals, month selection, refunds, overages and CSV validation. Quod constrains allowed operations and sizes. Java selects rows, computes amounts and builds the output.
 
 ## Local suggestions
 
@@ -60,6 +79,10 @@ python3 micro/android/tests/phrases.py
 Run `python3 micro/android/tests/files.py` after the build with openpyxl installed to verify 11 generated XLSX fixtures. This compiles the test helper outside the APK.
 
 The script runs the Java engine checks, builds and verifies out/PocketLab.apk. Use the same signing key to update an existing debug installation. The signed binary and keystore are excluded from Git.
+
+## Version 0.7 checks
+
+[Pixel 9 Pro results](pixel-v7.json) cover one approval per report on the built-in examples. Release to pre-draw took 13 to 35 ms. Import, typing, review and display refresh are outside this measurement. CSV parsing ran in the automated checks, and the phone UI tests used sample data.
 
 ## Version 0.6 checks
 

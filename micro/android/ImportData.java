@@ -43,6 +43,30 @@ final class ImportData {
         return columns(table(text,text.contains("\t")?'\t':','));
     }
 
+    static String expenses(String source) {
+        if(source.length()>4096) throw invalid("Choose up to 12 expenses.");
+        String text=source.replaceFirst("[\\r\\n]+$", "");
+        if(text.contains(",")) {
+            List<String> lines=new ArrayList<>();
+            int rowNumber=0;
+            for(String[] row:table(text,',')) {
+                rowNumber++;
+                if(row.length!=3) throw invalid("Expected date, amount and category.");
+                if(lines.isEmpty() && row[0].equalsIgnoreCase("date") &&
+                   row[1].equalsIgnoreCase("amount") && row[2].equalsIgnoreCase("category") &&
+                   rowNumber==1) continue;
+                if(!row[0].matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") ||
+                   !Engine.NUMBER.matcher(row[1]).matches() ||
+                   !row[2].matches("[\\p{L}0-9][\\p{L}0-9 _-]{0,31}"))
+                    throw invalid("Check expense columns.");
+                lines.add(String.join(" ",row));
+            }
+            text=String.join("\n",lines);
+        }
+        new Engine.Preview(6,text,"Category totals");
+        return text;
+    }
+
     static List<String[]> table(String text, char separator) {
         List<String[]> rows=new ArrayList<>();
         List<String> fields=new ArrayList<>();

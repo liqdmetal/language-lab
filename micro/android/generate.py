@@ -40,7 +40,7 @@ def generate():
             raise ValueError("non-contiguous document policy")
     bounds = []
     for domain in range(4, 7):
-        for op in range(15, 24):
+        for op in range(15, 28):
             permitted = [n for n in range(1, limit+1) if extra(domain, op, n)]
             low, high = (permitted[0], permitted[-1]) if permitted else (1, 0)
             if permitted != list(range(low, high+1)) or extra(domain, op, 0) or extra(domain, op, limit+1):
@@ -52,8 +52,8 @@ final class Learned {
     static final int MAX_TEXT = %d;
     private static final int[] bounds = {%s};
     static boolean validExtra(int domain, int op, int size) {
-        if(domain<4 || domain>6 || op<15 || op>23) return false;
-        int offset=((domain-4)*9+op-15)*2;
+        if(domain<4 || domain>6 || op<15 || op>27) return false;
+        int offset=((domain-4)*13+op-15)*2;
         return size>=bounds[offset] && size<=bounds[offset+1];
     }
     static boolean validText(int domain, int op, int size) {

@@ -1,9 +1,9 @@
 fn extra(domain: int, op: int, size: int) -> int
-  ensures result == (if size >= 1 && ((domain == 4 && op >= 15 && op <= 17 && size <= 32768) || (domain == 5 && size == 2 && (op >= 18 && op <= 20 || op == 23)) || (domain == 6 && size <= 12 && (op == 21 || op == 22))) { 1 } else { 0 })
+  ensures result == (if size >= 1 && ((domain == 4 && ((op >= 15 && op <= 17) || op == 27) && size <= 32768) || (domain == 5 && size == 2 && (op >= 18 && op <= 20 || op == 23 || op == 26)) || (domain == 6 && size <= 12 && (op == 21 || op == 22 || op == 24 || op == 25))) { 1 } else { 0 })
 {
   if size <= 0 { return 0; }
-  if domain == 4 && size <= 32768 && (op == 15 || op == 16 || op == 17) { return 1; }
-  if domain == 5 && size == 2 && (op == 18 || op == 19 || op == 20 || op == 23) { return 1; }
-  if domain == 6 && size <= 12 && op >= 21 && op <= 22 { return 1; }
+  if domain == 4 && size <= 32768 && (op == 15 || op == 16 || op == 17 || op == 27) { return 1; }
+  if domain == 5 && size == 2 && (op == 18 || op == 19 || op == 20 || op == 23 || op == 26) { return 1; }
+  if domain == 6 && size <= 12 && (op == 21 || op == 22 || op == 24 || op == 25) { return 1; }
   return 0;
 }

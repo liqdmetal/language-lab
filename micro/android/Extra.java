@@ -74,6 +74,22 @@ final class Extra {
         if(!Learned.validExtra(domain,op,size)) throw new IllegalArgumentException("Check your selection.");
     }
 
+    YearMonth latest() {return YearMonth.from(Collections.max(dates));}
+
+    String rowsIn(YearMonth month) {
+        List<String> rows=new ArrayList<>();
+        for(int i=0;i<size;i++) if(YearMonth.from(dates.get(i)).equals(month))
+            rows.add(dates.get(i)+" "+amounts.get(i)+" "+labels.get(i));
+        return String.join("\n",rows);
+    }
+
+    String amountsIn(YearMonth month) {
+        List<String> values=new ArrayList<>();
+        for(int i=0;i<size;i++) if(YearMonth.from(dates.get(i)).equals(month))
+            values.add(amounts.get(i).toPlainString());
+        return String.join(" ",values);
+    }
+
     String scope() {
         switch(op) {
             case FIND:return "Show lines containing "+needle()+" (ignore case).";

@@ -1,0 +1,26 @@
+{
+  "version": "0.7",
+  "device": "Pixel 9 Pro",
+  "apk_bytes": 49622,
+  "apk_sha256": "6ba5967295122f5a336fc44a551905dbfb2de598df11927db48d0dd3ad701f65",
+  "protocol": "One warm ADB approval per report using built-in examples. ACTION_UP to pre-draw, excluding data entry, review and display scanout.",
+  "target_ms": 200,
+  "requests": [
+    "Budget report 100",
+    "Spend report",
+    "Deadline brief",
+    "Text brief"
+  ],
+  "release_to_predraw_ms": [
+    34,
+    13,
+    35,
+    20
+  ],
+  "observations": [
+    "2026-12 net 35.90, balance 64.10, 35.90% used. Share preview opened and cancelled.",
+    "music 12.50 and food 23.40, possible repeat music 12.50",
+    "Monday, 14 days, 10 weekdays",
+    "7 words, 3 nonblank lines, 2026-12-12, Second note"
+  ]
+}

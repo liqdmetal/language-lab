@@ -11,10 +11,10 @@ import java.util.regex.Pattern;
 final class Engine {
     static final String[] NAMES = {"", "Total", "Average", "Links", "Buttons", "Enabled", "Disabled", "Words", "Nonblank lines", "Minimum", "Maximum", "Median", "Range (max - min)", "Budget left", "Budget used",
         "Matching lines", "Duplicate lines", "Dates", "Days between", "Weekdays", "Due day",
-        "Category totals", "Possible repeats", "Weekly dates"};
+        "Category totals", "Possible repeats", "Weekly dates", "Spend report", "Budget report", "Deadline brief", "Text brief"};
     static final String[][] EXAMPLES = {{}, {"Sum", "Average", "Minimum", "Maximum", "Median", "Range", "Budget left", "Budget used"}, {"Count links", "Count buttons"},
-        {"Count enabled controls", "Count disabled controls"}, {"Count words", "Count nonblank lines", "Duplicate lines", "Extract dates"},
-        {"Days between", "Weekdays", "Due day", "Weekly dates"}, {"Category totals", "Recurring"}};
+        {"Count enabled controls", "Count disabled controls"}, {"Count words", "Count nonblank lines", "Duplicate lines", "Extract dates", "Text brief"},
+        {"Days between", "Weekdays", "Due day", "Weekly dates", "Deadline brief"}, {"Category totals", "Recurring", "Spend report", "Budget report"}};
     static final int MIN=9, MAX=10, MEDIAN=11, RANGE=12, LEFT=13, USED=14;
     private static final Pattern STAT = Pattern.compile(
         "(?:(?:find|show|calculate|give me|what is|what's) )?(?:the )?"
@@ -46,6 +46,8 @@ final class Engine {
     static int predict(int domain, String text) {
         if (domain < 1 || domain > 6 || text.length() > 256) return 0;
         if(domain>=4) {
+            int report=Report.predict(domain,text);
+            if(report!=0) return report;
             int extra=Extra.predict(domain,text);
             return domain==4 && extra==0 ? Document.predict(text) : extra;
         }
@@ -130,16 +132,23 @@ final class Engine {
         return values;
     }
 
+    static String percent(BigDecimal net,BigDecimal limit) {
+        return net.movePointRight(2).divide(limit,2,RoundingMode.HALF_UP).toPlainString()+"%";
+    }
+
     static final class Preview {
         final int domain, op;
         private final long[] values;
         private final boolean decimal;
         private final String document;
         private final Extra extra;
+        private final Report report;
         Preview(int domain, String data, String question) {
             this.domain = domain;
             decimal=domain==1 && data.indexOf('.')>=0;
             op = predict(domain, question);
+            report=op>=Report.SPEND ? new Report(domain,op,data,question) : null;
+            if(report!=null) {extra=null;document=null;values=null;return;}
             extra=op>=Extra.FIND ? new Extra(domain,op,data,question) : null;
             if(extra!=null) {document=null; values=null; return;}
             if(domain>4) throw new IllegalArgumentException("Choose a shortcut or teach a phrase.");
@@ -158,8 +167,9 @@ final class Engine {
             if (!Learned.valid(domain, op, values.length))
                 throw new IllegalArgumentException("Try a shortcut or teach a new phrase.");
         }
-        int size() { return extra!=null ? extra.size : document==null ? values.length : document.length(); }
+        int size() { return report!=null ? report.size : extra!=null ? extra.size : document==null ? values.length : document.length(); }
         String scope() {
+            if(report!=null) return report.scope();
             if(extra!=null) return extra.scope();
             if(document!=null) return op==Document.WORDS?"All text, split on whitespace":"All lines containing non-space text";
             if(op==LEFT || op==USED)
@@ -179,6 +189,7 @@ final class Engine {
             return (cents/a)+"/"+(denominator/a);
         }
         String approve(int current, String data, String question) {
+            if(report!=null) return report.approve(current,data,question);
             if(extra!=null) return extra.approve(current,data,question);
             if(document!=null) {
                 if(current!=domain || predict(current,question)!=op || !document.equals(data))
@@ -192,8 +203,7 @@ final class Engine {
                 long spent=0;
                 for(int i=1;i<size();i++) spent+=values[i];
                 if(op==LEFT) return money(values[0]-spent);
-                return BigDecimal.valueOf(spent*100).divide(BigDecimal.valueOf(values[0]),2,RoundingMode.HALF_UP)
-                    .toPlainString()+"%";
+                return percent(BigDecimal.valueOf(spent),BigDecimal.valueOf(values[0]));
             }
             if(op>=MIN && op<=RANGE) {
                 long[] sorted=values.clone();

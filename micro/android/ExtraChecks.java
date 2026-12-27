@@ -17,10 +17,10 @@ public final class ExtraChecks {
         catch(IllegalArgumentException ok) {}
     }
     public static void main(String[] args) {
-        for(int d=0;d<=7;d++) for(int op=0;op<=24;op++) for(int n:new int[]{-1,0,1,2,3,12,13,32768,32769}) {
-            boolean allowed=n>0 && ((d==4 && op>=15 && op<=17 && n<=32768) ||
-                 (d==5 && n==2 && ((op>=18 && op<=20) || op==23)) ||
-                 (d==6 && n<=12 && (op==21 || op==22)));
+        for(int d=0;d<=7;d++) for(int op=0;op<=28;op++) for(int n:new int[]{-1,0,1,2,3,12,13,32768,32769}) {
+            boolean allowed=n>0 && ((d==4 && ((op>=15 && op<=17) || op==27) && n<=32768) ||
+                 (d==5 && n==2 && ((op>=18 && op<=20) || op==23 || op==26)) ||
+                 (d==6 && n<=12 && (op==21 || op==22 || op==24 || op==25)));
             if(Learned.validExtra(d,op,n)!=allowed) throw new AssertionError("policy mismatch");
         }
         String note="Note A\r\n\r\nNote b\nNote b\n Note b \n[.]";

@@ -85,23 +85,35 @@ public final class Main extends Activity {
             tabs[i].setBackground(box(i==d ? INK : PAPER,14,0)); tabs[i].setSelected(i==d);
         }
         open.setVisibility(d==5 ? View.GONE : View.VISIBLE);
-        open.setText(d==4 || d==6 ? "Import TXT" : "Import numbers");
+        open.setText(d==6?"TXT / CSV":d==4?"Import TXT":"Import numbers");
         values.setHint(d>=4?"Enter data":"Enter up to 12 items");
         helper.setText(HELP[d]); values.setText(data[d]); query.setText(question);
         actions.removeAllViews();
         String[] examples=Engine.EXAMPLES[d];
-        int columns=examples.length==4 ? 2 : examples.length>2 ? 3 : 2;
+        int columns=d==1 ? 3 : 2;
         for(int start=0;start<examples.length;start+=columns) {
             LinearLayout row=new LinearLayout(this);
             for(int i=start;i<Math.min(start+columns,examples.length);i++) {
                 String example=examples[i];
                 TextView chip=button(example);
-                chip.setOnClickListener(v->{dismissKeyboard(); query.setText(example);});
+                chip.setOnClickListener(v->selectExample(example));
                 cell(row,chip,i==start?0:6);
             }
             add(actions,row,start==0?0:6);
         }
         dismissKeyboard(); refresh();
+    }
+    private void selectExample(String example) {
+        dismissKeyboard();
+        if(!example.equals("Budget report")) {query.setText(example);return;}
+        EditText amount=editor("Monthly budget","Enter a positive amount");
+        amount.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        new AlertDialog.Builder(this).setTitle("Budget for the latest month")
+            .setView(amount).setNegativeButton("Cancel",null)
+            .setPositiveButton("Review",(dialog,index)->{
+                String value=amount.getText().toString().trim();
+                query.setText("Budget report "+value);
+            }).show();
     }
     private String resultText;
     private TextView share;
@@ -121,7 +133,8 @@ public final class Main extends Activity {
         dismissKeyboard();
         String key=shortcutKey(), phrase=Engine.key(query.getText().toString());
         if(phrase.length()>40) {toast("Use a shorter phrase.");return;}
-        int count=Engine.EXAMPLES[domain].length;
+        // The last Spend action takes a fresh budget and cannot be saved as an alias.
+        int count=Engine.EXAMPLES[domain].length-(domain==6?1:0);
         String[] options=java.util.Arrays.copyOf(Engine.EXAMPLES[domain],count+2);
         options[count]="Forget this phrase";
         options[count+1]="Forget all phrases";
@@ -153,7 +166,9 @@ public final class Main extends Activity {
             .putExtra(Intent.EXTRA_LOCAL_ONLY,true)
             .putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/*","application/csv","application/vnd.ms-excel",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
-        if(domain==Document.DOMAIN || domain==6) {
+        if(domain==6) {
+            intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/*","application/csv","application/vnd.ms-excel"});
+        } else if(domain==Document.DOMAIN) {
             intent.removeExtra(Intent.EXTRA_MIME_TYPES);
             intent.setType("text/plain");
         }
@@ -170,8 +185,8 @@ public final class Main extends Activity {
             try(InputStream stream=getContentResolver().openInputStream(uri)) {
                 if(code==8 || code==9) {
                     int target=code==9?6:4;
-                    String text=Document.read(stream);
-                    if(target==6) new Engine.Preview(6,text,"Category totals");
+                    String raw=Document.read(stream);
+                    String text=target==6?ImportData.expenses(raw):raw;
                     runOnUiThread(()->{
                         importing=false;
                         if(isFinishing() || isDestroyed()) return;
@@ -204,7 +219,7 @@ public final class Main extends Activity {
             } catch(Exception bad) {
                 runOnUiThread(()->{
                     importing=false;
-                    if(!isFinishing() && !isDestroyed()) toast(code==9?"Choose UTF-8 TXT with up to 12 dated expense rows.":code==8?"Choose nonempty UTF-8 TXT up to 32,768 text units.":"Could not read this file. Use plain TXT, CSV or XLSX with 1-12 numbers per column, up to two decimal places.");
+                    if(!isFinishing() && !isDestroyed()) toast(code==9?"Choose TXT or CSV with up to 12 rows of date, amount and category.":code==8?"Choose nonempty UTF-8 TXT up to 32,768 text units.":"Could not read this file. Use plain TXT, CSV or XLSX with 1-12 numbers per column, up to two decimal places.");
                 });
             }
         },"read-selection").start();
@@ -241,16 +256,18 @@ public final class Main extends Activity {
                 if(index>=0) {
                     String candidate=Engine.EXAMPLES[domain][index];
                     suggestion.setText("Try "+candidate+"?");
-                    suggestion.setOnClickListener(v->{dismissKeyboard();query.setText(candidate);});
+                    suggestion.setOnClickListener(v->selectExample(candidate));
                     suggestion.setVisibility(View.VISIBLE);
                 }
             }
             status.setText("READY   /   "+TABS[domain].toUpperCase(java.util.Locale.ROOT));
             answer.setText(question.trim().isEmpty() ? "Ask a question" : "Check input");
-            detail.setText(question.trim().isEmpty() ? "Choose a shortcut or type a request." : ex.getMessage());
+            detail.setText(domain==6 && Engine.key(question).equals("budget report") ?
+                "Enter a limit, for example Budget report 100." :
+                question.trim().isEmpty() ? "Choose a shortcut or type a request." : ex.getMessage());
         }
         approve.setEnabled(pending!=null); approve.setAlpha(pending==null ? 0.55f : 1f);
-        approve.setText(pending==null ? "Waiting for a request" : "Approve & calculate");
+        approve.setText(pending==null ? "Waiting for a request" : pending.op>=Report.SPEND ? "Approve report" : "Approve & calculate");
     }
     private void calculate() {
         Engine.Preview p=pending;
@@ -260,7 +277,7 @@ public final class Main extends Activity {
         String result=p.approve(domain,values.getText().toString(),request());
         pending=null;
         status.setText("RESULT   /   "+Engine.NAMES[p.op].toUpperCase(java.util.Locale.ROOT));
-        resultText=Engine.NAMES[p.op]+" = "+result;
+        resultText=Engine.NAMES[p.op]+(p.op>=Report.SPEND?"\n":" = ")+result;
         share.setEnabled(true); share.setAlpha(1f);
         if(result.length()>18 || result.contains("\n")) answer.setTextSize(17);
         answer.setText(result);
