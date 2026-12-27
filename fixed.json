@@ -1,0 +1,46 @@
+{
+  "firec_sha256": "7ca198c122c8adba1cd0edbd189762a3464ec0e1e600308466f1f88eadafe76d",
+  "checks": {
+    "fire": {
+      "status": "pass",
+      "cases": 100
+    },
+    "fire-v3": {
+      "status": "pass",
+      "cases": 100
+    },
+    "quod": {
+      "status": "pass",
+      "cases": 100
+    },
+    "intent": {
+      "status": "pass",
+      "cases": 100
+    },
+    "blood": {
+      "status": "pass",
+      "cases": 100
+    },
+    "zero": {
+      "status": "pass",
+      "cases": 100,
+      "backend": "Zero WebAssembly trace"
+    },
+    "moving": {
+      "status": "pass",
+      "expected": "2",
+      "outputs": {
+        "baseline": [
+          "2",
+          "2",
+          "2"
+        ],
+        "v3": [
+          "2",
+          "2",
+          "2"
+        ]
+      }
+    }
+  }
+}

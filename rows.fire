@@ -1,0 +1,5 @@
+def valid(first: u64, count: u64) : u64 :=
+  if first = 0 then 0 else
+  if first > 1048576 then 0 else
+  if count = 0 then 0 else
+  if count > Bit.sub(1048577, first) then 0 else 1
