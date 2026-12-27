@@ -1,0 +1,12 @@
+4	Count words	Count the number of words in this input.
+4	Count words	Count the words in the next line.
+4	Count words	Count the words here.
+4	Count words	Count the words in this line.
+5	-	List the weekdays in order.
+5	-	List the weekdays starting from Monday.
+5	-	List the weekdays in reverse order.
+5	-	List the weekdays without abbreviations.
+6	Category totals	List the totals for each category.
+6	-	Show category totals in descending order.
+6	-	List category totals with percentages.
+6	-	Display category totals grouped by type.

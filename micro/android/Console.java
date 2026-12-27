@@ -1448,7 +1448,7 @@ public final class Console extends Activity {
             shell.beginDory();escalate(request);return;
         }
         String answer=shell.submitLocal(raw);
-        if(answer.startsWith("Local suggestion: ") && expertPrefs().getBoolean("on",false)
+        if(shell.doryCandidate()!=null && expertPrefs().getBoolean("on",false)
                 && (ReadIntent.match(query)==null || expertPrefs().getBoolean("reads",false)))
             answer+=" Say ask Dory for a second opinion.";
         Router done=shell.takeCredit();

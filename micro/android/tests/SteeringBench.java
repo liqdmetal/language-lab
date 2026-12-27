@@ -98,7 +98,7 @@ public final class SteeringBench {
             if(shell.clarifying()) {
                 path="clarify";
                 first=send(shell,expected);
-            } else if(cheapOffer) {path="cheap";send(shell,"yes");}
+            } else if(cheapOffer) {path="cheap";first=send(shell,"yes");}
             else if(first.startsWith("Unsure.")) {
                 if(!first.equals("Unsure. Say "+expected+" if that is what you meant."))return "wrong";
                 path="restate";send(shell,expected);
@@ -568,6 +568,32 @@ public final class SteeringBench {
         System.out.println("PASS reads "+(live==null?"simulated":"live")+" "+(only==null?"all":only.name())+" "+
             n/40+" teachers, "+n/20+" variants, "+n+" replays median_us="+times[n/2-1]/1000+" p95_us="+times[n*95/100-1]/1000);
     }
+    private static void spoken() {
+        String[][] rows={
+            {"Sum","hey could you tally up all my bills for me"},
+            {"Average","what do these prices average out to"},
+            {"Maximum","which of these figures is the largest"},
+            {"Count words","count the number of words in this input"},
+            {"Weekdays","how many weekdays fall between these two dates"},
+            {"Category totals","hey could you total these transactions for each category for me"}
+        };
+        for(int i=0;i<rows.length;i++) {
+            String q=rows[i][1],action=rows[i][0];
+            int d=i<3?1:i+1;
+            require(action.equals(SpokenRead.match(q)),q);
+            Shell s=approved(d);
+            String offer=s.submitLocal(q);
+            require(offer.startsWith("Local suggestion: "+action) && s.doryCandidate()==null,q+" "+offer);
+            s.submitLocal("yes");require(s.waitingForData() && !s.reviewing(),"prior selection");
+            s.submitLocal(DATA[d]);require(s.reviewing() && s.result().isEmpty(),"no review");
+            require(s.submitLocal("run").endsWith("\n"+result(action)) && s.takeLesson()==null,q);
+            for(String bad:new String[]{q+" after tax",q+" except food",q+" then send","do not "+q,q+" or delete",q+" tomorrow",q+" for Alice",q+": 7 8"}) {
+                Shell guard=new Shell();
+                require(SpokenRead.match(bad)==null && !guard.submitLocal(bad).startsWith("Local suggestion"),bad);
+            }
+        }
+        System.out.println("PASS spoken 6 fresh selections, 48 scope guards");
+    }
     private static void secondOpinion(LocalExpert live) throws Exception {
         String q="what is the word tally for my memo";
         Shell s=approved(4);
@@ -654,6 +680,7 @@ public final class SteeringBench {
             secondOpinion(new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2])));
             return;
         }
+        if(args.length==1 && args[0].equals("spoken")) {spoken();return;}
         if(args.length==1 && args[0].equals("local")) {local();return;}
         if(args.length>0 && args[0].equals("reads")) {
             if(args.length!=1 && args.length!=3 && args.length!=4)throw new IllegalArgumentException("reads [libDir modelAndCacheDir [WORD|DAY|COST]]");
@@ -691,6 +718,26 @@ public final class SteeringBench {
         List<Case> cases=new ArrayList<>();
         BufferedReader input=new BufferedReader(new InputStreamReader(System.in,"UTF-8"));
         for(String line;(line=input.readLine())!=null;)cases.add(new Case(line));
+        if(args.length>0 && args[0].equals("blind")) {
+            Map<String,Integer> results=new TreeMap<>();
+            Set<String> seen=new HashSet<>();
+            for(Case c:cases) {
+                require(seen.add(Engine.key(c.query)),"duplicate "+c.query);
+                c.production=true;
+                String outcome=c.score(false);
+                results.put(outcome,results.getOrDefault(outcome,0)+1);
+                System.out.println(outcome+"\t"+c.expected+"\t"+c.query);
+            }
+            System.out.println(results);
+            if(args.length==4) {
+                require(cases.size()==Integer.parseInt(args[1])
+                        && results.getOrDefault("stop",0)==Integer.parseInt(args[2])
+                        && results.getOrDefault("miss",0)<=Integer.parseInt(args[3]),"coverage "+results);
+            }
+            require(!cases.isEmpty() && !results.containsKey("wrong") && !results.containsKey("unwanted")
+                && !results.containsKey("eligible"),"blind "+results);
+            return;
+        }
         if(args.length>0 && args[0].equals("production")) {
             Map<String,Integer> results=new TreeMap<>();
             for(Case c:cases) {

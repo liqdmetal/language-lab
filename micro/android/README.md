@@ -4,6 +4,14 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.47
+
+### More ways to ask
+
+Try **what do these prices average out to**, **how many words are in this passage** or **total the spending for every category**. Pocket can suggest an operation after a miss by matching a complete request, including the operation and the kind of data. Tap **Use**, supply fresh data and check the review before **Run**.
+
+This fallback covers six reads with a small grammar. Extra filters, chained actions and unknown wording can still prevent a match. Asking for the difference between numbers requires a more specific operation. The new wording stays local and does not expand what can be sent to Dory, earn teaching credit or read a previous selection.
+
 ## Version 0.46
 
 ### Local suggestions first

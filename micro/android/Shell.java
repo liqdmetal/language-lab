@@ -114,7 +114,14 @@ final class Shell {
     String submitLocal(String input) {
         boolean waiting=awaitingInput();
         String answer=submit(input);
-        if(waiting || lastMiss.isEmpty() || !shouldEscalate(lastMiss))return answer;
+        if(waiting || lastMiss.isEmpty() || !missed || reviewing() || suggesting() || awaitingInput())return answer;
+        if(!shouldEscalate(lastMiss)) {
+            String action=SpokenRead.match(lastMiss);
+            if(action==null)return answer;
+            track(null,"");
+            proposed=action;expertOffer=true;missed=false;
+            return "Local suggestion: "+action+" on a new selection. Use it?";
+        }
         Lesson.Family family=Lesson.Family.of(ExpertCli.wholeCue(lastMiss));
         if(family==null)return answer;
         String offer=proposeExpert(lastMiss,family.action);
@@ -387,6 +394,8 @@ final class Shell {
                 clear();question=choice;
                 return choice.prompt();
             }
+            if(q.matches(".*\\bdifference between (?:the |these |those |my )?(?:numbers|amounts|values|figures)"))
+                return "Please specify the operation. Range uses the highest and lowest values.";
             boolean strong=false;
             for(int i=1;i<MODES.length;i++) {
                 int index=Ensemble.index(i,q);

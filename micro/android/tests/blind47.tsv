@@ -1,0 +1,50 @@
+1	Sum	Can you sum up all the numbers I'll paste?
+1	Sum	Add everything together for me, please.
+1	Sum	Total those figures when I send them.
+1	Sum	Just sum all the values I provide.
+1	Sum	Add up all the entries I'll share.
+1	Average	What's the average of all these prices?
+1	Average	Find the mean of the listed amounts.
+1	Average	Calculate the average for me.
+1	Average	Average out all the numbers I give.
+1	Average	Compute the mean of the provided data.
+1	Maximum	What's the highest number in the list?
+1	Maximum	Tell me the maximum value here.
+1	Maximum	Find the biggest number among them.
+1	Maximum	Give me the top number from the data.
+1	Maximum	Show me the maximum value in this set.
+4	Count words	Count all the words in the text I paste.
+4	Count words	How many words are in this passage?
+4	Count words	Tell me the word count when I send it.
+4	Count words	Count every word in the text I provide.
+4	Count words	Give me the total word count for this.
+5	Weekdays	How many weekdays are between those dates?
+5	Weekdays	Count the weekdays between the two dates.
+5	-	Find the number of workdays in that span.
+5	Weekdays	Tell me the weekday difference between them.
+5	-	Calculate the workday count between those dates.
+6	Category totals	Sum up the costs in each category.
+6	Category totals	Total the spending for every category.
+6	Category totals	Add up the costs per category.
+6	Category totals	Give me the total cost for each group.
+6	Category totals	Add all the costs in each section.
+1	-	Can you sort the data first before summing?
+1	-	Do I need to exclude any entries before calculating?
+1	-	Are there any special rules for the averages?
+1	-	Can you check for duplicates before counting words?
+1	-	Do I need to remove any numbers before taking the max?
+1	-	Is there a minimum value I should ignore?
+1	-	Should I include weekends in the weekday count?
+1	-	Do I need to format the dates before processing?
+1	-	Are there any categories I should skip?
+1	-	Can you handle different currencies in the costs?
+1	-	Do I need to ignore any text before counting words?
+1	-	Should I remove any symbols before calculating averages?
+1	-	Are there any numbers I should exclude from the sum?
+1	-	Do I need to convert dates to another format?
+1	-	Can you handle missing entries in the data?
+1	-	Are there any extra steps I should take before averaging?
+1	-	Should I separate the data into sections first?
+1	-	Do I need to filter out any entries before counting?
+1	-	Can you handle different date formats?
+1	-	Are there any hidden characters I should remove?

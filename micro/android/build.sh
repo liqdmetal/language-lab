@@ -52,6 +52,13 @@ java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench distill
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench multi
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench reads
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench local
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench spoken
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench blind 38 12 2 <"$dir/tests/unseen47.tsv" >"$out/eval/unseen47.log"
+tail -1 "$out/eval/unseen47.log"
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench blind 12 7 0 <"$dir/tests/chef47.tsv" >"$out/eval/chef47.log"
+tail -1 "$out/eval/chef47.log"
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench blind 50 22 15 <"$dir/tests/blind47.tsv" >"$out/eval/blind47.log"
+tail -1 "$out/eval/blind47.log"
 python3 "$dir/tests/runner.py"
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base focus42 <"$dir/tests/focus42.tsv" >"$out/eval/focus42.log"
 tail -3 "$out/eval/focus42.log"
