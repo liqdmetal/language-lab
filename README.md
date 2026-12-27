@@ -1,5 +1,7 @@
 # Language Lab
 
+[Run the micro-model pipeline](micro/README.md) with Quod checks, host approval and replayable Blood or Edict WebAssembly.
+
 Try the [local Workbook Assistant](excel/README.md) to query and edit Excel files on CPU.
 
 Language Lab checks whether the same source produces the expected answer across
