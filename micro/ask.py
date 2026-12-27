@@ -2,10 +2,12 @@
 import argparse
 import json
 from pathlib import Path
+from xml.etree.ElementTree import ParseError
 import sys
 
 from sheet.local_model import local_server
-from .runtime import BACKENDS, Grant, Snapshot, replay, run, validate
+from .runtime import BACKENDS, Grant, replay, run, validate
+from .source import Source
 from .experts import propose
 from .compact import compact_route
 from .queue import enqueue, resume, cancel
@@ -36,6 +38,8 @@ def main():
     group.add_argument("--resume", metavar="ID")
     group.add_argument("--cancel", metavar="ID")
     parser.add_argument("--queue", type=Path, help="Private SQLite file for deferred review")
+    parser.add_argument("--max-age", type=int, metavar="SECONDS",
+                        help="Reject expired or undated evidence")
     parser.add_argument("--server", default="llama-server")
     parser.add_argument("--first", type=int, default=1)
     parser.add_argument("--count", type=int)
@@ -51,14 +55,19 @@ def main():
     if args.also and (args.resume or args.replay):
         parser.error("select one snapshot for resume or replay")
     snapshots = {}
+    sources = {}
     for path in [args.snapshot, *args.also]:
-        obj = json.loads(path.read_text())
-        if type(obj.get("values")) is not list:
-            parser.error("expected values array")
-        snap = Snapshot(obj["domain"], tuple(obj["values"]))
+        source = Source.load(path, args.max_age)
+        snap = source.snapshot
         if snap.domain in snapshots:
             parser.error("choose only one snapshot per domain")
         snapshots[snap.domain] = snap
+        sources[snap.domain] = source
+
+    def describe(item):
+        age = item.check()["age_ms"]
+        stamp = "age unknown" if age is None else f"{item.clock} {age / 1000:.1f}s ago"
+        print(f"Source {item.path.name!r}, {stamp}", file=sys.stderr)
 
     def confirm(question):
         print(question, f"Executor = {args.backend}. Type yes to approve.", file=sys.stderr)
@@ -68,15 +77,19 @@ def main():
         def approve(action):
             end = action.first + action.count - 1
             return confirm(f"Allow {action.op} on {action.domain} items {action.first}-{end}?")
-        result = resume(args.queue, args.resume, snap, args.backend, approve)
+        describe(source)
+        result = resume(args.queue, args.resume, snap, args.backend, approve, source=source)
     elif args.replay:
+        describe(source)
         event = json.loads(args.replay.read_text())
         if event["revision"] != snap.revision:
             parser.error("observation changed")
         grant = review(event["action"], snap, confirm) if event["status"] == "ok" else None
+        source.check()
         result = replay(event, snap, grant, args.backend)
     else:
         def infer(domain, text, first, count):
+            sources[domain].check()
             model = args.models / (domain + ".gguf") if args.models else args.model
             if not model.is_file():
                 parser.error(f"missing model for {domain}")
@@ -89,16 +102,23 @@ def main():
             print(json.dumps({"delivery": decision.status, "reason": decision.reason}))
             return
         snap = snapshots[decision.domain]
+        source = sources[decision.domain]
+        describe(source)
         proposal = decision.action
         print(f"Selected {snap.domain} via {decision.reason}", file=sys.stderr)
         if args.queue and proposal:
-            result = {"delivery": "pending", "id": enqueue(args.queue, proposal, snap, args.backend),
+            result = {"delivery": "pending", "id": enqueue(args.queue, proposal, snap, args.backend, source=source),
                       "action": proposal}
         else:
             grant = review(proposal, snap, confirm)
+            source.check()
             result = run(proposal, snap, grant, args.backend)
     print(json.dumps(result, sort_keys=True))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, ParseError) as exc:
+        print(f"Stopped: {exc}", file=sys.stderr)
+        raise SystemExit(2)

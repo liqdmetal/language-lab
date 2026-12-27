@@ -4,7 +4,6 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 
-from sheet.agent import load_sheet
 from .runtime import Snapshot
 
 
@@ -30,9 +29,8 @@ if __name__ == "__main__":
     parser.add_argument("domain", choices=["phone", "sheet"])
     parser.add_argument("source", type=Path)
     args = parser.parse_args()
-    if args.domain == "phone":
-        with args.source.open("rb") as f:
-            snap = phone(f.read(2_000_001))
-    else:
-        snap = Snapshot("sheet", tuple(load_sheet(args.source)))
-    print(json.dumps(asdict(snap)))
+    from .source import Source
+    source = Source.load(args.source)
+    if source.snapshot.domain != args.domain:
+        parser.error("requested domain does not match source")
+    print(json.dumps(dict(asdict(source.snapshot), observed_ms=source.observed_ms, clock=source.clock)))

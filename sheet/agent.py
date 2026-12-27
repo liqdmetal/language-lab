@@ -66,14 +66,18 @@ def authorize(text, proposal, mode, valid):
 
 def load_sheet(path):
     with path.open(encoding="utf-8", newline="") as handle:
-        reader = csv.reader(handle, strict=True)
-        if next(reader, None) != ["value"]:
-            raise ValueError("expected a single value column")
-        values = []
-        for row in reader:
-            if len(values) >= SIZE or len(row) != 1 or not re.fullmatch(r"-?[0-9]{1,9}", row[0]):
-                raise ValueError("expected twelve integer rows")
-            values.append(int(row[0]))
+        return read_sheet(handle)
+
+
+def read_sheet(handle):
+    reader = csv.reader(handle, strict=True)
+    if next(reader, None) != ["value"]:
+        raise ValueError("expected a single value column")
+    values = []
+    for row in reader:
+        if len(values) >= SIZE or len(row) != 1 or not re.fullmatch(r"-?[0-9]{1,9}", row[0]):
+            raise ValueError("expected twelve integer rows")
+        values.append(int(row[0]))
     if len(values) != SIZE or any(abs(v) > (2**31 - 1) // SIZE for v in values):
         raise ValueError("expected twelve values safe for signed 32-bit summation")
     return values

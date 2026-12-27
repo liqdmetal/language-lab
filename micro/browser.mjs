@@ -1,5 +1,6 @@
 // Pass a Playwright locator for a user-selected region of an authorized page.
 export async function snapshot(region) {
+  const observed_ms = Date.now();
   const values = await region.evaluate(root => {
     const matches = root.querySelectorAll('a[href],button,[role="link"],[role="button"]');
     const items = [];
@@ -13,5 +14,5 @@ export async function snapshot(region) {
     return items;
   });
   if (!values.length || values.length > 12) throw Error("Select a region with 1 to 12 controls");
-  return {domain: "browser", values};
+  return {domain: "browser", observed_ms, values};
 }

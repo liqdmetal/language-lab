@@ -9,7 +9,8 @@ try {
     '<button hidden>Hidden</button><span role="button">Pay</span>' +
     '<section aria-hidden="true"><button>Nested</button></section></main>');
   const data = await snapshot(page.locator("main"));
-  assert.deepEqual(data, {domain:"browser", values:["link","button"]});
+  assert.ok(Number.isSafeInteger(data.observed_ms));
+  assert.deepEqual({domain:data.domain, values:data.values}, {domain:"browser", values:["link","button"]});
   console.log(JSON.stringify(data));
   await page.setContent("<main>"+ "<button>Text</button>".repeat(13)+"</main>");
   await assert.rejects(snapshot(page.locator("main")), /1 to 12/);
