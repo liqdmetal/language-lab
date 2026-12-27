@@ -87,7 +87,8 @@ def train():
                 blob.extend(bytes([len(token)]) + token.encode("ascii") + bytes(v & 255 for v in row))
         blobs.append(bytes(blob))
     training = {q for _, q in seen}
-    for line in (HERE / "tests/ensemble_holdout.tsv").read_text().splitlines():
+    for line in ((HERE / "tests/ensemble_holdout.tsv").read_text().splitlines() +
+                 (HERE / "tests/steering.tsv").read_text().splitlines()):
         query = " ".join(line.split("\t")[2].lower().split())
         if query in training:
             raise ValueError("Evaluation phrase also used for training: " + query)

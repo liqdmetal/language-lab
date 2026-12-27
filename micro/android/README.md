@@ -2,6 +2,8 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts, RECORD_AUDIO for optional foreground wake recognition and READ_CALENDAR for optional availability checks. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never sends taps or reads other apps' screens.
 
+[Pixel steering scorecard and reproduction steps](tests/STEERING.md)
+
 ## Version 0.35
 
 ### Personal work preferences

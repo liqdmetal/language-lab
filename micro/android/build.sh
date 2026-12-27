@@ -42,7 +42,11 @@ java -cp "$out/classes" lab.pocket.AvailabilityChecks
 java -cp "$out/classes" lab.pocket.ProtectionChecks
 java -cp "$out/classes" lab.pocket.WorkStyleChecks
 mkdir -p "$out/eval"
-javac --release 8 -cp "$out/classes" -d "$out/eval" "$dir/tests/EvalExperts.java"
+javac --release 8 -cp "$out/classes" -d "$out/eval" "$dir/tests/EvalExperts.java" "$dir/tests/SteeringBench.java"
+for mode in base shadow; do
+    java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench "$mode" check <"$dir/tests/steering.tsv" >"$out/eval/$mode.log"
+    tail -2 "$out/eval/$mode.log"
+done
 cat "$dir/tests/ensemble_holdout.tsv" "$dir/tests/scope_rejections.tsv" >"$out/eval/cases.tsv"
 java -cp "$out/classes:$out/eval" lab.pocket.EvalExperts <"$out/eval/cases.tsv" >"$out/eval/results.tsv"
 tail -6 "$out/eval/results.tsv"
