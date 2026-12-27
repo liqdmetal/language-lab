@@ -2,9 +2,9 @@
 
 Native Android debug application, API 26 and above. The APK requests no Android permissions. It has no network client, telemetry or model download. The screen starts with editable examples. It never reads other applications or sends taps.
 
-## Try version 0.3
+## Try version 0.4
 
-1. Under Numbers, enter 1 to 12 whole numbers separated by spaces or newlines. Try "add these up" or "find the average". Confirm the operation and item count. Averages are exact fractions.
+1. Under Numbers, enter 1 to 12 whole numbers separated by spaces or newlines. Try "add these up" or "find the average". Confirm the operation and item count. Try Minimum, Maximum, Median or Range on the same selection. Range is maximum minus minimum. Averages and even-length medians preserve exact fractions. For example, 7 and -2 have a median of 5/2 and a range of 9.
 2. Under Numbers, use Import to choose a local document with the Android picker. Review the values and select a column to replace Numbers. Cancelling keeps the previous data. Import takes a copy. Reopen the file for fresher data.
 3. Under Web enter link, button or other for each item. Under Phone enter on or off for each control. Try "link count" or "how many are off?".
 4. Under Text, paste a note or import a UTF-8 TXT file. Try "count words" or "count nonblank lines". Review and approve the whole document. Words are whitespace-separated tokens including punctuation. Blank lines contain only whitespace. CR, LF, CRLF, NEL and Unicode line and paragraph separators break lines. The limit is 32,768 UTF-16 code units. A changed document needs fresh approval.
@@ -22,7 +22,7 @@ On small screens scroll down for Import, Teach and Share. Inputs and results sta
 
 ## How it works
 
-[generate.py](generate.py) requires the checked-in trees to match retraining. It turns token splits into Java branches and enumerates Quod's generated predicate for the finite domain of full selections. The app checks a human-readable operation against the predicted label and a precomputed permission mask. The mask describes structural validity. User approval is separate. Java does the arithmetic locally. Text uses an explicit whole-request grammar. The build checks the Java bounds against the separate [document rule](document.quod) for both counts at every supported length and checks invalid operations at the boundaries. Quod does not prove the UI, classification or Java arithmetic.
+[generate.py](generate.py) requires the checked-in trees to match retraining. It turns token splits into Java branches and enumerates Quod's generated predicate for the finite domain of full selections. The app checks a human-readable operation against the predicted label and a precomputed permission mask. The mask describes structural validity. User approval is separate. Java does the arithmetic locally. The four additional statistics use whole-request matching and [their own Quod rule](statistics.quod) for complete numeric selections. Text uses an explicit whole-request grammar. The build checks the Java bounds against the separate [document rule](document.quod) for both counts at every supported length and checks invalid operations at the boundaries. Quod does not prove the UI, classification or Java arithmetic.
 
 ## Build
 
@@ -32,6 +32,7 @@ Use a Linux build host with JDK 17, API 36 android.jar, D8 and apksigner from An
 quod build micro/policy.quod --output-file micro/policy.py
 python3 -m micro.tree --check
 sh micro/android/build.sh
+python3 micro/android/tests/phrases.py
 ```
 
 Run `python3 micro/android/tests/files.py` after the build with openpyxl installed to verify 11 generated XLSX fixtures. This compiles the test helper outside the APK.

@@ -7,9 +7,14 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 final class Engine {
-    static final String[] NAMES = {"", "Total", "Average", "Links", "Buttons", "Enabled", "Disabled", "Words", "Nonblank lines"};
-    static final String[][] EXAMPLES = {{}, {"Sum", "Average"}, {"Count links", "Count buttons"},
+    static final String[] NAMES = {"", "Total", "Average", "Links", "Buttons", "Enabled", "Disabled", "Words", "Nonblank lines", "Minimum", "Maximum", "Median", "Range (max - min)"};
+    static final String[][] EXAMPLES = {{}, {"Sum", "Average", "Minimum", "Maximum", "Median", "Range"}, {"Count links", "Count buttons"},
         {"Count enabled controls", "Count disabled controls"}, {"Count words", "Count nonblank lines"}};
+    static final int MIN=9, MAX=10, MEDIAN=11, RANGE=12;
+    private static final Pattern STAT = Pattern.compile(
+        "(?:(?:find|show|calculate|give me|what is|what's) )?(?:the )?"
+        +"(minimum|min|lowest|smallest|maximum|max|highest|largest|median|range)"
+        +"(?: value| number)?(?: (?:of|in) (?:these|the|my) (?:numbers|values))?");
     private static final Pattern SPACE = Pattern.compile("\\s+");
     private static final Pattern NUMBER = Pattern.compile("-?[0-9]{1,9}");
     private static final Pattern ALLOWED = Pattern.compile("[a-z ']+[?.]?");
@@ -30,7 +35,7 @@ final class Engine {
     static boolean teachable(String text) {
         String s=key(text);
         return s.matches("[a-z ]{2,40}") &&
-            !Pattern.compile("\\b(click|tap|send|save|not|never|pay|enable|disable|delete|open|write|clear|and|or|then|except|sum|mean|average|total|links?|buttons?|enabled|disabled|active|inactive|words?|lines?|share|forward|post|email|copy|upload|download|publish)\\b").matcher(s).find();
+            !Pattern.compile("\\b(click|tap|send|save|not|never|pay|enable|disable|delete|open|write|clear|and|or|then|except|sum|mean|average|total|links?|buttons?|enabled|disabled|active|inactive|words?|lines?|share|forward|post|email|copy|upload|download|publish|min|max|minimum|maximum|lowest|highest|smallest|largest|median|range)\\b").matcher(s).find();
     }
 
     static int predict(int domain, String text) {
@@ -39,6 +44,17 @@ final class Engine {
         String s = key(text);
         if (s.endsWith(".") || s.endsWith("?")) s = s.substring(0, s.length()-1);
         if(s.startsWith("please ")) s=s.substring(7);
+        if(domain==1) {
+            java.util.regex.Matcher match=STAT.matcher(s);
+            if(match.matches()) {
+                switch(match.group(1)) {
+                    case "min": case "minimum": case "lowest": case "smallest": return MIN;
+                    case "max": case "maximum": case "highest": case "largest": return MAX;
+                    case "median": return MEDIAN;
+                    case "range": return RANGE;
+                }
+            }
+        }
         switch(s) {
             case "add these up": case "add them up": case "grand total":
             case "how much altogether": case "what do these add up to": case "add everything":
@@ -129,6 +145,16 @@ final class Engine {
             if (current != domain || predict(current, question) != op ||
                 !Arrays.equals(values, parse(current, data)) || !Learned.valid(domain, op, size()))
                 throw new IllegalStateException("The input changed. Review it again.");
+            if(op>=MIN && op<=RANGE) {
+                int[] sorted=values.clone();
+                Arrays.sort(sorted);
+                int last=sorted.length-1;
+                if(op==MIN) return Integer.toString(sorted[0]);
+                if(op==MAX) return Integer.toString(sorted[last]);
+                if(op==RANGE) return Integer.toString(sorted[last]-sorted[0]);
+                int pair=sorted[last/2]+sorted[sorted.length/2];
+                return pair%2==0 ? Integer.toString(pair/2) : pair+"/2";
+            }
             int total = 0;
             for (int v : values) total += domain == 1 ? v : (v == (op % 2 == 1 ? 1 : 2) ? 1 : 0);
             if (op != 2 || total % size() == 0) return Integer.toString(op == 2 ? total / size() : total);

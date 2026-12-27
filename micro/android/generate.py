@@ -4,6 +4,7 @@ import json
 
 from micro import policy
 from .out.document import document
+from .out.statistics import statistic
 from micro.runtime import DOMAINS, OPS
 from micro.tree import ARTIFACT, TRAIN, train
 
@@ -20,11 +21,14 @@ def generate():
         raise ValueError("retrain before packaging")
     cases = [f"case {code}: return {branch(learned['trees'][name])};" for name, code in DOMAINS.items()]
     # The phone always reads the full, user-visible selection. Bit n represents size n.
-    masks = [0] * 21
-    for domain in DOMAINS.values():
-        for op in OPS.values():
-            masks[domain*7+op-7] = sum(1 << n for n in range(1, 13)
-                                       if policy.allowed(domain, op, 1, n, n))
+    masks = []
+    for domain in range(1, 4):
+        for op in range(1, 13):
+            if op in OPS.values():
+                allowed = lambda n: policy.allowed(domain, op, 1, n, n)
+            else:
+                allowed = lambda n: statistic(domain, op, n)
+            masks.append(sum(1 << n for n in range(1, 13) if allowed(n)))
     limit = 32768
     for domain in range(6):
         for op in range(10):
@@ -48,8 +52,8 @@ final class Learned {
     }
     private static final int[] masks = {%s};
     static boolean valid(int domain, int op, int size) {
-        return domain >= 1 && domain <= 3 && op >= 1 && op <= 6 && size >= 1 && size <= 12
-            && (masks[(domain-1)*7+op] & (1<<size)) != 0;
+        return domain >= 1 && domain <= 3 && op >= 1 && op <= 12 && size >= 1 && size <= 12
+            && (masks[(domain-1)*12+op-1] & (1<<size)) != 0;
     }
 }
 """ % (limit, "\n            ".join(cases), ", ".join(map(str, masks)))

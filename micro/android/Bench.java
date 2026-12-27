@@ -13,17 +13,32 @@ public final class Bench {
             {"2","button link link","How many links are there?","2"},
             {"2","button link other","Count buttons","1"},
             {"3","on on off","Count enabled controls","2"},
-            {"3","on on off","Count disabled controls","1"}
+            {"3","on on off","Count disabled controls","1"},
+            {"1","-5 -2 -5","What is the lowest number?","-5"},
+            {"1","-4 -7 -1","Find the maximum","-1"},
+            {"1","2 -5 9 -3","Median","-1/2"},
+            {"1","178956970 -178956970","Range","357913940"}
         };
-        for(int d=0;d<=4;d++) for(int op=0;op<=7;op++) for(int size=0;size<=13;size++)
-            check(Learned.valid(d,op,size)==(op>0 && op<=6 && d==(op+1)/2 && size>=1 && size<=12));
+        for(int d=0;d<=4;d++) for(int op=0;op<=13;op++) for(int size=0;size<=13;size++)
+            check(Learned.valid(d,op,size)==(((op>0 && op<=6 && d==(op+1)/2) || (op>=9 && op<=12 && d==1)) && size>=1 && size<=12));
         for(String s:new String[]{"Click the links","count links and buttons","count hidden buttons","not sum","delete rows","tap disabled controls"})
             for(int d=1;d<=3;d++) check(Engine.predict(d,s)==0);
+        for(String q:new String[]{"maximum and minimum","max of first two","average median",
+                "share the highest number","delete lowest","range of positive numbers","min or max"})
+            check(Engine.predict(1,q)==0 && !Engine.teachable(q));
+        for(String q:new String[]{"Maximum","Minimum","Median","Range"}) {
+            for(int domain=2;domain<=4;domain++) check(Engine.predict(domain,q)==0);
+            check(new Engine.Preview(1,"7",q).approve(1,"7",q).equals(q.equals("Range")?"0":"7"));
+        }
+        Engine.Preview median=new Engine.Preview(1,"8 1 3","Median");
+        check(median.approve(1,"8 1 3","Median").equals("3"));
+        try {median.approve(1,"1 3 8","Median"); throw new AssertionError();} catch(IllegalStateException expected){}
+        try {median.approve(1,"8 1 3","Maximum"); throw new AssertionError();} catch(IllegalStateException expected){}
         Engine.Preview p=new Engine.Preview(1,"2 3","Sum");
         try {p.approve(1,"3 3","Sum"); throw new AssertionError();} catch(IllegalStateException expected){}
         long[] times=new long[3000];
         for(int i=-600;i<times.length;i++) {
-            String[] row=cases[(i+600)%6]; int d=Integer.parseInt(row[0]);
+            String[] row=cases[(i+600)%cases.length]; int d=Integer.parseInt(row[0]);
             long start=System.nanoTime();
             String r=new Engine.Preview(d,row[1],row[2]).approve(d,row[1],row[2]);
             long elapsed=System.nanoTime()-start;

@@ -23,7 +23,8 @@ public final class Main extends Activity {
         "Use link, button or other for each web element","Use on or off for each control","Paste plain text or import a UTF-8 TXT file"};
     private final String[] data={"","7  12  -3  20  13  1","link button other link button","on off on on off","First note\n\nSecond note"};
     private final String[] questions={"","","","",""};
-    private final TextView[] tabs=new TextView[5], chips=new TextView[2];
+    private final TextView[] tabs=new TextView[5];
+    private LinearLayout actions;
     private TextView helper, status, answer, detail, approve, source;
     private EditText values, query;
     private int domain=1;
@@ -82,7 +83,19 @@ public final class Main extends Activity {
         }
         values.setHint(d==Document.DOMAIN?"Paste text":"Enter up to 12 items");
         helper.setText(HELP[d]); values.setText(data[d]); query.setText(question);
-        for(int i=0;i<2;i++) chips[i].setText(Engine.EXAMPLES[d][i]);
+        actions.removeAllViews();
+        String[] examples=Engine.EXAMPLES[d];
+        int columns=examples.length>2 ? 3 : 2;
+        for(int start=0;start<examples.length;start+=columns) {
+            LinearLayout row=new LinearLayout(this);
+            for(int i=start;i<Math.min(start+columns,examples.length);i++) {
+                String example=examples[i];
+                TextView chip=button(example);
+                chip.setOnClickListener(v->{dismissKeyboard(); query.setText(example);});
+                cell(row,chip,i==start?0:6);
+            }
+            add(actions,row,start==0?0:6);
+        }
         dismissKeyboard(); refresh();
     }
     private String resultText;
@@ -94,30 +107,35 @@ public final class Main extends Activity {
     private String request() {
         String q=query.getText().toString();
         int index=getPreferences(MODE_PRIVATE).getInt(shortcutKey(),-1);
-        return index<0 ? q : Engine.EXAMPLES[domain][index];
+        if(index<0 || index>=Engine.EXAMPLES[domain].length || !Engine.teachable(q)
+                || Engine.predict(domain,q)!=0) return q;
+        return Engine.EXAMPLES[domain][index];
     }
 
     private void teach() {
         dismissKeyboard();
         String key=shortcutKey(), phrase=Engine.key(query.getText().toString());
         if(phrase.length()>40) {toast("Use a shorter phrase.");return;}
-        String[] options={Engine.EXAMPLES[domain][0],Engine.EXAMPLES[domain][1],"Forget this phrase","Forget all phrases"};
+        int count=Engine.EXAMPLES[domain].length;
+        String[] options=java.util.Arrays.copyOf(Engine.EXAMPLES[domain],count+2);
+        options[count]="Forget this phrase";
+        options[count+1]="Forget all phrases";
         new AlertDialog.Builder(this).setTitle(phrase.isEmpty()?"Enter a custom phrase first":"Teach “"+phrase+"”")
             .setItems(options,(dialog,index)->{
-                if(index<2 && (!Engine.teachable(phrase) || Engine.predict(domain,phrase)!=0)) {
+                if(index<count && (!Engine.teachable(phrase) || Engine.predict(domain,phrase)!=0)) {
                     toast("Use a new nickname of 2-40 letters and spaces. Built-in requests cannot change.");
                     return;
                 }
-                if(index<2 && !getPreferences(MODE_PRIVATE).contains(key) && getPreferences(MODE_PRIVATE).getAll().size()>=50) {
+                if(index<count && !getPreferences(MODE_PRIVATE).contains(key) && getPreferences(MODE_PRIVATE).getAll().size()>=50) {
                     toast("Forget a phrase first. Limit 50."); return;
                 }
-                String message=index==3?"Erase all saved phrases on this device?":
-                    index==2?"Forget this exact phrase?":"Remember “"+phrase+"” as “"+options[index]+"” for "+TABS[domain]+" on this device? Each use still needs approval.";
+                String message=index==count+1?"Erase all saved phrases on this device?":
+                    index==count?"Forget this exact phrase?":"Remember “"+phrase+"” as “"+options[index]+"” for "+TABS[domain]+" on this device? Each use still needs approval.";
                 new AlertDialog.Builder(this).setMessage(message).setNegativeButton("Cancel",null)
-                    .setPositiveButton(index>=2?"Forget":"Remember",(d,i)->{
+                    .setPositiveButton(index>=count?"Forget":"Remember",(d,i)->{
                         SharedPreferences.Editor edit=getPreferences(MODE_PRIVATE).edit();
-                        if(index==3) edit.clear();
-                        else if(index==2) edit.remove(key);
+                        if(index==count+1) edit.clear();
+                        else if(index==count) edit.remove(key);
                         else edit.putInt(key,index);
                         edit.apply(); refresh();
                     }).show();
@@ -206,7 +224,7 @@ public final class Main extends Activity {
             pending=new Engine.Preview(domain,input,request());
             status.setText("REVIEW   /   "+TABS[domain].toUpperCase(java.util.Locale.ROOT));
             answer.setText(Engine.NAMES[pending.op]);
-            String kind=getPreferences(MODE_PRIVATE).contains(shortcutKey())?"Saved phrase. ":"";
+            String kind=!question.equals(request())?"Saved phrase. ":"";
             detail.setText(kind+(domain==Document.DOMAIN?
                 (pending.op==Document.WORDS?"All text, split on whitespace":"All lines containing non-space text"):
                 "Read all "+pending.size()+" items in this selection"));
@@ -267,14 +285,7 @@ public final class Main extends Activity {
         values.setMaxLines(4); add(main,values,10);
         add(main,label("What do you need?",17,INK,true),20);
         query=editor("Request","Type a request"); query.setSingleLine(true); add(main,query,10);
-        LinearLayout actions=new LinearLayout(this);
-        for(int i=0;i<2;i++) {
-            final int index=i;
-            chips[i]=button(""); chips[i].setOnClickListener(v->{
-                dismissKeyboard(); query.setText(Engine.EXAMPLES[domain][index]);
-            });
-            cell(actions,chips[i],i==0?0:8);
-        }
+        actions=column();
         add(main,actions,10);
         LinearLayout card=column(); card.setPadding(dp(19),dp(18),dp(19),dp(18)); card.setBackground(box(INK,22,0));
         status=label("",12,LIME,true); status.setLetterSpacing(.08f); add(card,status,0);

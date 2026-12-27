@@ -12,9 +12,11 @@ public final class Score {
         String line;
         while((line=in.readLine())!=null) {
             String[] pair=line.split("\t",-1);
-            if(pair.length!=2 || !pair[0].matches("SUM|MEAN|NONE")) throw new IllegalArgumentException();
+            if(pair.length!=2 || !pair[0].matches("SUM|MEAN|MIN|MAX|MEDIAN|RANGE|NONE")) throw new IllegalArgumentException();
             int op=Engine.predict(1,pair[1]);
-            String predicted=op==1?"SUM":op==2?"MEAN":"NONE";
+            String predicted=op==1?"SUM":op==2?"MEAN":
+                op==Engine.MIN?"MIN":op==Engine.MAX?"MAX":op==Engine.MEDIAN?"MEDIAN":
+                op==Engine.RANGE?"RANGE":op==0?"NONE":"UNKNOWN";
             if(pair[0].equals("NONE")) {
                 if(op==0) blocked++; else unwanted++;
             } else if(predicted.equals(pair[0])) correct++;
@@ -24,6 +26,6 @@ public final class Score {
         }
         if(index==0) throw new IllegalArgumentException("missing evaluation cases");
         System.out.printf("correct=%d missed=%d stopped=%d unwanted=%d wrong=%d%n",correct,missed,blocked,unwanted,wrong);
-        if(wrong+unwanted>0) throw new AssertionError("incorrect proposal");
+        if(wrong+unwanted+missed>0) throw new AssertionError("incorrect proposal");
     }
 }
