@@ -1,8 +1,36 @@
 # Pocket Lab
 
-Native Android debug application, API 26 and above. The APK requests no Android permissions. It has no network client, telemetry or model download. The launcher opens a command prompt. It never reads other applications or sends taps.
+Native Android debug application, API 26 and above. The only manifest permission is SET_ALARM for Clock timers. It has no network client, telemetry or model download. The launcher opens a command prompt. It never reads other applications or sends taps.
 
-## Command prompt in 0.10
+## Version 0.11
+
+Use these commands by voice or keyboard. External actions and nickname changes require a separate **Continue** tap. No model can generate a handoff. Typed or recognized commands go through [Owner](Owner.java), independently of the read-only Quod rules.
+
+- **Teach morning check means average** saves a local shortcut shared with Tools. Say **morning check**, accept its meaning and review the selection. Use **forget morning check** to remove it. Teaching changes preferences, not model weights.
+- **Sum then average then median 2 4 9** shows three steps for one approval. Up to four compatible reads can share the same data.
+- **Save result** previews the last calculation before opening the Android text file picker. The provider you select may sync the file online.
+- **Timer five minutes** asks Clock to set a timer. The handler may start it immediately after approval.
+- **Remind me tomorrow at 3 pm to call the shop** or **event 2028-05-12 14:30 Team meeting** opens a 30-minute calendar draft in the device time zone. Choose an alert and save in Calendar. This app cannot verify completion. The reminder shorthand accepts today or tomorrow, digits for the hour and am or pm.
+
+### When to clarify
+
+[Calibration](calibrate.py) splits each mode's training rows into five folds. Each pair scores the held-out fold. The minimum normalized score gap across the two classifiers sets the strength of a matching vote. The build picks the lowest integer threshold with at least one agreement and no incorrect agreements above that threshold in these folds. The current threshold is 16 with 15 qualifying examples. This is a conservative heuristic with small support, not a probability estimate. A weaker agreement asks the owner to repeat the action by name. A bare yes cannot accept that hint.
+
+In the 60-phrase regression, 11 supported requests reached review without restating the action, 13 more reached review after the harness repeated the exact suggested name, six missed and all 30 negatives stopped. The harness supplies data and accepts matching suggestions. It does not simulate speech transcription errors.
+
+### Optional 4B experiment
+
+Run the following in a writable Android shell with Pocket Lab installed and the [probe dependencies](tests/ROUTING-4B.md) available. The app never starts a server. This developer command runs separately on the phone.
+
+```sh
+sh warm_probe.sh "$SERVER" "$DORY" 1 0 --suggest
+```
+
+Enter a short English request without figures or private data. [ExpertCli](ExpertCli.java) checks a fresh console first. The probe loads the model only after an eligible miss and only returns Sum, Average or Maximum when an independent keyword matches. Type the proposed action into Pocket Lab to review it. The shell does not access app history, nicknames or selections. The filters cannot guarantee a correct interpretation.
+
+On one Pixel, Dory suggested Maximum for "please find the highest number in this dataset". Inference alone took 3.35 seconds. Two grocery prompts yielded no usable suggestion. "Email the average" stopped before loading. These are smoke checks only.
+
+## Command prompt
 
 Type **add twelve and eight**, check the selected values and tap **Run**. Try **average** to reuse them. **Help** lists examples. **Cancel** drops a pending request. **Clear** also removes console history and the current selection. The console keeps up to 20 messages in memory. **Tools** opens the separate editor for imports, teaching, reports and routines.
 

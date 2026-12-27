@@ -20,7 +20,7 @@ java -cp "$out/classes" lab.pocket.ShellChecks
 mkdir -p "$out/eval"
 javac --release 8 -cp "$out/classes" -d "$out/eval" "$dir/tests/EvalExperts.java"
 java -cp "$out/classes:$out/eval" lab.pocket.EvalExperts <"$dir/tests/ensemble_holdout.tsv" >"$out/eval/results.tsv"
-tail -4 "$out/eval/results.tsv"
+tail -6 "$out/eval/results.tsv"
 java -cp "$D8_JAR" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" "$out/classes/lab/pocket/"*.class
 aapt2 compile --dir "$dir/res" -o "$out/resources.zip"
 aapt2 link -o "$out/base.apk" --manifest "$dir/AndroidManifest.xml" -I "$ANDROID_JAR" "$out/resources.zip"

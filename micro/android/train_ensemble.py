@@ -48,7 +48,7 @@ def fit(rows, labels, chars):
     return {k: [max(-127, min(127, round(16*v/steps))) for v in totals[k]] for k in sorted(weights)}
 
 
-def train():
+def training_groups():
     groups = json.loads((HERE / "ensemble_train.json").read_text())
     # Reuse the original three experts' labeled examples, including abstentions.
     original = json.loads((HERE.parent / "train_cases.json").read_text())
@@ -57,6 +57,11 @@ def train():
     for d,name in enumerate(("sheet","browser","phone"),1):
         for label, phrases in original[name].items():
             groups[str(d)][labels[label]].extend(phrases)
+    return groups
+
+
+def train():
+    groups = training_groups()
     seen = set()
     blobs = []
     for d in range(1,7):
@@ -90,12 +95,15 @@ def train():
 
 
 def render():
+    from .calibrate import calibrate
+    cutoff, support = calibrate()
     seen,blobs=train()
     digest=hashlib.sha256(b"".join(blobs)).hexdigest()
     print("package lab.pocket;\nfinal class ExpertData {")
     print('    static final String STOP = "' + STOP + '";')
     print('    static final String SHA = "' + digest + '";')
     print("    static final int ROWS = "+str(len(seen))+";")
+    print("    static final int STRONG = "+str(cutoff)+"; // "+str(support)+" out-of-fold matches")
     print("    static final String[] MODELS = {")
     for blob in blobs:
         print('        "' + base64.b64encode(blob).decode() + '",')

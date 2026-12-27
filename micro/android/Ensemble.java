@@ -31,7 +31,7 @@ final class Ensemble {
         }
         return result;
     }
-    private int vote(Set<String> keys,Map<String,byte[]> table) {
+    private int vote(Set<String> keys,Map<String,byte[]> table,int cutoff) {
         int[] scores=new int[names.length];
         for(String k:keys) {
             byte[] row=table.get(k);
@@ -41,29 +41,30 @@ final class Ensemble {
         int top=0;
         for(int i=1;i<scores.length;i++) if(scores[i]>scores[top]) top=i;
         for(int i=0;i<scores.length;i++)
-            if(i!=top && scores[top]-scores[i]<Math.max(3,keys.size())) return 0;
+            if(i!=top && scores[top]-scores[i]<cutoff*Math.max(3,keys.size())) return 0;
         return top;
     }
-    private String predict(String s) {
+    private String predict(String s,int cutoff) {
         Set<String> words=new HashSet<>(Arrays.asList(s.split(" ")));
         words.removeAll(STOP);
-        int label=vote(words,tokens);
+        int label=vote(words,tokens,cutoff);
         if(label==0) return null;
         Set<String> chars=new HashSet<>();
         for(String word:words) {
             String p="^"+word+"$";
             for(int i=0;i+3<=p.length();i++) chars.add(p.substring(i,i+3));
         }
-        return vote(chars,grams)==label ? names[label] : null;
+        return vote(chars,grams,cutoff)==label ? names[label] : null;
     }
     static boolean blocked(String q) {return BLOCK.matcher(q).find();}
-    static synchronized int index(int d,String query) {
+    static int index(int d,String query) {return index(d,query,1);}
+    static synchronized int index(int d,String query,int cutoff) {
         if(d<1 || d>6 || query.length()>96) return -1;
         String s=Engine.key(query).replaceFirst("[?.]$","");
         if(!s.matches("[a-z ]{3,96}") || blocked(s)) return -1;
         if(modes[d]==null) try {modes[d]=new Ensemble(ExpertData.MODELS[d-1]);}
         catch(IOException e) {throw new IllegalStateException(e);}
-        String name=modes[d].predict(s);
+        String name=modes[d].predict(s,cutoff);
         if(name==null) return -1;
         return Arrays.asList(Engine.EXAMPLES[d]).indexOf(name);
     }

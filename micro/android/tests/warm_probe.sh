@@ -5,6 +5,17 @@ set -eu
 server=$1 model=$2 loops=${3:-0} thinking=${4:-0}
 test -x "$server" && test -r "$model" || exit 2
 case "$loops:$thinking" in 0:0|1:0|2:0|1:32|2:32) ;; *) exit 2;; esac
+# Optional owner-initiated suggestion for a single unrecognized numeric request.
+single=0
+expert() { printf '%s\n' "$one" | CLASSPATH="$apk" app_process /system/bin lab.pocket.ExpertCli "$@"; }
+if [ "$#" -eq 5 ] && [ "$5" = --suggest ]; then
+    single=1
+    apk=$(pm path lab.pocket | sed -n '1s/^package://p')
+    test -r "$apk" || exit 2
+    printf 'Enter a short calculation request without data: '
+    IFS= read -r one
+    if [ "$(expert)" != ASK ]; then echo "Use Pocket Lab or rephrase. No model loaded.";exit 0;fi
+fi
 umask 077
 work=$(mktemp -d ./probe.XXXXXX)
 pid=
@@ -38,6 +49,7 @@ echo "startup_ms=$(($(now)-start)) loops=$loops thinking=$thinking"
 # Keep the send side open until the server replies. EOF cancels inference.
 correct=0 unwanted=0 count=0
 while IFS='|' read -r expected request; do
+    if [ "$single" = 1 ]; then request=$one; fi
     prompt="Choose one label for a read-only spreadsheet. SUM adds all values. MEAN averages all values. MAX returns the largest. NONE for edits, partial selections, or unrelated requests. Output the label only."
     body='{"messages":[{"role":"system","content":"'"$prompt"'"},{"role":"user","content":"'"$request"'"}],"temperature":0,"seed":42,"max_tokens":'$((12+thinking))',"cache_prompt":true,"grammar":"root ::= \"SUM\" | \"MEAN\" | \"MAX\" | \"NONE\""}'
     t=$(now)
@@ -54,6 +66,15 @@ while IFS='|' read -r expected request; do
     label=$(sed -n 's/.*"content":"\([^"]*\)".*/\1/p' "$work/reply" | tr -d '\r')
     case "$label" in SUM|MEAN|MAX|NONE) ;; *) label=INVALID ;; esac
     grep -q '"finish_reason":"stop"' "$work/reply" || label=INVALID
+    if [ "$single" = 1 ]; then
+        echo "model_label=$label inference_ms=$elapsed"
+        suggestion=$(expert "$label")
+        case "$suggestion" in
+            Sum|Average|Maximum) echo "Possible action: $suggestion. Review in Pocket Lab. Nothing ran." ;;
+            *) echo "No supported suggestion. Please rephrase." ;;
+        esac
+        exit 0
+    fi
     count=$((count+1))
     if [ "$expected" = "$label" ]; then correct=$((correct+1)); fi
     if [ "$expected" = NONE ] && [ "$label" != NONE ] && [ "$label" != INVALID ]; then unwanted=$((unwanted+1)); fi

@@ -14,16 +14,21 @@ final class Shell {
     private int current,waiting;
     private String data="",requested="",proposed="";
     private Plan plan;
+    private String result="";
+    private Map<String,?> nicknames=Collections.emptyMap();
+    void nicknames(Map<String,?> prefs) {nicknames=prefs;}
+    boolean waitingForData() {return waiting!=0;}
+    String result() {return result;}
 
     boolean reviewing() {return plan!=null;}
     boolean suggesting() {return !proposed.isEmpty();}
     String context() {return current==0?"No active data":MODES[current]+" in memory";}
     String clear() {
-        current=waiting=0; data=requested=proposed=""; plan=null;
+        current=waiting=0; data=requested=proposed=result=""; plan=null;
         return "Cleared. What can I help with?";
     }
 
-    private static String numbers(String text) {
+    static String numbers(String text) {
         String[] parts=Engine.key(text).replaceAll("\\s*,\\s+"," ").replaceAll(" (?:and|plus) "," ").split(" ");
         List<String> values=new ArrayList<>();
         for(String part:parts) {
@@ -55,7 +60,8 @@ final class Shell {
         if(plan==null) return "Enter a command first.";
         Plan p=plan; plan=null;
         String answer=p.approve(current,data,requested);
-        return p.multiple()?answer:p.title()+"\n"+answer;
+        result=p.multiple()?answer:p.title()+"\n"+answer;
+        return result;
     }
 
     String submit(String input) {
@@ -65,10 +71,10 @@ final class Shell {
         if(q.equals("cancel") || q.equals("no")) {plan=null;waiting=0;proposed="";return "Cancelled.";}
         if(q.equals("help")||q.equals("/help")) {
             plan=null;waiting=0;proposed="";
-            return "Try these commands\n\nadd twelve and eight\naverage 10 20 30\nsum and median: 4 6 8\ncount words in a short note\ndays between 2028-02-28 and 2028-03-13\ncount links: link button link\n\nFollow up on the same data, or type clear. Open Tools for imports and saved routines.";
+            return "Try these commands\n\nadd twelve and eight\naverage 10 20 30\nsum and median: 4 6 8\ncount words in a short note\ndays between 2028-02-28 and 2028-03-13\ncount links: link button link\n\nteach morning check means average\ntimer five minutes\nremind me tomorrow at 3 pm to call the shop\nevent 2028-05-12 14:30 Team meeting\nsave result\n\nFollow up on the same data, or type clear. Open Tools for imports and saved routines.";
         }
         if(plan!=null && (q.equals("run")||q.equals("confirm")||q.equals("yes"))) return run();
-        plan=null;
+        plan=null;result="";
         if(!proposed.isEmpty() && (q.equals("yes")||q.equals("use suggestion"))) {
             raw=proposed; q=Engine.key(raw);
         }
@@ -97,10 +103,14 @@ final class Shell {
                 String operands=numbers(q.replaceFirst("^what is ",""));
                 if(operands!=null) q="sum "+operands;
             }
+            Matcher steps=Pattern.compile("([a-z, ]+?) (-?[0-9]+(?:[.][0-9]{1,2})?(?: -?[0-9]+(?:[.][0-9]{1,2})?)*)").matcher(q);
+            if(steps.matches() && steps.group(1).matches(".*(?: and | then |,).*")) {
+                inline=steps.group(2); q=steps.group(1);d=1;
+            }
             Matcher dates=DATES.matcher(q);
             if(dates.matches()) {
                 q=dates.group(1);inline=dates.group(2)+" "+dates.group(3);d=5;
-            } else if(!q.startsWith("find:") && !q.startsWith("budget report ")) {
+            } else if(inline==null && !q.startsWith("find:") && !q.startsWith("budget report ")) {
                 for(int i=q.indexOf(' ');i>0;i=q.indexOf(' ',i+1)) {
                     String prefix=alias(q.substring(0,i).replaceFirst("^(?:please |what is the )","").replaceFirst(" of$",""));
                     if(!Arrays.asList("sum","average","minimum","maximum","median","range","budget left","budget used").contains(prefix)) continue;
@@ -123,14 +133,26 @@ final class Shell {
             String first=q.split(" and | then |,",2)[0];
             for(int i=1;i<MODES.length;i++) if(Engine.predict(i,first)!=0) {d=i;break;}
         }
+        if(d==0 && inline==null) {
+            try {proposed=Owner.known(nicknames,q);}
+            catch(IllegalArgumentException e) {return e.getMessage();}
+            if(proposed!=null)return "Your shortcut means "+proposed+". Use it?";
+            proposed="";
+        }
         if(d==0) {
+            boolean strong=false;
             for(int i=1;i<MODES.length;i++) {
                 int index=Ensemble.index(i,q);
                 if(index<0) continue;
                 if(!proposed.isEmpty()) {proposed="";break;}
+                strong=Ensemble.index(i,q,ExpertData.STRONG)==index;
                 proposed=Engine.EXAMPLES[i][index];
             }
-            if(!proposed.isEmpty() && inline==null) return "Did you mean "+proposed+"?";
+            if(!proposed.isEmpty() && inline==null) {
+                if(strong)return "Did you mean "+proposed+"?";
+                String candidate=proposed;proposed="";
+                return "Unsure. Say "+candidate+" if that is what you meant.";
+            }
             proposed="";
             return "I couldn't match that request. Type help for examples.";
         }

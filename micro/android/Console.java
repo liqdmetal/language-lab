@@ -23,7 +23,41 @@ public final class Console extends Activity {
     private TextToSpeech speech;
     private boolean spoken,ready,voiceConsent;
     private int generation,voiceGeneration=-1;
-    private String lastReply="";
+    private String lastReply="",export="";
+    private SharedPreferences shortcuts;
+    private void handoff(Owner action) {
+        Intent i;
+        switch(action.kind) {
+            case TEACH:shortcuts.edit().putInt(action.key,action.value).apply();reply("Shortcut saved.");return;
+            case FORGET:shortcuts.edit().remove(action.key).apply();reply("Shortcut forgotten.");return;
+            case TIMER:
+                i=new Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
+                    .putExtra(android.provider.AlarmClock.EXTRA_LENGTH,action.value*60)
+                    .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI,false);break;
+            case EVENT:
+                i=new Intent(Intent.ACTION_INSERT).setType("vnd.android.cursor.dir/event")
+                    .putExtra(android.provider.CalendarContract.Events.TITLE,action.title)
+                    .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME,action.start)
+                    .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME,action.start+1800000L);break;
+            default:
+                export=action.title;
+                i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("text/plain").putExtra(Intent.EXTRA_TITLE,"Pocket-result.txt");
+        }
+        try {
+            if(action.kind==Owner.Kind.FILE)startActivityForResult(i,2);
+            else {startActivity(i);line("Handed off to Android. Check the other app.",DIM);}
+        } catch(ActivityNotFoundException | SecurityException e) {export="";reply("Android couldn't open that action.");}
+    }
+    private void reply(String message) {
+        lastReply=message;line(message,INK);controls();say(message);
+    }
+    private void ownerReview(Owner action) {
+        String message=action.preview();
+        reply(message);
+        new AlertDialog.Builder(this).setMessage(message)
+            .setNegativeButton("Cancel",null).setPositiveButton("Continue",(d,i)->handoff(action)).show();
+    }
 
     private int dp(int n) {return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView text(String s,int color,int size) {
@@ -67,9 +101,15 @@ public final class Console extends Activity {
         entry.clearFocus();
         if(raw.trim().matches("(?i)/?clear[?.]?")) history.removeAllViews();
         else line("> "+(raw.length()>200?raw.substring(0,200)+"…":raw),GREEN);
-        lastReply=shell.submit(raw);
-        line(lastReply,INK);
-        controls();say(lastReply);
+        Map<String,?> prefs=shortcuts.getAll();
+        shell.nicknames(prefs);
+        if(!shell.waitingForData()) {
+            try {
+                Owner action=Owner.parse(raw.trim(),prefs,shell.result());
+                if(action!=null) {shell.submit("cancel");ownerReview(action);return;}
+            } catch(IllegalArgumentException e) {shell.submit("cancel");reply(e.getMessage());return;}
+        }
+        reply(shell.submit(raw));
     }
     private void say(String s) {
         if(!spoken || !ready || s.isEmpty() || isFinishing() || isDestroyed())return;
@@ -130,6 +170,21 @@ public final class Console extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,Intent data) {
         super.onActivityResult(code,result,data);
+        if(code==2) {
+            String value=export;export="";
+            if(result!=RESULT_OK || data==null || data.getData()==null || value.isEmpty()
+                    || !"content".equals(data.getData().getScheme())) {reply("Export cancelled.");return;}
+            android.net.Uri uri=data.getData();
+            new Thread(()->{
+                try(java.io.OutputStream dst=getContentResolver().openOutputStream(uri,"wt")) {
+                    if(dst==null)throw new java.io.IOException();
+                    dst.write(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                } catch(java.io.IOException | RuntimeException e) {
+                    runOnUiThread(()->{if(!isDestroyed())line("Couldn't write the file.",DIM);});return;
+                }
+                runOnUiThread(()->{if(!isDestroyed())line("Result saved.",DIM);});
+            }).start();return;
+        }
         if(code!=1 || result!=RESULT_OK || data==null || voiceGeneration!=generation)return;
         voiceGeneration=-1;
         ArrayList<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
@@ -145,6 +200,7 @@ public final class Console extends Activity {
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        shortcuts=getSharedPreferences("Main",MODE_PRIVATE);
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
         root.setPadding(dp(16),dp(10),dp(16),dp(12));
