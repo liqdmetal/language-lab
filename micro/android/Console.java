@@ -906,17 +906,51 @@ public final class Console extends Activity {
         } catch(IllegalArgumentException e) {line(e.getMessage(),DIM);}
     }
     private SharedPreferences routes() {return getSharedPreferences(Router.STORE,MODE_PRIVATE);}
+    private void expandPattern(Lesson.Family family) {
+        Lesson.Expansion grant=family.evidence(shortcuts.getAll(),routes().getAll());
+        if(routes().contains(family.key)) {reply("Expansion already saved. Check my routes.");return;}
+        if(grant==null) {
+            reply("Teach two different Dory words for "+family.action+" first. Check my routes for conflicts.");return;
+        }
+        long shown=SystemClock.elapsedRealtime();
+        reviewPrompt(new AlertDialog.Builder(this).setTitle("Expand "+family.action+"?")
+            .setMessage("You taught: "+grant.sources+". Also suggest "+family.action+" for: "+grant.extra+
+                ". Only whole selections qualify. Each suggestion and calculation still needs your approval. "+
+                "Remove with: forget expansion "+family.slug)
+            .setNegativeButton("Cancel",null).setPositiveButton("Expand",(d,i)->{
+                long age=SystemClock.elapsedRealtime()-shown;
+                if(age<0 || age>=120000 || !grant.current(shortcuts.getAll(),routes().getAll(),false)) {
+                    reply("Examples changed or expired. Check my routes.");return;
+                }
+                routes().edit().putString(family.key,grant.sources).apply();
+                reply("Expanded "+family.action+" to "+grant.extra+".");
+            }));
+    }
     private void routing(String q) {
         shell.clear();exchange.clear();justSaved=null;
         if(q.equals("routing help")) {line(Router.HELP,INK);return;}
         if(q.equals("my routes")) {line(Router.summary(shortcuts.getAll(),routes().getAll()),INK);return;}
+        Lesson.Family family=Lesson.Family.command(q);
+        if(family!=null) {
+            if(q.startsWith("expand ")) {expandPattern(family);return;}
+            if(!routes().contains(family.key)) {reply("No such expansion.");return;}
+            reviewPrompt(new AlertDialog.Builder(this).setTitle("Forget the "+family.action+" expansion?")
+                .setMessage("Keep the individually taught words.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Forget",(d,i)->{
+                    routes().edit().remove(family.key).apply();reply("Expansion forgotten.");
+                }));
+            return;
+        }
         String forget=Lesson.forgetKey(q);
         if(forget!=null) {
             if(!routes().contains(forget)) {reply("No such Dory pattern.");return;}
+            Lesson.Family affected=Lesson.Family.of(q.substring(15));
             reviewPrompt(new AlertDialog.Builder(this).setTitle("Forget the "+q.substring(15)+" pattern?")
-                .setMessage("Other patterns and saved shortcuts will stay on this device.")
+                .setMessage("This also removes the related expansion. Other words and saved shortcuts stay on this device.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Forget",(d,i)->{
-                    routes().edit().remove(forget).apply();
+                    SharedPreferences.Editor edit=routes().edit().remove(forget);
+                    if(affected!=null)edit.remove(affected.key);
+                    edit.apply();
                     reply("Dory pattern forgotten.");
                 }));
             return;
@@ -961,7 +995,11 @@ public final class Console extends Activity {
                     reply("Example changed or expired. Run it again.");return;
                 }
                 routes().edit().putString(lesson.key,lesson.action).apply();
-                reply("Learned "+lesson.cue+" as "+lesson.action+". Try my routes.");
+                String message="Learned "+lesson.cue+" as "+lesson.action+".";
+                Lesson.Family family=Lesson.Family.of(lesson.cue);
+                if(family!=null && !routes().contains(family.key) && family.evidence(shortcuts.getAll(),routes().getAll())!=null)
+                    answer("Pattern available",message+" Review more wording?",message,"Review",()->expandPattern(family));
+                else reply(message+" Try my routes.");
             });
         if(phrase!=null && phrase.candidate!=null)
             dialog.setNeutralButton("Save phrase...",(d,i)->savePhrase(phrase,shown));

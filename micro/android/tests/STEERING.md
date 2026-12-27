@@ -1,5 +1,13 @@
 # Pixel steering scorecard
 
+## Version 0.44 on Pixel 9 Pro
+
+Run SteeringBench with **multi** for simulated teacher labels or **multi LIB_DIR MODEL_AND_CACHE_DIR** for the live CPU runner. The Pixel test used six actual Dory decisions, two different operation words per action. The harness simulated the separate Teach and Expand approvals with temporary maps. The Android command was also checked with missing evidence. The successful dialog and persistence path was not exercised on the device.
+
+The eight developer-selected variants comprised three Sum requests, three Maximum requests and two arithmetic mean variants. Six were eligible for Dory without expansion. The two arithmetic variants were previously unsupported. Each variant was tested 20 times with fresh shell state and an unrelated prior selection. All 160 replays proposed the expected action locally and returned the correct answer after simulated approval. Median local suggestion latency was 2065 microseconds, p95 6791 microseconds. Timing excludes the teacher, input, review and execution. These repetitions measure consistency on eight requests, not accuracy on unseen language.
+
+Checks also cover duplicate evidence, no approval, revoked supporting words during review, a revoked expansion before acceptance, corrupt or conflicting examples, disabled routing, unrelated domains and unsupported modifiers. The earlier suites retained 118/120 completions and 132/132 stops. Standard debug APK 233942 bytes, optional runner APK 2802283 bytes.
+
 ## Version 0.43 on Pixel 9 Pro
 
 Use **distill** for host checks with simulated teacher labels or **distill LIB_DIR MODEL_AND_CACHE_DIR** for the verified Dory CPU runner on Android. Both use temporary maps to simulate a user enabling routing and pressing Teach. Android preference writes and the confirmation dialog were not exercised. The device settings were left unchanged.

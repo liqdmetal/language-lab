@@ -238,7 +238,7 @@ final class Shell {
                 if(match==null)return answer;
                 track(null,"");student=match;missed=false;
                 proposed=match.action;expertOffer=true;
-                return "Learned locally from Dory: "+match.cue+"\n"+proposed+" for all values. Use it?";
+                return "Learned locally from Dory: "+match.source()+"\n"+proposed+" for all values. Use it?";
             }
             action=vote.substring(1);
             if(vote.charAt(0)=='?') {

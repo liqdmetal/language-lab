@@ -403,6 +403,89 @@ public final class SteeringBench {
         Arrays.sort(times);
         System.out.println("PASS distillation variants=6 repeats="+count+" median_us="+times[59]/1000+" p95_us="+times[113]/1000);
     }
+    private static void multi(LocalExpert live) throws Exception {
+        String[][] rows={
+            {"Sum","combine all of my grocery purchases","add all of those travel payments",
+                "sum of all my household bills","total of those travel expenses","combined household payments"},
+            {"Maximum","give me the highest of those payments","biggest of these household costs",
+                "largest of those travel fees","maximum of all my grocery expenses","greatest of these prices"},
+            {"Average","average of all my grocery purchases","mean of my household costs",
+                "arithmetic mean of my household payments","give me the arithmetic average of those receipts"}
+        };
+        Map<String,Object> stats=new HashMap<>(),names=new HashMap<>();
+        stats.put(Router.ENABLED,true);
+        long[] times=new long[160];
+        int n=0,avoided=0;
+        for(String[] row:rows) {
+            String action=row[0];
+            Lesson.Family f=Lesson.Family.of(ExpertCli.wholeCue(row[1]));
+            require(Router.handles("expand pattern "+f.slug) && Router.handles("forget expansion "+f.slug),action);
+            for(int i=1;i<=2;i++) {
+                String q=row[i];
+                Shell s=new Shell();s.routing(stats,0);
+                s.submit(q);require(s.shouldEscalate(q),q);
+                long start=System.nanoTime();
+                String label=live==null?action:live.run(q);
+                System.out.println("teacher "+q+" -> "+label+" ms="+(System.nanoTime()-start)/1000000);
+                require(label.equals(action),"teacher disagreement");
+                s.proposeDory(q,label);s.submit("yes");s.submit("1 2 9");
+                require(s.reviewing() && s.takeLesson()==null,"no premature learning");
+                String value=s.submit("run");
+                require(value.endsWith("\n"+(action.equals("Sum")?"12":action.equals("Maximum")?"9":"4")),value);
+                Lesson item=s.takeLesson();
+                require(item!=null && item.current(names,stats,false),q);
+                stats.put(item.key,item.action);
+                if(i==1) {
+                    stats.put(item.key,item.action);
+                    require(f.evidence(names,stats)==null,"one repeated example");
+                }
+            }
+            Lesson.Expansion grant=f.evidence(names,stats);
+            require(grant!=null && grant.current(names,stats,false),"two different cues");
+            for(int i=3;i<row.length;i++) {
+                Shell baseline=new Shell();baseline.routing(stats,10);baseline.submit(row[i]);
+                require(!baseline.suggesting() && Lesson.recall(row[i],names,stats)==null,"no expansion consent");
+                if(baseline.shouldEscalate(row[i]))avoided++;
+            }
+            stats.put(f.key,grant.sources); // separate simulated Expand confirmation
+            for(int i=3;i<row.length;i++)for(int trial=0;trial<20;trial++) {
+                String q=row[i];
+                Shell s=approved(1);s.routing(stats,10);
+                long t=System.nanoTime();
+                String prompt=s.submit(q);
+                times[n++]=System.nanoTime()-t;
+                require(prompt.contains(grant.sources) && s.suggesting() && !s.shouldEscalate(q),q+" -> "+prompt);
+                s.submit("yes");require(!s.reviewing() && s.waitingForData(),"no stale data");
+                s.submit("2 4 9");require(s.reviewing() && s.result().isEmpty(),"review");
+                require(s.submit("run").endsWith("\n"+(action.equals("Sum")?"15":action.equals("Maximum")?"9":"5")),q);
+                require(s.takeLesson()==null && s.takeCredit()==null,"no self-training");
+            }
+            String key="dory/"+ExpertCli.wholeCue(row[1]);
+            Shell s=new Shell();s.routing(stats,0);s.submit(row[3]);s.submit("yes");s.submit("1 2");
+            stats.remove(key);
+            require(s.submit("run").contains("changed") && s.result().isEmpty(),"source revoked before run");
+            stats.put(key,"Median");require(Lesson.recall(row[3],names,stats)==null,"conflict");
+            stats.put(key,action);
+            s.submit(row[3]);stats.remove(f.key);
+            require(s.submit("yes").contains("changed") && Lesson.recall(row[1],names,stats)!=null,"expansion revoked");
+            stats.put(f.key,grant.sources);
+            names.put("1/"+row[1],2);
+            require(Lesson.recall(row[3],names,stats)==null,"shortcut conflict");
+            names.clear();
+        }
+        require(n==times.length && avoided==6,"baseline count");
+        for(String bad:new String[]{"largest of my travel fees except lunch","total my words","largest of these dates",
+                "total of those travel expenses then pay","highests of those payments","higest of those payments",
+                "largest and average of my bills","arithmetic median of my household costs","geometric mean of my bills",
+                "arithmetic mean of my household payments after tax","sum of all my household bills: 1 2",
+                "maximum of all my grocery expenses under twenty","combined weekly payments","typical travel costs"})
+            require(Lesson.recall(bad,names,stats)==null,bad);
+        stats.put(Router.ENABLED,false);
+        require(Lesson.recall(rows[0][3],names,stats)==null,"disabled");
+        Arrays.sort(times);
+        System.out.println("PASS multi 6 teacher examples, 8 variants, "+avoided+" avoided escalations, "+n+
+            " replays median_us="+times[79]/1000+" p95_us="+times[151]/1000);
+    }
     private static int sink;
     static long route(Case c,boolean shadow) {
         long start=System.nanoTime();
@@ -418,6 +501,11 @@ public final class SteeringBench {
         return elapsed;
     }
     public static void main(String[] args) throws Exception {
+        if(args.length>0 && args[0].equals("multi")) {
+            if(args.length!=1 && args.length!=3)throw new IllegalArgumentException("multi [libDir modelAndCacheDir]");
+            multi(args.length==1?null:new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2])));
+            return;
+        }
         if(args.length>0 && args[0].equals("distill")) {
             if(args.length!=1 && args.length!=3)throw new IllegalArgumentException("distill [libDir modelAndCacheDir]");
             distill(args.length==1?null:new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2])));

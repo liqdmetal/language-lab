@@ -4,6 +4,17 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.44
+
+Two different Dory operation words for the same calculation can unlock a wider vocabulary. This is optional rule distillation with a fixed list of supported terms. The model weights and the permissions of existing single-word lessons stay unchanged.
+
+1. With personal routing and Dory enabled, try **combine all of my grocery purchases** and **add all of those travel payments**. For each eligible Dory suggestion, approve the operation, enter fresh numbers, review and run, then select **Teach expert** and **Teach**.
+2. Select **Review** or say **expand pattern sum**. Read the additional words and select **Expand** to approve. Two runs with the same word do not count.
+3. Try **total of those travel expenses**. Pocket shows the words that support the suggestion. It still needs fresh numbers and a reviewed Run.
+4. Use **my routes** to inspect rules. **Forget expansion sum** removes just the wider rule. **Forget pattern combine** removes that word and its expansion. Changed or conflicting evidence blocks a pending review.
+
+The other expansion commands are **expand pattern maximum** and **expand pattern average**. Maximum can cover maximum, largest, highest, biggest and greatest. Teaching both mean and average can cover arithmetic mean and arithmetic average. Other forms of mean remain outside that expansion.
+
 ## Version 0.43
 
 With routing enabled, a completed Dory calculation can offer **Teach expert**. Review the operation word and action, then tap **Teach** to store that rule locally. Try **my routes** to inspect it or **forget pattern highest** to remove one. Resetting or disabling routing erases these rules. Disabling the large expert alone leaves the approved local rules available.
