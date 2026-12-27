@@ -90,6 +90,19 @@ final class Extra {
         return String.join(" ",values);
     }
 
+    private Map<String,BigDecimal> categoryTotals() {
+        Map<String,BigDecimal> totals=new LinkedHashMap<>();
+        for(int i=0;i<size;i++)totals.merge(labels.get(i),amounts.get(i),BigDecimal::add);
+        return totals;
+    }
+
+    String categoryValues() {
+        if(op!=TOTALS)throw new IllegalArgumentException("Run category totals first.");
+        List<String> values=new ArrayList<>();
+        for(BigDecimal total:categoryTotals().values())values.add(total.toPlainString());
+        return String.join(" ",values);
+    }
+
     String scope() {
         switch(op) {
             case FIND:return "Show lines containing "+needle()+" (ignore case).";
@@ -125,16 +138,17 @@ final class Extra {
             for(int i=0;i<days%7;i++) if(start.plusDays(i).getDayOfWeek().getValue()<=5) weekdays++;
             return Long.toString(weekdays);
         }
-        Map<String,BigDecimal> totals=new LinkedHashMap<>();
+        List<String> out=new ArrayList<>();
+        if(op==TOTALS) {
+            categoryTotals().forEach((k,v)->out.add(k+" "+v));
+            return String.join("\n",out);
+        }
         Map<String,Set<YearMonth>> months=new LinkedHashMap<>();
         for(int i=0;i<size;i++) {
             String label=labels.get(i);
             BigDecimal amount=amounts.get(i);
-            if(op==TOTALS) totals.merge(label,amount,BigDecimal::add);
-            else if(amount.signum()>0) months.computeIfAbsent(label+" "+amount,k->new HashSet<>()).add(YearMonth.from(dates.get(i)));
+            if(amount.signum()>0) months.computeIfAbsent(label+" "+amount,k->new HashSet<>()).add(YearMonth.from(dates.get(i)));
         }
-        List<String> out=new ArrayList<>();
-        totals.forEach((k,v)->out.add(k+" "+v));
         months.forEach((k,set)->{
             for(YearMonth m:set) if(set.contains(m.plusMonths(1))) {out.add(k);break;}
         });

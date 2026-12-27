@@ -18,7 +18,7 @@ import java.util.*;
 public final class Console extends Activity {
     private static final int BG=0xff101919, INK=0xffecf5ef, DIM=0xffa5bab2, GREEN=0xffadf3bd, PANEL=0xff1d2c2a;
     private final Shell shell=new Shell();
-    private final Exchange exchange=new Exchange();
+    private Exchange exchange=new Exchange();
     private LinearLayout history;
     private ScrollView scroll;
     private EditText entry;
@@ -974,12 +974,20 @@ public final class Console extends Activity {
         SharedPreferences store=getSharedPreferences("workflows",MODE_PRIVATE);
         String text=workflow.submit(raw,store.getAll(),SystemClock.elapsedRealtime());
         if(workflow.active())entry.postDelayed(expireWorkflow,120000);
+        Exchange completed=workflow.takeComparison();
+        if(completed!=null) {
+            exchange=completed;
+            if(!exchange.next().isEmpty()) {
+                answer("Spending",text+"\n\nReview Calendar draft?",text,"Review",()->submit("review calendar draft"));
+                return;
+            }
+        }
         Workflow.Change change=workflow.takeChange();
         if(change!=null) {
             boolean saving=change.value!=null;
             line(text,INK);
             reviewPrompt(new AlertDialog.Builder(this).setTitle(saving?"Save workflow?":"Forget workflow?")
-                .setMessage(change.description+(saving?"\nOnly the name and action order are saved. Each run needs new data and approval.":""))
+                .setMessage(change.description+(saving?"\nOnly the name, actions and links are saved. Each step needs approval.":""))
                 .setNegativeButton("Cancel",(d,i)->reply("Cancelled."))
                 .setPositiveButton(saving?"Save":"Forget",(d,i)->{
                     if(!change.valid(store.getAll(),SystemClock.elapsedRealtime())) {

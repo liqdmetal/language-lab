@@ -85,14 +85,20 @@ final class Plan {
         if(domain<4) s.append("\nAll ").append(size()).append(" entries");
         return s.toString();
     }
+    private String approvedTotals;
+    String approvedTotals() {return approvedTotals;}
     String approve(int current,String data,String question) {
+        approvedTotals=null;
         if(domain!=current || !input.equals(data) || !request.equals(question))
             throw new IllegalStateException("Selection changed. Review again.");
         List<String> lines=new ArrayList<>();
         for(int i=0;i<steps.size();i++) {
             Engine.Preview step=steps.get(i);
             String value=step.approve(current,data,commands.get(i));
-            if(!multiple()) return value;
+            if(!multiple()) {
+                approvedTotals=step.categoryValues();
+                return value;
+            }
             lines.add(Engine.NAMES[step.op]+(value.contains("\n")?"\n":"  ")+value);
         }
         return String.join("\n",lines);

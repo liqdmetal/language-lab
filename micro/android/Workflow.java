@@ -1,5 +1,6 @@
 package lab.pocket;
 
+import java.time.LocalDate;
 import java.util.*;
 import java.util.regex.*;
 
@@ -7,14 +8,26 @@ import java.util.regex.*;
 final class Workflow {
     static final String HELP="learn workflow weekly\nsum: 12 18\nrun\ncount words: sample note\nrun\nfinish example\n\n"
         +"Repeat the same actions with different inputs. Confirm Save, then say run workflow weekly.\n"
-        +"Each step asks for new data and approval. Say cancel to exit.\n\nworkflows\nforget workflow weekly";
+        +"Try average on same data after sum, or maximum on totals after category totals. Compare months and remind me tomorrow uses the previous expense rows. Each step needs approval. Say cancel to exit.\n\nworkflows\nforget workflow weekly";
     private static final Pattern COMMAND=Pattern.compile("(learn|run|forget) workflow ([a-z]{2,16}(?: [a-z]{2,16})?)");
     private static final int LIMIT=20;
+    private enum Source { FRESH, SAME, TOTALS, MONTHS, REMINDER }
     private static final class Step {
         final int mode;
-        final String title,id;
-        Step(int mode,String title) {
-            this.mode=mode;this.title=title;id=Engine.key(title).replace(' ','-');
+        final String title,id,label;
+        final Source source;
+        Step(int mode,String title,Source source) {
+            this.mode=mode;this.title=title;this.source=source;
+            label=title+(source==Source.SAME?" on same data":source==Source.TOTALS?" on totals":"");
+            id=Engine.key(label).replace(' ','-');
+        }
+        boolean terminal() {return source==Source.MONTHS || source==Source.REMINDER;}
+        boolean accepts(Step previous) {
+            if(previous!=null && previous.terminal())return false;
+            if(source==Source.FRESH)return true;
+            if(previous==null)return false;
+            if(source==Source.TOTALS)return previous.title.equals("Category totals");
+            return previous.mode==mode;
         }
     }
     // This list is the on-disk vocabulary. A renamed or missing action fails
@@ -22,12 +35,16 @@ final class Workflow {
     private static final Map<String,Step> STEPS=new TreeMap<>();
     private static void allow(int mode,String... titles) {
         for(String title:titles) {
-            Step step=new Step(mode,title);
-            if(Arrays.asList(Engine.EXAMPLES[mode]).contains(title) && Engine.predict(mode,title)>0)
-                STEPS.put(step.id,step);
+            if(!Arrays.asList(Engine.EXAMPLES[mode]).contains(title) || Engine.predict(mode,title)<=0)continue;
+            register(new Step(mode,title,Source.FRESH));
+            register(new Step(mode,title,Source.SAME));
+            if(mode==1 && !title.startsWith("Budget"))register(new Step(mode,title,Source.TOTALS));
         }
     }
+    private static void register(Step step) {STEPS.put(step.id,step);}
     static {
+        register(new Step(6,"Compare months",Source.MONTHS));
+        register(new Step(6,"Compare months and remind me tomorrow",Source.REMINDER));
         allow(1,"Sum","Average","Minimum","Maximum","Median","Range","Budget left","Budget used");
         allow(2,"Count links","Count buttons");
         allow(3,"Count enabled controls","Count disabled controls");
@@ -40,34 +57,42 @@ final class Workflow {
     private String name,original,selection;
     private int index;
     private boolean repeat,playing;
-    private Step pending;
+    private Step pending,previous;
+    private String previousData,totals;
+    private Exchange comparison,completed;
+    Exchange takeComparison() {Exchange result=completed;completed=null;return result;}
     private Plan preview;
     private long started;
     boolean active() {return name!=null;}
-    boolean reviewing() {return preview!=null;}
+    boolean reviewing() {return preview!=null || comparison!=null;}
     boolean canFinish() {return active() && !playing && !repeat && pending==null && index>=2;}
     boolean handles(String q) {
         return active() || q.matches("workflows|workflow help|(?:learn|run|forget) workflow(?: .*)?");
     }
     void clear() {
         name=original=selection=null;index=0;repeat=playing=false;
+        previous=null;previousData=totals=null;comparison=null;
         steps.clear();samples.clear();pending=null;preview=null;
     }
     private String stop(String message) {clear();return message;}
+    private static boolean used(List<Step> sequence,Step step) {
+        for(Step s:sequence)if(s.title.equals(step.title))return true;
+        return false;
+    }
     private static List<Step> decode(Object record) {
-        if(!(record instanceof String) || !((String)record).matches("[a-z-]{2,32}(,[a-z-]{2,32}){1,3}"))
+        if(!(record instanceof String) || !((String)record).matches("[a-z-]{2,48}(,[a-z-]{2,48}){1,3}"))
             throw new IllegalArgumentException("Invalid saved workflow.");
         List<Step> result=new ArrayList<>();
         for(String token:((String)record).split(",")) {
             Step s=STEPS.get(token);
-            if(s==null || result.contains(s))throw new IllegalArgumentException("Invalid saved action.");
+            if(s==null || used(result,s) || !s.accepts(result.isEmpty()?null:result.get(result.size()-1)))throw new IllegalArgumentException("Invalid saved action.");
             result.add(s);
         }
         return result;
     }
     private static String describe(List<Step> sequence) {
         List<String> labels=new ArrayList<>();
-        for(Step step:sequence)labels.add(step.title);
+        for(Step step:sequence)labels.add(step.label);
         return String.join(" then ",labels);
     }
     static final class Change {
@@ -126,7 +151,10 @@ final class Workflow {
         return describe(steps)+"\n"+ask();
     }
     String submit(String raw,Map<String,?> saved,long now) {
-        change=null;
+        return submit(raw,saved,now,LocalDate.now());
+    }
+    String submit(String raw,Map<String,?> saved,long now,LocalDate today) {
+        change=null;completed=null;
         String q=Engine.key(raw).replaceFirst("[?.]$","");
         if(!active()) {
             try {return begin(q,saved,now);}
@@ -138,17 +166,30 @@ final class Workflow {
         if(q.matches("cancel|no|/?clear"))return stop("Workflow closed.");
         if(now<started || now-started>=120000 || (playing?!original.equals(saved.get(name)):saved.containsKey(name)))
             return stop("Workflow changed or expired. Start again.");
-        if(preview!=null) {
+        if(reviewing()) {
             if(!q.matches("yes|run|confirm"))return stop("Review cancelled. Start again.");
-            String result=preview.title()+"\n"+preview.approve(pending.mode,selection,pending.title);
+            String result;
+            try {
+                if(comparison!=null) {
+                    result=comparison.approve(today,now);
+                    if(playing)completed=comparison;
+                } else result=preview.title()+"\n"+preview.approve(pending.mode,selection,pending.title);
+            } catch(IllegalArgumentException | IllegalStateException stale) {
+                return stop("Review changed or expired. Start again.");
+            }
+            totals=preview==null?null:preview.approvedTotals();
+            previous=pending;previousData=selection;comparison=null;
             if(!playing && !repeat) {steps.add(pending);samples.add(selection);}
             index++;pending=null;selection=null;preview=null;started=now;
             if(playing || repeat) {
                 if(index==steps.size())return result+"\n\n"+(playing?stop("Workflow complete."):save(now));
-                if(playing) {pending=steps.get(index);return result+"\n\n"+ask();}
-                return result+"\n\nRepeat step "+(index+1)+" with new data.";
+                if(playing) {
+                    pending=steps.get(index);
+                    return result+"\n\n"+(pending.source==Source.FRESH?ask():linked(today,now));
+                }
+                return result+"\n\nRepeat step "+(index+1)+" - "+steps.get(index).label;
             }
-            if(index==4)return result+"\n\n"+second(now);
+            if(index==4 || previous.terminal())return result+"\n\n"+second(now);
             return result+"\n\n"+(index==1?"Show another action.":"Show another action or say finish example.");
         }
         if(q.equals("finish example"))return canFinish()?second(now):"Complete the remaining steps first.";
@@ -156,27 +197,53 @@ final class Workflow {
         if(pending==null) {
             int colon=input.indexOf(':');
             String command=colon<0?q:Engine.key(input.substring(0,colon));
-            for(Step step:STEPS.values())if(Engine.key(step.title).equals(command)) {pending=step;break;}
+            for(Step step:STEPS.values())if(Engine.key(step.label).equals(command)) {pending=step;break;}
             if(pending==null)return "Use one action name from Tools, for example count words. Or say cancel.";
-            if(repeat?pending!=steps.get(index):steps.contains(pending)) {
+            if(!pending.accepts(previous) || pending.source!=Source.FRESH && colon>=0) {
+                pending=null;return "That link needs compatible data from the previous step and no new input.";
+            }
+            if(repeat?pending!=steps.get(index):used(steps,pending)) {
                 pending=null;
                 return repeat?"That step differs. Repeat the same action or cancel.":"Choose a different action.";
             }
+            if(pending.source!=Source.FRESH)return linked(today,now);
             if(colon<0)return ask();
             input=input.substring(colon+1).trim();
         }
         if(input.isEmpty() || input.length()>4096 || q.matches("run|confirm|yes"))return ask();
         String value=pending.mode==1?Shell.numbers(input):input;
         if(value==null)return ask();
+        if(pending.mode==6)value=value.replaceAll("; *","\n");
         if(repeat && value.equals(samples.get(index)))return "Use different input for this example.\n"+ask();
+        return prepare(value,now);
+    }
+    private String linked(LocalDate today,long now) {
+        try {
+            if(pending.terminal()) {
+                comparison=new Exchange();
+                String command="check my spending this month and compare it with last month"
+                    +(pending.source==Source.REMINDER?" then remind me tomorrow to review it":"");
+                selection=previousData;started=now;
+                return comparison.route(command,command,selection,today,now);
+            }
+            String value=previousData;
+            if(pending.source==Source.TOTALS)
+                value=totals;
+            return prepare(value,now);
+        } catch(IllegalArgumentException bad) {return stop(bad.getMessage()+" Workflow closed.");}
+    }
+    private String prepare(String value,long now) {
         try {
             preview=new Plan(pending.mode,value,pending.title);
             selection=value;started=now;
-            return "Step "+(index+1)+" · "+pending.title+" ("+Shell.MODES[pending.mode]+")\n"+(pending.mode==1 || pending.mode==5?value+"\n":"")+preview.scope()+"\nRun this?";
-        } catch(IllegalArgumentException bad) {return bad.getMessage()+"\n"+ask();}
+            return "Step "+(index+1)+" · "+pending.label+" ("+Shell.MODES[pending.mode]+")\n"+(pending.mode==1 || pending.mode==5?value+"\n":"")+preview.scope()+"\nRun this?";
+        } catch(IllegalArgumentException bad) {
+            if(pending.source!=Source.FRESH)return stop(bad.getMessage()+" Workflow closed.");
+            return bad.getMessage()+"\n"+ask();
+        }
     }
     private String second(long now) {
-        index=0;repeat=true;started=now;
+        index=0;repeat=true;previous=null;previousData=totals=null;started=now;
         return "Example 2 · "+describe(steps)+"\nRepeat the actions in order with different inputs.";
     }
 }

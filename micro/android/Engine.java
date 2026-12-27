@@ -184,6 +184,7 @@ final class Engine {
         private final boolean decimal;
         private final String document;
         private final Extra extra;
+        String categoryValues() {return op==Extra.TOTALS?extra.categoryValues():null;}
         private final Report report;
         Preview(int domain, String data, String question) {
             this.domain = domain;
