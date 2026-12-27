@@ -59,6 +59,16 @@ final class Ensemble {
         return vote(chars,grams,cutoff)==label ? names[label] : null;
     }
     static boolean blocked(String q) {return BLOCK.matcher(q).find();}
+    // A margin alone is insufficient for domains with sparse grouped validation.
+    static boolean strong(int d,String query,int candidate) {
+        if(candidate<0 || index(d,query,ExpertData.STRONG)!=candidate)return false;
+        return ExpertData.SUPPORT[d]>=5 || ("+"+Engine.EXAMPLES[d][candidate]).equals(Concepts.vote(query));
+    }
+    static boolean informative(String query) {
+        Set<String> words=new HashSet<>(Arrays.asList(query.split(" ")));
+        words.removeAll(STOP);
+        return words.size()>=2;
+    }
     static int index(int d,String query) {return index(d,query,1);}
     static synchronized int index(int d,String query,int cutoff) {
         if(d<1 || d>6 || query.length()>96) return -1;

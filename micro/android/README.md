@@ -4,6 +4,10 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.41
+
+Try **typical grocery purchases**. Pocket asks whether you mean Average or Median before considering the optional local expert. A missed request must match a whole-selection math pattern before the app can start Dory. The model must still agree with the operation. Accepting its suggestion asks for fresh numbers even after an earlier calculation. Review the values before Run.
+
 ## Version 0.40
 
 Try **Typical value: 1 2 9**. Tap **Average** or **Median**, or answer **first** or **second**. Check the inputs and tap **Run**. The mean is 4 and the median is 2. A bare yes cannot select either operation. You can also start with **Typical value** and answer **Median: 1 2 9**.
@@ -385,7 +389,7 @@ Use these commands by voice or keyboard. External actions and nickname changes r
 
 ### When to clarify
 
-[Calibration](calibrate.py) splits each mode's training rows into five folds. Each pair scores the held-out fold. The minimum normalized score gap across the two classifiers sets the strength of a matching vote. The build picks the lowest integer threshold with at least one agreement and no incorrect agreements above that threshold in these folds. The current threshold is 16 with 15 qualifying examples. This is a conservative heuristic with small support, not a probability estimate. A weaker agreement asks the owner to repeat the action by name. A bare yes cannot accept that hint.
+[Calibration](calibrate.py) groups identical token features across all six modes. Each group is held out together in six deterministic five-fold partitions. Both classifiers must agree in just one domain. The smaller normalized score gap sets the strength of a matching vote. The build picks the lowest positive integer margin above every observed error. Version 0.41 uses 16. A domain needs five distinct qualifying feature sets to rely on the margin alone. Below this engineering floor a strong concept vote or whole-request rule must corroborate the ensemble for direct input. Weaker hints require naming the action. These tiers are decision rules, not probability estimates.
 
 In the 60-phrase regression, 11 supported requests reached review without restating the action, 13 more reached review after the harness repeated the exact suggested name, six missed and all 30 negatives stopped. The harness supplies data and accepts matching suggestions. It does not simulate speech transcription errors.
 

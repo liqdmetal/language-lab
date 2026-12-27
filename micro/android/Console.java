@@ -1379,7 +1379,7 @@ public final class Console extends Activity {
         if((shell.missed() || answer.startsWith("Unsure.") || shell.suggesting() || !wasWaiting && shell.inferredInput())
                 && Engine.teachable(query))correction=query;
         if(!wasWaiting && shell.missed() && expertPrefs().getBoolean("on",false)
-                && ExpertCli.supported(query)) {escalate(query);return;}
+                && shell.shouldEscalate(query)) {escalate(query);return;}
         if(shell.clarifying()) {
             reply(answer);
             Clarification shown=shell.question();

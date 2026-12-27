@@ -32,6 +32,9 @@ final class Shell {
     private boolean expertOffer,missed,freshInput;
     private Router.Match learnedOffer;
     boolean missed() {return missed;}
+    boolean shouldEscalate(String query) {
+        return missed && !awaitingInput() && !reviewing() && !suggesting() && ExpertCli.escalatable(query);
+    }
     private String routeQuery="";
     void routing(Map<String,?> prefs,long elapsed) {routing=prefs;now=elapsed;}
     private void track(Router route,String query) {
@@ -206,6 +209,11 @@ final class Shell {
         String command=colon<0?input:input.substring(0,colon);
         if(command.length()>96)return answer;
         String q=Engine.key(command).replaceFirst("[?.]$","");
+        Clarification ambiguous=Clarification.typical(q,colon<0?null:input.substring(colon+1).trim());
+        if(ambiguous!=null) {
+            clear();missed=false;question=ambiguous;
+            return question.prompt();
+        }
         String action=Phrasing.match(q);
         if(action==null) {
             String vote=Concepts.vote(q);
@@ -228,6 +236,7 @@ final class Shell {
         String raw=input.trim(), q=Engine.key(raw).replaceFirst("[?.]$","");
         completedRoute=null;
         if(raw.isEmpty()) return "Type or say a command.";
+        boolean modelOffer=expertOffer && learnedOffer==null;
         if(expertOffer && (q.equals("yes") || q.equals("use suggestion")) &&
                 (now<routeTime || now-routeTime>=120000)) {
             dismissExpert();return "Expert suggestion expired. Ask again.";
@@ -243,6 +252,7 @@ final class Shell {
         plan=null;result="";
         if(!proposed.isEmpty() && (q.equals("yes")||q.equals("use suggestion"))) {
             if(!freshRoute())return staleRoute();
+            if(modelOffer)return askFresh(proposed,null);
             if(learnedOffer!=null && learnedOffer.second!=null) {current=0;data="";}
             raw=proposed; q=Engine.key(raw);
         } else if(waiting==0)track(null,"");
@@ -332,11 +342,20 @@ final class Shell {
                 int index=Ensemble.index(i,q);
                 if(index<0) continue;
                 if(!proposed.isEmpty()) {proposed="";break;}
-                strong=Ensemble.index(i,q,ExpertData.STRONG)==index;
+                strong=Ensemble.strong(i,q,index);
                 proposed=Engine.EXAMPLES[i][index];
             }
             if(!proposed.isEmpty()) {
-                if(strong || q.length()<=96 && proposed.equals(Phrasing.match(q))) {
+                String grammar=Phrasing.match(q);
+                if((grammar!=null && !grammar.equals(proposed)) || ExpertCli.conflicting(q)) {
+                    proposed="";
+                    return "Please specify a single operation.";
+                }
+                if(grammar==null && !Ensemble.informative(q)) {
+                    proposed="";
+                    return "Please specify the operation and the items to read.";
+                }
+                if(strong || grammar!=null) {
                     track(Router.candidate(q,proposed,nicknames,routing),q);
                     return askFresh(proposed,inline);
                 }

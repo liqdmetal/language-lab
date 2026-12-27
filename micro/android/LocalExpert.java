@@ -52,7 +52,7 @@ final class LocalExpert {
         return output.matches("(SUM|MEAN|MAX)\\n")?output.trim():"NONE";
     }
     String run(String query) throws Exception {
-        if(!installed() || !ExpertCli.supported(query))return "STOP";
+        if(!installed() || !ExpertCli.escalatable(query))return "STOP";
         if(cancelled)throw new InterruptedException();
         ProcessBuilder pb=new ProcessBuilder(runner.getAbsolutePath(),model.getAbsolutePath());
         pb.directory(cache).redirectError(new File("/dev/null"));

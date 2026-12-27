@@ -1,5 +1,15 @@
 # Pixel steering scorecard
 
+## Version 0.41 on Pixel 9 Pro
+
+Run **python -m micro.android.calibrate** from the repository root. The grouped folds produced 112 correct strong votes from 46 distinct feature sets and 305 correct weak votes out of 356. Repeated folds share examples and the cutoff was selected on these same predictions. These figures describe threshold selection only. Strong support by mode was 13 numbers, 15 web, 16 phone, 0 text, 2 dates and 0 spending. The five-pattern floor is a conservative design choice. Calibration simulates the integer voters, excluding application grammar and permissions.
+
+The existing synthetic benchmark completed 118 of 120 supported requests in 367 submissions. Of these, 105 went directly to input, 2 needed a choice and 11 needed explicit restatement. All 132 unsupported requests stopped. The inline variant went directly to review for 105 supported requests. Several wording rules were adjusted against these suites. Warm first-turn median was 622 microseconds, p95 1774 microseconds across 2400 samples. This excludes speech, UI and model startup. Standard debug APK 229846 bytes, optional runner APK 2798187 bytes.
+
+Run SteeringBench with **confidence** for a separate 21-case routing check. Three direct, three choice, one restatement, two simulated expert and twelve stop cases passed. For a live CPU test use **confidence LIB_DIR MODEL_AND_CACHE_DIR Sum** and repeat in a fresh process with **Maximum**. The directory must contain the verified Dory Q4_K_M as dory.gguf. Each test checks agreement, fresh input, simulated approval and the computed result.
+
+The live Pixel runs took 5257 ms for Sum and 5061 ms for Maximum. A single harness process attempting both was killed twice during the second call (exit 137 observed). The cause is unresolved. Separate invocations succeeded. This verifies the two routes individually and does not establish sustained model reliability or Android activity lifecycle behavior.
+
 ## Version 0.40 on Pixel 9 Pro
 
 Pass **clarify** as the only SteeringBench argument to run the clarification suite without stdin. Eight developer-written phrases, two answers each and three ways to supply data yielded 48 correct runs. The checks include invalid replies, stale and replaced data, cancellation, backgrounding, clock rollback and simulated explicit shortcut approval. The Android UI was exercised for a median calculation and a cancelled text question. Voice recognition and actual saving to Android preferences were not exercised.

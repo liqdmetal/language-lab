@@ -34,6 +34,14 @@ final class Clarification {
     private Clarification(Pair pair,String query,String inline) {
         this.pair=pair;this.query=query;this.inline=inline;
     }
+    // Resolve an ambiguous statistic locally before considering the optional expert.
+    private static final Pattern TYPICAL=Pattern.compile(
+        "typical (?:grocery |shopping |household |travel )?"
+        +"(?:bills|costs|purchases|prices|amounts|expenses|values|numbers|figures|charges|receipts|payments|fees)");
+    static Clarification typical(String q,String inline) {
+        Matcher m=REQUEST.matcher(q);
+        return m.matches() && TYPICAL.matcher(m.group(1)).matches()?new Clarification(Pair.CENTER,q,inline):null;
+    }
     static Clarification match(String q,String inline) {
         if(q.length()>96)return null;
         Matcher m=REQUEST.matcher(q);

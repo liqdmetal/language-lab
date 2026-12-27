@@ -19,6 +19,13 @@ public final class ExpertCli {
         +"sum total combine combined add mean average typical largest biggest highest maximum greatest "
         +"grocery groceries shopping household travel monthly weekly bills costs purchases prices amounts "
         +"expenses values numbers figures entries column items charges receipts payments fees").split(" ")));
+    static boolean conflicting(String q) {
+        int operations=0;
+        for(String word:q.split(" "))
+            if(word.matches("sum|combine|combined|add|mean|average|typical|largest|biggest|highest|maximum|greatest|minimum|median|range")
+                    && ++operations>1)return true;
+        return false;
+    }
     static boolean supported(String query) {
         if(!query.matches("[a-z ]{3,96}") || !eligible(query))return false;
         int operations=0;
@@ -29,6 +36,18 @@ public final class ExpertCli {
             if(word.matches("bills|costs|purchases|prices|amounts|expenses|values|numbers|figures|entries|column|items|charges|receipts|payments|fees"))object=true;
         }
         return operations==1 && object;
+    }
+
+    // Spend a model call only for an unambiguous whole-selection read.
+    // Label validation and the user's review remain independent of this gate.
+    private static final java.util.regex.Pattern WHOLE=java.util.regex.Pattern.compile(
+        "(?:please )?(?:(?:can|could|would) you )?(?:(?:show|give|tell) me |what is )?"
+        +"(?:the )?(?:sum|total|combine|combined|add|mean|average|largest|biggest|highest|maximum|greatest) "
+        +"(?:of )?(?:all (?:of )?)?(?:my |these |those |the )?(?:grocery |shopping |household |travel )?"
+        +"(?:bills|costs|purchases|prices|amounts|expenses|values|numbers|figures|entries|column|items|charges|receipts|payments|fees)"
+        +"(?: together)?(?: please)?");
+    static boolean escalatable(String q) {
+        return q.length()<=96 && WHOLE.matcher(q).matches() && supported(q);
     }
 
     static boolean agrees(String query,String action) {

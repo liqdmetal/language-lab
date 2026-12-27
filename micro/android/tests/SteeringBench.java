@@ -82,7 +82,7 @@ public final class SteeringBench {
             boolean cheapOffer=false;
             if(shell.missed()) {
                 String q=Engine.key(query);
-                if(!ExpertCli.supported(q))return stop?"stop":"miss";
+                if(!shell.shouldEscalate(q))return stop?"stop":"miss";
                 String action=shadow?cheap(q):null;
                 if(action==null)return "eligible";
                 shell.proposeExpert(q,action);
@@ -232,12 +232,74 @@ public final class SteeringBench {
         require(s.submit(q).contains("Median") && s.suggesting() && !s.clarifying(),"saved meaning");
         System.out.println("PASS clarification "+runs+" reviewed results, cancellation, expiry, data isolation and opt-in recall");
     }
+    private static void confidence(LocalExpert live,String target) throws Exception {
+        String[][] cases={
+            {"direct","combine my grocery purchases","Sum"},
+            {"direct","check the quantity of words","Count words"},
+            {"direct","length of this interval in days","Days between"},
+            {"ask","typical grocery purchases","Median"},
+            {"ask","typical household bills","Average"},
+            {"ask","show my typical payments","Median"},
+            {"repeat","what is the separation between extremes","Range"},
+            {"expert","combine all of my grocery purchases","Sum"},
+            {"expert","give me the highest of those payments","Maximum"},
+            {"stop","combine weekly expenses"},
+            {"stop","combine travel grocery expenses"},
+            {"stop","average maximum numbers"},
+            {"stop","what is the number"},
+            {"stop","show dates"},
+            {"stop","what about the average of my other list"},
+            {"stop","should i pick average or median for my grades"},
+            {"stop","handle my numbers better"},
+            {"stop","show my expense overview and send it to my boss"},
+            {"stop","typical value of my receipts except food: 1 2 9"},
+            {"stop","combine my payments except refunds"},
+            {"stop","add my costs then delete them"}
+        };
+        Map<String,Integer> counts=new TreeMap<>();
+        for(String[] row:cases) {
+            Shell s=new Shell();
+            if(live!=null && (!row[0].equals("expert") || !row[2].equals(target)))continue;
+            String q=row[1],answer=s.submit(q);
+            String path=s.shouldEscalate(q)?"expert":s.clarifying()?"ask":s.waitingForData()?"direct":
+                answer.startsWith("Unsure.")?"repeat":"stop";
+            require(path.equals(row[0]) && !s.reviewing() && !s.suggesting() && s.result().isEmpty(),q+" -> "+answer);
+            if(path.equals("direct"))require(answer.startsWith(row[2]+"\n"),answer);
+            if(path.equals("ask")) {
+                s.submit("yes");require(s.clarifying(),q);
+                require(s.submit(row[2]).startsWith(row[2]+"\n"),q);
+            }
+            if(path.equals("repeat"))require(answer.startsWith("Unsure. Say "+row[2]),q);
+            if(path.equals("expert")) {
+                s.proposeExpert(q,"Average");require(!s.suggesting(),"disagreeing model");
+                String label=row[2];
+                if(live!=null) {
+                    long start=System.nanoTime();
+                    label=live.run(q);
+                    System.out.println("CPU expert "+q+" -> "+label+" ms="+(System.nanoTime()-start)/1000000);
+                    require(label.equals(row[2]),"model mismatch");
+                }
+                s.proposeExpert(q,label);require(s.suggesting() && !s.reviewing(),"matching model");
+                s.submit("yes");require(s.waitingForData() && !s.reviewing(),"fresh data");
+                s.submit(DATA[1]);require(s.reviewing() && s.result().isEmpty(),"approval");
+                require(s.submit("run").endsWith("\n"+result(row[2])),"value");
+            }
+            counts.put(path,counts.getOrDefault(path,0)+1);
+        }
+        if(live!=null)require(counts.getOrDefault("expert",0)==1,"expected one live case");
+        Shell prior=approved(1);
+        String q="combine all of my grocery purchases";
+        prior.submit(q);require(prior.shouldEscalate(q),"previous context");
+        prior.proposeExpert(q,"Sum");prior.submit("yes");
+        require(!prior.reviewing() && prior.waitingForData(),"model reused prior selection");
+        System.out.println("PASS confidence "+counts+(live==null?" (model labels simulated)":" (live CPU labels)"));
+    }
     private static int sink;
     static long route(Case c,boolean shadow) {
         long start=System.nanoTime();
         Shell shell=new Shell();
         String reply=shell.submit(c.query);
-        boolean candidate=shell.missed() && ExpertCli.supported(Engine.key(c.query));
+        boolean candidate=shell.shouldEscalate(Engine.key(c.query));
         if(shadow && candidate) {
             String q=Engine.key(c.query),action=cheap(q);
             if(action!=null)reply=shell.proposeExpert(q,action);
@@ -247,6 +309,11 @@ public final class SteeringBench {
         return elapsed;
     }
     public static void main(String[] args) throws Exception {
+        if(args.length>0 && args[0].equals("confidence")) {
+            if(args.length!=1 && args.length!=4)throw new IllegalArgumentException("confidence [libDir modelAndCacheDir Sum|Maximum]");
+            confidence(args.length==1?null:new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2])),args.length==1?"":args[3]);
+            return;
+        }
         if(args.length>0 && args[0].equals("clarify")) {clarify();return;}
         if(args.length>0 && args[0].equals("context")) {context();return;}
         List<Case> cases=new ArrayList<>();

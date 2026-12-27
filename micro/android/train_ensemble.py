@@ -106,7 +106,8 @@ def render():
     print('    static final String STOP = "' + STOP + '";')
     print('    static final String SHA = "' + digest + '";')
     print("    static final int ROWS = "+str(len(seen))+";")
-    print("    static final int STRONG = "+str(cutoff)+"; // "+str(support)+" out-of-fold matches")
+    print("    static final int STRONG = "+str(cutoff)+";")
+    print("    static final int[] SUPPORT = {0,"+",".join(map(str, support))+"};")
     emit(training_groups())
     print("    static final String[] MODELS = {")
     for blob in blobs:
