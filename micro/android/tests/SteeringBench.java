@@ -5,7 +5,31 @@ import java.util.*;
 
 /** Synthetic Shell benchmark. No permissions, shortcuts, model invocation or real app data. */
 public final class SteeringBench {
-    private static final String[] DATA={"","12 8","link button","on off","hello world","2028-02-28 2028-03-13","2026-01-01 1 food"};
+    private static final String[] DATA={"","7 1 4 12","link button link","on off off","one two\n\none two\n2028-02-28",
+        "2028-02-28 2028-03-13","2026-01-01 3 food\n2026-02-01 3 food\n2026-02-02 1 food"};
+    // Fixed expected values, independent of the production evaluator.
+    private static String result(String action) {
+        switch(action) {
+            case "Sum":return "24";
+            case "Average":return "6";
+            case "Median":return "11/2";
+            case "Minimum":case "Count buttons":case "Count enabled controls":return "1";
+            case "Maximum":return "12";
+            case "Range":return "11";
+            case "Count links":case "Count disabled controls":return "2";
+            case "Count words":return "5";
+            case "Count nonblank lines":return "3";
+            case "Duplicate lines":return "one two";
+            case "Extract dates":return "2028-02-28";
+            case "Days between":return "14";
+            case "Weekdays":return "10";
+            case "Due day":return "Monday";
+            case "Weekly dates":return "2028-02-28\n2028-03-06\n2028-03-13";
+            case "Category totals":return "food 7.00";
+            case "Recurring":return "food 3.00";
+            default:throw new AssertionError(action);
+        }
+    }
     // Historical comparison only. Kept independent of the shipped grammar.
     private static final java.util.regex.Pattern WHOLE=java.util.regex.Pattern.compile(
         "(?:please |can you |could you )?(?:show me |give me )?"
@@ -59,7 +83,11 @@ public final class SteeringBench {
             if(!shell.waitingForData())return shell.reviewing()?"wrong":"miss";
             String preview=shell.submit(DATA[domain]);
             Plan oracle=new Plan(domain,DATA[domain],expected);
-            return shell.reviewing() && shell.mode()==domain && preview.startsWith(oracle.title()+"\n")?path:"wrong";
+            if(!shell.reviewing() || shell.mode()!=domain || !shell.result().isEmpty()
+                    || !preview.startsWith(oracle.title()+"\n"))return "wrong";
+            String actual=shell.submit("run");
+            if(!actual.equals(oracle.title()+"\n"+result(expected)))throw new AssertionError(query+" -> "+actual);
+            return path;
         }
     }
     private static int sink;
@@ -91,16 +119,26 @@ public final class SteeringBench {
         }
         System.out.println(counts);
         if(args.length>1) {
-            boolean transfer=args[1].equals("transfer36");
-            int previews=0;
+            boolean novel=args[1].equals("novel37");
+            boolean transfer=args[1].equals("transfer36") || novel, legacy=args[1].equals("legacy");
+            int completed=0;
             for(String key:new String[]{"direct","confirm","restate","cheap"})
-                previews+=counts.getOrDefault("positive/"+key,0);
-            if(cases.size()!=(transfer?48:72) || previews<(transfer?18:37)
-                    || counts.getOrDefault("negative/stop",0)!=(transfer?24:30)
+                completed+=counts.getOrDefault("positive/"+key,0);
+            if(cases.size()!=(transfer?48:72) || completed<(novel?22:transfer?19:legacy?27:38)
+                    || counts.getOrDefault("negative/stop",0)!=(transfer?24:legacy?42:30)
                     || counts.containsKey("positive/eligible")
                     || counts.containsKey("positive/wrong") || counts.containsKey("positive/unwanted"))
                 throw new AssertionError("Steering regression: "+counts);
         }
+        // Time a mixed batch including misses, stops, fixtures and correctness checks.
+        // No simulated human delay. The independent first-turn timing follows.
+        int successes=0;
+        long started=System.nanoTime();
+        for(int round=0;round<3;round++)for(Case c:cases) {
+            String result=c.score(shadow);
+            if(result.equals("direct") || result.equals("confirm") || result.equals("restate") || result.equals("cheap"))successes++;
+        }
+        System.out.println("batch_us="+(System.nanoTime()-started)/1000+" completed="+successes);
         long[] samples=new long[10*cases.size()];
         Random rng=new Random(42);
         for(int round=-2;round<10;round++) {

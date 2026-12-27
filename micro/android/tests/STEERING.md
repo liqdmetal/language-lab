@@ -1,5 +1,26 @@
 # Pixel steering scorecard
 
+## Version 0.37 on Pixel 9 Pro
+
+The new [harness](SteeringBench.java) supplies fixed synthetic selections and checks the actual result after simulated approval against explicit expected values for 20 actions. Each supported request starts with a fresh Shell. A cooperative test user confirms only matching offers and explicitly repeats correct hints. These figures exclude speech, Android activity routing, user delay, and live data. They measure constrained tool use, not general reasoning.
+
+| Supported completions | 0.36 | 0.37 |
+| --- | ---: | ---: |
+| Development | 37/42 | 38/42 |
+| Transfer | 18/24 | 19/24 |
+| Legacy | 24/30 | 27/30 |
+| [Additional wording](novel37.tsv) | 11/24 | 22/24 |
+| Total | 90/120 | 106/120 |
+| Unsupported requests stopped | 119/120 | 120/120 |
+
+The earlier three suites guided development. The last set was written by the same developer after fitting the concept voter. One unsupported request about rows with dates exposed an unwanted suggestion in both initial runs. The final version blocks the word ?with? in the learned ensemble and retains exact supported phrases in the separate grammar. All four sets are regression tests. No independent or representative sample is claimed.
+
+Of 106 successes, 7 went directly to data entry, 68 needed confirmation and 31 needed restatement. Fourteen requests were missed. None escalated to 4B. The new fallback groups synonymous tokens, rejects unknown content and looks up a sorted concept key learned from existing training labels. Disagreements and explicitly ambiguous keys abstain. A leave-one-out check on training data chose a minimum of two supporting examples for a confirmation, with 44 qualifying held-out training predictions. A singleton can only prompt restatement. This threshold is not a probability estimate.
+
+The combined 240-case run on the Pixel measured 0.871 ms median and 2.834 ms p95 for the warm first turn across 2,400 decisions. Three additional passes through the complete mixed suite took 798.275 ms for 318 successful reads, or 2.51 ms of batch wall time per success including stops, misses, fixtures and checks. This is not user-facing latency. The phone was AC powered, so energy per task was not measured. The 221,654-byte standard APK and 2,789,995-byte optional APK stayed the same size as 0.36. Compressed DEX grew from 209,232 to 211,045 bytes. The fixed suite delivered 47.8 successes per 100,000 standard APK bytes, up from 40.6. This ratio only compares these builds on this exact suite.
+
+Use the reproduction commands below with mode **base** for both builds. Omit the second argument for comparisons. For the combined result concatenate steering.tsv, transfer36.tsv, ensemble_holdout.tsv, scope_rejections.tsv and novel37.tsv in that order. The build checks the four suites separately.
+
 ## Version 0.36 on Pixel 9 Pro
 
 Measured on the same phone with the same test harness against the installed 0.35 and 0.36 APKs. Each case starts with a fresh Shell. Correct means a matching mode and preview title after supplying synthetic input and cooperating with clarifications. The benchmark does not cover speech, Android activity routing, personalized data or general reasoning.

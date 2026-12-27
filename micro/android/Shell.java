@@ -116,7 +116,15 @@ final class Shell {
         if(!missed || input.length()>96)return answer;
         String q=Engine.key(input).replaceFirst("[?.]$","");
         String action=Phrasing.match(q);
-        if(action==null)return answer;
+        if(action==null) {
+            String vote=Concepts.vote(q);
+            if(vote==null)return answer;
+            action=vote.substring(1);
+            if(vote.charAt(0)=='?') {
+                missed=false;
+                return "Unsure. Say "+action+" if that is what you meant.";
+            }
+        }
         if(action.equals("Sum") || action.equals("Average") || action.equals("Maximum")) {
             String offer=proposeExpert(q,action);
             if(!suggesting())return answer;

@@ -4,6 +4,12 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.37
+
+After earlier routes miss, the [concept voter](Concepts.java) can recognize equivalent wording using [groups of related terms and the ensemble training examples](concepts.py). Try **Check the quantity of words**. Confirm a suggestion and supply fresh data. Weaker matches ask for the command by name, as in **What is the separation between extremes** followed by **Range**. A yes cannot approve that hint. Requests with unsupported filters such as **Tally nonempty rows with dates** should stop.
+
+The [steering benchmark](tests/STEERING.md) now verifies final answers for 20 read operations with synthetic data.
+
 ## Version 0.36
 
 When an ordinary request misses the existing experts and personal shortcuts, Pocket can now offer a read using shared phrasing rules. Try **Could you give me my word tally**, **Show the category totals please** or **Combine my household bills**. Confirm the suggestion, supply fresh data and review before running. Only supply the values to include. No filtering, calendar lookup or access to accounts is implied.

@@ -42,8 +42,11 @@ java -cp "$out/classes" lab.pocket.AvailabilityChecks
 java -cp "$out/classes" lab.pocket.ProtectionChecks
 java -cp "$out/classes" lab.pocket.WorkStyleChecks
 mkdir -p "$out/eval"
-javac --release 8 -cp "$out/classes" -d "$out/eval" "$dir/tests/EvalExperts.java" "$dir/tests/SteeringBench.java" "$dir/tests/PhrasingChecks.java"
+javac --release 8 -cp "$out/classes" -d "$out/eval" "$dir/tests/EvalExperts.java" "$dir/tests/SteeringBench.java" "$dir/tests/PhrasingChecks.java" "$dir/tests/ConceptChecks.java"
 java -cp "$out/classes:$out/eval" lab.pocket.PhrasingChecks
+java -cp "$out/classes:$out/eval" lab.pocket.ConceptChecks
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base novel37 <"$dir/tests/novel37.tsv" >"$out/eval/novel37.log"
+tail -3 "$out/eval/novel37.log"
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base transfer36 <"$dir/tests/transfer36.tsv" >"$out/eval/transfer36.log"
 tail -2 "$out/eval/transfer36.log"
 for mode in base shadow; do
@@ -53,6 +56,8 @@ done
 cat "$dir/tests/ensemble_holdout.tsv" "$dir/tests/scope_rejections.tsv" >"$out/eval/cases.tsv"
 java -cp "$out/classes:$out/eval" lab.pocket.EvalExperts <"$out/eval/cases.tsv" >"$out/eval/results.tsv"
 tail -6 "$out/eval/results.tsv"
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base legacy <"$out/eval/cases.tsv" >"$out/eval/legacy.log"
+tail -2 "$out/eval/legacy.log"
 java -cp "$D8_JAR" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" "$out/classes/lab/pocket/"*.class
 aapt2 compile --dir "$dir/res" -o "$out/resources.zip"
 aapt2 link -o "$out/base.apk" --manifest "$dir/AndroidManifest.xml" -I "$ANDROID_JAR" "$out/resources.zip"

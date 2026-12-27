@@ -1,0 +1,48 @@
+1	Minimum	could you get the cheapest cost here
+1	Median	show me the middle figure please
+1	Range	what is the separation between extremes
+1	Maximum	tell me the priciest purchase
+2	Count links	tell me the quantity of hyperlinks
+2	Count buttons	can you give me the quantity of buttons
+2	Count links	how many clickable urls do we have here
+2	Count buttons	check my push button count
+3	Count enabled controls	what quantity of toggles are live
+3	Count disabled controls	how many settings do we have turned off
+3	Count disabled controls	give the number of inactive switches
+3	Count enabled controls	show the tally of running settings
+4	Count words	check the quantity of words
+4	Duplicate lines	which lines occur more than once
+4	Extract dates	could you pull the dates from my note
+4	Count nonblank lines	give me the tally of nonempty rows
+5	Days between	tell me the duration in days
+5	Weekdays	what quantity of weekdays do we have
+5	Weekly dates	give me dates every week please
+5	Days between	how far is the deadline from today
+6	Category totals	can you show the breakdown of spending per group
+6	Recurring	which bills recur
+6	Category totals	please give me total costs per group
+6	Recurring	which expenses happen regularly
+1	-	show me the middle figure when unsorted
+1	-	tell me the priciest purchase by month
+1	-	could you get the cheapest cost in dollars
+1	-	what is the separation between extremes without outliers
+2	-	tell me the quantity of hyperlinks to videos
+2	-	check my broken push button count
+2	-	how many clickable urls are ads
+2	-	quantity of buttons excluding menus
+3	-	how many settings turned off automatically
+3	-	give the number of inactive switches in airplane mode
+3	-	turn on the running settings
+3	-	show the tally of running settings per app
+4	-	check the quantity of words per line
+4	-	which lines occur more than once ignoring punctuation
+4	-	could you pull dates from my note after june
+4	-	tally nonempty rows with dates
+5	-	tell me the duration in business days
+5	-	give me dates every week except holidays
+5	-	what quantity of weekdays are bank holidays
+5	-	remind me every week
+6	-	show the breakdown of spending per location
+6	-	which bills recur quarterly
+6	-	total costs per group minus tax
+6	-	which expenses recurred in august

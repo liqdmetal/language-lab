@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 /** Two independently fitted voters per mode. Their only output is a shortcut suggestion. */
 final class Ensemble {
     private static final Set<String> STOP=new HashSet<>(Arrays.asList(ExpertData.STOP.split(" ")));
-    private static final Pattern BLOCK=Pattern.compile("\\b(no|not|never|only|except|without|exclude|excluding|and|or|then|first|last|hidden|send|email|delete|share|pay|post|save|cancel|transfer|upload|remove|change|disable|enable|open|copy|export|click|tap|turn|forward|ignore|instead|after|before|just|unique)\\b");
+    private static final Pattern BLOCK=Pattern.compile("\\b(no|not|never|only|except|with|without|exclude|excluding|and|or|then|first|last|hidden|send|email|delete|share|pay|post|save|cancel|transfer|upload|remove|change|disable|enable|open|copy|export|click|tap|turn|forward|ignore|instead|after|before|just|unique)\\b");
     private static final Ensemble[] modes=new Ensemble[7];
     private final String[] names;
     private final Map<String,byte[]> tokens,grams;
