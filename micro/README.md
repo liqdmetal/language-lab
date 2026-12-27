@@ -38,7 +38,7 @@ For the interactive example, ask for the total and check the preview before appr
 | browser | link, button, other | LINKS, BUTTONS |
 | phone | Boolean enabled flags | ENABLED, DISABLED |
 
-These are read-only snapshots. There is no live browser, phone or workbook control. The original Excel app still runs separately.
+These are read-only snapshots. The [observation adapters and deferred review queue](REVIEW.md) can inspect a Playwright region or imported phone dump. There is no click, tap or workbook control. The original Excel app still runs separately.
 
 ## First recorded trial
 

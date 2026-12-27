@@ -6,3 +6,4 @@ fire-sum
 lanes/inspect
 lanes/.poly/
 lanes/baml_client/
+*.sqlite*
