@@ -365,14 +365,14 @@ public final class Console extends Activity {
                 refreshDue();
                 for(Schedule s:Prompts.all(this))if(s.name.equals(name) && s.due!=0) {
                     if(s.briefing()) {
-                        if(entry.length()>0 || shell.reviewing() || shell.waitingForData()) {
+                        if(entry.length()>0 || shell.reviewing() || shell.awaitingInput()) {
                             line("Finish or cancel your current request first.",DIM);return;
                         }
                         staff("brief me","brief me");
                     } else if(s.personal()) {
                         askChange("Mark this reminder done?\n"+name,()->Prompts.reviewed(this,name));
                     } else {
-                        if(entry.length()>0 || shell.reviewing() || shell.waitingForData()) {
+                        if(entry.length()>0 || shell.reviewing() || shell.awaitingInput()) {
                             line("Finish or cancel your current request first.",DIM);return;
                         }
                         memory("run routine "+name);
@@ -1060,7 +1060,7 @@ public final class Console extends Activity {
         boolean empty=entry.length()==0;
         quiet.setText(automaticCard?"Quiet today":"Later");
         quiet.setVisibility((automaticCard || offered!=null && wake==null) && empty?View.VISIBLE:View.GONE);
-        send.setText(empty?(shortcut!=null?shortcutTitle:shell.reviewing()?"Run":shell.suggesting()?"Use":shell.inferredInput()?"Cancel":"Help"):"Enter");
+        send.setText(empty?(shortcut!=null?shortcutTitle:shell.reviewing()?"Run":shell.suggesting()?"Use":(shell.clarifying() || shell.inferredInput())?"Cancel":"Help"):"Enter");
         context.setVisibility(dueCount>0 || !shell.context().equals("No active data")?View.VISIBLE:View.GONE);
         context.setClickable(dueCount>0);
         context.setTextColor(dueCount>0?GREEN:DIM);
@@ -1295,7 +1295,7 @@ public final class Console extends Activity {
         stopExpert();
         if(raw.length()>32768){line("Input is too long. Use Tools for files.",DIM);return;}
         if(!raw.isEmpty() && raw.trim().isEmpty()) return;
-        if(raw.isEmpty()) raw=shell.reviewing()?"run":shell.suggesting()?"yes":shell.inferredInput()?"cancel":"help";
+        if(raw.isEmpty()) raw=shell.reviewing()?"run":shell.suggesting()?"yes":(shell.clarifying() || shell.inferredInput())?"cancel":"help";
         if(!previousShellTurn)shell.forgetReference();
         previousShellTurn=false;
         generation++;
@@ -1309,33 +1309,33 @@ public final class Console extends Activity {
         String query=Engine.key(raw).replaceFirst("[?.]$","");
         stopCalendar();
         stopProtection();
-        if(query.equals("stop schedule protection") && !shell.waitingForData() && !exchange.waiting() && !workflow.active()) {
+        if(query.equals("stop schedule protection") && !shell.awaitingInput() && !exchange.waiting() && !workflow.active()) {
             reply("Schedule protection off. Tasks and calendar unchanged.");return;
         }
-        if(!workflow.active() && !shell.waitingForData() && !exchange.waiting()) {
+        if(!workflow.active() && !shell.awaitingInput() && !exchange.waiting()) {
             if(WorkStyle.handles(query)) {preferences(query);return;}
             if(Protection.handles(query) || Availability.handles(query)) {calendarAgenda(query);return;}
             if(calendarRequest!=null && (query.equals("refresh agenda") || query.equals("replan my day"))) {
                 calendarAgenda("refresh agenda");return;
             }
         }
-        if(!workflow.active() && !shell.waitingForData() && !exchange.waiting() && Agenda.handles(query)) {
+        if(!workflow.active() && !shell.awaitingInput() && !exchange.waiting() && Agenda.handles(query)) {
             agenda(query);return;
         }
-        if(!workflow.active() && !shell.waitingForData() && !exchange.waiting() && MissionBoard.handles(query)) {
+        if(!workflow.active() && !shell.awaitingInput() && !exchange.waiting() && MissionBoard.handles(query)) {
             coordinate(query);return;
         }
-        if(!workflow.active() && !shell.waitingForData() && !exchange.waiting() && PlanChoices.handles(query)) {
+        if(!workflow.active() && !shell.awaitingInput() && !exchange.waiting() && PlanChoices.handles(query)) {
             planSetting(query);return;
         }
-        if(!shell.waitingForData() && !exchange.waiting() && workflow.handles(query)) {
+        if(!shell.awaitingInput() && !exchange.waiting() && workflow.handles(query)) {
             suggestion=null;offered=null;workflow(raw);return;
         }
-        if(!shell.waitingForData() && query.equals("hands free")) {handsFree();return;}
+        if(!shell.awaitingInput() && query.equals("hands free")) {handsFree();return;}
         Offered card=offered;offered=null;
         FollowUp last=suggestion;
         suggestion=null;
-        if(!shell.waitingForData()) {
+        if(!shell.awaitingInput()) {
             if(crossExpert(raw,query))return;
             if(query.matches("enable expert|disable expert|expert help|expert status|import expert|remove expert")) {expertSetting(query);return;}
             if(Router.handles(query)) {routing(query);return;}
@@ -1345,15 +1345,15 @@ public final class Console extends Activity {
             FollowUp.Request request=FollowUp.parse(query);
             if(request!=null) {staff(raw,query,last,request,card);return;}
         }
-        if(!shell.waitingForData() && Staff.handles(query)) {staff(raw,query,null,null,card);return;}
-        if(!shell.waitingForData() && schedule(Schedule.normalize(query)))return;
-        if((!shell.waitingForData() || shell.inferredInput()) && query.startsWith("i meant ")) {
+        if(!shell.awaitingInput() && Staff.handles(query)) {staff(raw,query,null,null,card);return;}
+        if(!shell.awaitingInput() && schedule(Schedule.normalize(query)))return;
+        if((!shell.awaitingInput() || shell.inferredInput()) && query.startsWith("i meant ")) {
             shell.submit("cancel");controls();
             try {ownerReview(Owner.correct(previous,query,shortcuts.getAll()));}
             catch(IllegalArgumentException e) {reply(e.getMessage());}
             return;
         }
-        if(!shell.waitingForData() && Memory.handles(Engine.key(raw).replaceFirst("[?.]$",""))) {
+        if(!shell.awaitingInput() && Memory.handles(Engine.key(raw).replaceFirst("[?.]$",""))) {
             memory(raw);return;
         }
         if(raw.trim().matches("(?i)/?clear[?.]?")) {history.removeAllViews();resetWindow();}
@@ -1361,14 +1361,14 @@ public final class Console extends Activity {
         Map<String,?> prefs=shortcuts.getAll();
         shell.nicknames(prefs);
         shell.routing(routes().getAll(),SystemClock.elapsedRealtime());
-        if(!shell.waitingForData()) {
+        if(!shell.awaitingInput()) {
             try {
                 Owner action=Owner.parse(raw.trim(),prefs,shell.result());
                 if(action!=null) {shell.submit("cancel");ownerReview(action);return;}
             } catch(IllegalArgumentException e) {shell.submit("cancel");reply(e.getMessage());return;}
         }
         boolean running=shell.reviewing() && query.matches("run|confirm|yes");
-        boolean wasWaiting=shell.waitingForData();
+        boolean wasWaiting=shell.awaitingInput();
         previousShellTurn=true;
         String answer=shell.submit(raw);
         Router done=shell.takeCredit();
@@ -1380,7 +1380,19 @@ public final class Console extends Activity {
                 && Engine.teachable(query))correction=query;
         if(!wasWaiting && shell.missed() && expertPrefs().getBoolean("on",false)
                 && ExpertCli.supported(query)) {escalate(query);return;}
-        if(done!=null && done.candidate!=null) {
+        if(shell.clarifying()) {
+            reply(answer);
+            Clarification shown=shell.question();
+            LinearLayout choices=new LinearLayout(this);
+            choices.setPadding(0,dp(16),0,0);
+            for(boolean first:new boolean[]{true,false}) {
+                String label=shown.label(first);
+                cell(choices,button(label,false,v->{
+                    if(shell.question()==shown && entry.length()==0)submit(label);
+                }),1);
+            }
+            history.addView(choices);
+        } else if(done!=null && done.candidate!=null) {
             long shown=SystemClock.elapsedRealtime();
             answer("Result",answer,answer,"Save phrase",()->savePhrase(done,shown));
         } else if(done!=null && done.canLearn()) {
@@ -1500,7 +1512,7 @@ public final class Console extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if(Prompts.OPEN.equals(intent.getAction()) && (pendingMemory==null || !pendingMemory.isShowing()) && entry.length()==0
-                && !shell.reviewing() && !shell.waitingForData())due();
+                && !shell.reviewing() && !shell.awaitingInput())due();
     }
     @Override protected void onResume() {super.onResume();resumed=true;tick.run();if(focusScreen)liveClock.run();}
     @Override protected void onPause() {

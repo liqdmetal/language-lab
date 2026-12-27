@@ -4,6 +4,14 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.40
+
+Try **Typical value: 1 2 9**. Tap **Average** or **Median**, or answer **first** or **second**. Check the inputs and tap **Run**. The mean is 4 and the median is 2. A bare yes cannot select either operation. You can also start with **Typical value** and answer **Median: 1 2 9**.
+
+The [clarification rules](Clarification.java) cover seven pairs of operations across six data types. Other examples include **Check the amount of text**, **Count switches by state**, **Count clickable items**, **Calculate the day count** and **Show my expense overview**. Each question starts with fresh data and expires in two minutes, including final review. Cancel before replacing supplied data.
+
+With **enable routing**, an eligible completed request can offer **Save phrase**. Review and confirm Save to associate the phrase alone with your choice on this device. Try **Typical value** again without inline data to use that shortcut. Cancel the dialog to leave it unsaved. This action does not train a model or store the selection.
+
 ## Version 0.39
 
 Try **Sum 7 1 4 12**, tap **Run**, then ask **What about the average?** Pocket shows the same four inputs and asks for approval again. The answer is 6. After counting enabled switches in a supplied list, try **How many are off?**

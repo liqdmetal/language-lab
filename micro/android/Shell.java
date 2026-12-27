@@ -14,6 +14,10 @@ final class Shell {
     private int current,waiting;
     private String data="",requested="",proposed="";
     private Plan plan;
+    private Clarification question;
+    Clarification question() {return question;}
+    boolean clarifying() {return question!=null;}
+    boolean awaitingInput() {return clarifying() || waitingForData();}
     private String result="";
     private Map<String,?> nicknames=Collections.emptyMap();
     private Map<String,?> routing=Collections.emptyMap();
@@ -86,13 +90,13 @@ final class Shell {
 
     boolean reviewing() {return plan!=null;}
     String proposeExpert(String query,String action) {
-        if(reviewing() || waitingForData() || suggesting() || !ExpertCli.agrees(query,action))return "Please rephrase.";
+        if(reviewing() || awaitingInput() || suggesting() || !ExpertCli.agrees(query,action))return "Please rephrase.";
         proposed=action;expertOffer=true;
         track(Router.candidate(query,action,nicknames,routing,true),query);
         return action+" for all values. Use it?";
     }
     boolean dismissExpert() {
-        if(inferredInput()) {clear();return true;}
+        if(clarifying() || freshInput && (waitingForData() || reviewing())) {clear();return true;}
         if(!expertOffer)return false;
         proposed="";expertOffer=false;freshInput=false;track(null,"");return true;
     }
@@ -100,7 +104,7 @@ final class Shell {
     String context() {return current==0?"No active data":MODES[current]+" in memory";}
     String clear() {
         track(null,"");completedRoute=null;expertOffer=false;freshInput=false;
-        referable=reusing=false;
+        question=null;referable=reusing=false;
         current=waiting=0; data=requested=proposed=result=""; plan=null;
         return "Cleared. What can I help with?";
     }
@@ -144,7 +148,34 @@ final class Shell {
         return result;
     }
 
+    private String resolve(String input) {
+        Clarification choice=question;
+        String raw=input.trim();
+        String q=Engine.key(raw).replaceFirst("[?.]$","");
+        if(q.matches("cancel|no|neither|/?clear|/?help")) {
+            clear();
+            return submitBase(q.equals("neither")?"cancel":q);
+        }
+        if(now<routeTime || now-routeTime>=120000) {
+            clear();return "Question expired. Ask again.";
+        }
+        int colon=raw.indexOf(':');
+        String action=choice.choose(colon<0?q:Engine.key(raw.substring(0,colon)));
+        if(action==null)return choice.prompt();
+        String selection=choice.inline;
+        if(colon>=0) {
+            if(selection!=null && !selection.isEmpty())return "Cancel before replacing the selection.\n"+choice.prompt();
+            selection=raw.substring(colon+1).trim();
+        }
+        question=null;
+        long started=routeTime;
+        track(Router.candidate(choice.query,action,nicknames,routing),choice.query);
+        routeTime=started;
+        return askFresh(action,selection);
+    }
+
     String submit(String input) {
+        if(clarifying())return resolve(input);
         boolean available=referable;
         referable=false;
         if(!waitingForData() && input.length()<=96) {
@@ -291,6 +322,11 @@ final class Shell {
             proposed="";
         }
         if(d==0) {
+            Clarification choice=Clarification.match(q,inline);
+            if(choice!=null) {
+                clear();question=choice;
+                return choice.prompt();
+            }
             boolean strong=false;
             for(int i=1;i<MODES.length;i++) {
                 int index=Ensemble.index(i,q);

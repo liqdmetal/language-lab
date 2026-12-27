@@ -1,5 +1,11 @@
 # Pixel steering scorecard
 
+## Version 0.40 on Pixel 9 Pro
+
+Pass **clarify** as the only SteeringBench argument to run the clarification suite without stdin. Eight developer-written phrases, two answers each and three ways to supply data yielded 48 correct runs. The checks include invalid replies, stale and replaced data, cancellation, backgrounding, clock rollback and simulated explicit shortcut approval. The Android UI was exercised for a median calculation and a cancelled text question. Voice recognition and actual saving to Android preferences were not exercised.
+
+On the four existing synthetic suites, 105 requests went to data entry directly, 11 required restating the command and two required a choice. Two missed. Successful tasks still took 367 submissions in total. The harness supplies the intended operation as the answer to each question. All 132 unsupported requests stopped, including the separate scope checks. The inline variant reached review immediately for 105 supported cases. First-turn median 689 microseconds and p95 2811 microseconds across 2400 warm samples exclude speech and UI. Standard debug APK 229846 bytes. Optional runner APK 2798187 bytes.
+
 ## Version 0.39 on Pixel 9 Pro
 
 The four text suites guided changes to the grammar. These are regression results. They cannot estimate accuracy on unseen speech. A weak ensemble match can ask for fresh input when an independent whole-request grammar agrees. The trained weights are unchanged.

@@ -11,7 +11,11 @@ public final class EvalExperts {
     static String route(String q,int d,String expected) {
         Shell s=new Shell();
         String reply=s.submit(q);
-        if(reply.startsWith("Unsure.")) {
+        if(s.clarifying()) {
+            if(expected.equals("-"))return "unexpected question";
+            reply=s.submit(expected);
+            if(s.clarifying())return "wrong choices";
+        } else if(reply.startsWith("Unsure.")) {
             if(expected.equals("-") || !reply.equals("Unsure. Say "+expected+" if that is what you meant."))return "wrong hint";
             clarified++;
             reply=s.submit(expected);

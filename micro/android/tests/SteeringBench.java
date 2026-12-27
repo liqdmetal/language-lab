@@ -64,7 +64,7 @@ public final class SteeringBench {
             String preview=shell.submit(query+": "+DATA[domain]);
             if(!shell.reviewing()) {
                 if(shell.suggesting() || shell.waitingForData())return "unexpected";
-                if(expected.equals("-"))return preview.startsWith("Unsure.")?"unexpected":"stop";
+                if(expected.equals("-"))return shell.clarifying() || preview.startsWith("Unsure.")?"unexpected":"stop";
                 return "defer";
             }
             // Supplying data must never promote a hint or a missed request.
@@ -90,10 +90,13 @@ public final class SteeringBench {
                 if(stop || !expected.equals(action))return "unwanted";
                 cheapOffer=true;
             }
-            if(stop)return shell.reviewing() || shell.waitingForData() || shell.suggesting()
+            if(stop)return shell.clarifying() || shell.reviewing() || shell.waitingForData() || shell.suggesting()
                 || first.startsWith("Unsure.")?"unwanted":"stop";
             String path="direct";
-            if(cheapOffer) {path="cheap";send(shell,"yes");}
+            if(shell.clarifying()) {
+                path="clarify";
+                first=send(shell,expected);
+            } else if(cheapOffer) {path="cheap";send(shell,"yes");}
             else if(first.startsWith("Unsure.")) {
                 if(!first.equals("Unsure. Say "+expected+" if that is what you meant."))return "wrong";
                 path="restate";send(shell,expected);
@@ -165,6 +168,70 @@ public final class SteeringBench {
             for(int domain=1;domain<=6;domain++)stopped(approved(domain),q);
         System.out.println("PASS context "+examples.length+" approved follow-ups, 9 context guards each, 48 scope stops");
     }
+    private static void require(boolean ok,String why) {if(!ok)throw new AssertionError(why);}
+    private static void clarify() {
+        String[][] examples={
+            {"1","work out the typical value","Average","Median"},
+            {"1","show me the middle figure please","Average","Median"},
+            {"1","what is the extreme value","Minimum","Maximum"},
+            {"2","count clickable items","Count links","Count buttons"},
+            {"3","count switches by state","Count enabled controls","Count disabled controls"},
+            {"4","check the amount of text","Count words","Count nonblank lines"},
+            {"5","calculate the day count","Days between","Weekdays"},
+            {"6","show my expense overview","Category totals","Recurring"}
+        };
+        int runs=0;
+        for(String[] row:examples)for(int i=0;i<2;i++)for(int form=0;form<3;form++) {
+            int d=Integer.parseInt(row[0]);
+            String query=row[1],action=row[2+i];
+            Shell s=approved(d);
+            String prompt=s.submit(query+(form==1?": "+DATA[d]:""));
+            require(s.clarifying() && !s.reviewing() && !s.waitingForData() && s.result().isEmpty()
+                && prompt.contains(row[2]) && prompt.contains(row[3]),query+" -> "+prompt);
+            for(String bad:new String[]{"yes","run","confirm","both","first then send","third","delete everything","hello world"})
+                require(s.submit(bad).equals(prompt) && s.clarifying() && s.takeCredit()==null,bad);
+            String reply=s.submit(form==0?action:form==1?(i==0?"first":"the second one"):(i+1)+": "+DATA[d]);
+            if(form==0) {
+                require(s.waitingForData() && !s.reviewing(),query+" reused prior data");
+                reply=s.submit(DATA[d]);
+            }
+            String title=new Plan(d,DATA[d],action).title();
+            require(s.reviewing() && reply.startsWith(title+"\n") && s.result().isEmpty() && s.takeCredit()==null,reply);
+            require(s.submit("run").equals(title+"\n"+result(action)) && s.takeCredit()==null,action);
+            runs++;
+        }
+        String q="typical value",input=q+": 1 2 9";
+        Shell s=new Shell();
+        Map<String,Object> stats=new HashMap<>();stats.put(Router.ENABLED,true);
+        Map<String,Integer> names=new HashMap<>();s.nicknames(names);s.routing(stats,10);
+        s.submit(input);s.submit("second: 8 9");
+        require(s.clarifying() && !s.reviewing(),"replaced data");
+        s.submit("i meant median");require(s.reviewing() && s.takeCredit()==null,"early learning");
+        s.submit("cancel");require(s.takeCredit()==null,"cancel credit");
+        s.submit(input);s.routing(stats,120010);
+        require(s.submit("first").contains("expired") && !s.reviewing(),"late choice");
+        s.submit(input);s.routing(stats,120009);
+        require(s.submit("second").contains("expired"),"clock rollback");
+        s.submit(input);s.routing(stats,240008);s.submit("first");s.routing(stats,240009);
+        require(s.submit("run").contains("expired") && s.takeCredit()==null,"late run");
+        s.submit(input);s.submit("go with the average");
+        require(s.reviewing() && s.dismissExpert() && !s.reviewing() && s.takeCredit()==null,"background review");
+        s.submit(input);require(s.dismissExpert() && !s.awaitingInput(),"background");
+        for(String cancel:new String[]{"cancel","clear","no","neither","help"}) {
+            s.submit(input);s.submit(cancel);require(!s.awaitingInput() && !s.reviewing(),cancel);
+        }
+        for(String suffix:new String[]{" without rent"," then send"," for last week"," except refunds"," by location"})
+            require(Clarification.match(q+suffix,null)==null,suffix);
+        s.submit(input);s.submit("median");require(s.submit("run").equals("Median\n2"),"chosen value");
+        Router candidate=s.takeCredit();
+        require(candidate!=null && candidate.candidate!=null && candidate.command.equals("Median")
+            && candidate.phrase.equals(q) && !candidate.example && names.isEmpty() && stats.size()==1,"consent");
+        s.submit(q);require(s.clarifying(),"unsaved answer remembered");s.clear();
+        // Simulate the existing Save phrase dialog's explicit approval.
+        names.put(candidate.key,candidate.index);stats.put(candidate.key,candidate.credit(false));
+        require(s.submit(q).contains("Median") && s.suggesting() && !s.clarifying(),"saved meaning");
+        System.out.println("PASS clarification "+runs+" reviewed results, cancellation, expiry, data isolation and opt-in recall");
+    }
     private static int sink;
     static long route(Case c,boolean shadow) {
         long start=System.nanoTime();
@@ -180,6 +247,7 @@ public final class SteeringBench {
         return elapsed;
     }
     public static void main(String[] args) throws Exception {
+        if(args.length>0 && args[0].equals("clarify")) {clarify();return;}
         if(args.length>0 && args[0].equals("context")) {context();return;}
         List<Case> cases=new ArrayList<>();
         BufferedReader input=new BufferedReader(new InputStreamReader(System.in,"UTF-8"));
@@ -202,7 +270,7 @@ public final class SteeringBench {
         Map<String,Integer> counts=new TreeMap<>();
         for(Case c:cases) {
             String result=c.score(shadow);
-            if(result.matches("direct|confirm|restate|cheap"))turns+=c.turns;
+            if(result.matches("direct|confirm|restate|clarify|cheap"))turns+=c.turns;
             String key=(c.expected.equals("-")?"negative/":"positive/")+result;
             counts.put(key,counts.getOrDefault(key,0)+1);
             System.out.println(result+"\t"+c.domain+"\t"+c.expected+"\t"+c.query);
@@ -214,7 +282,7 @@ public final class SteeringBench {
             boolean novel=args[1].equals("novel37");
             boolean transfer=args[1].equals("transfer36") || novel, legacy=args[1].equals("legacy");
             int completed=0;
-            for(String key:new String[]{"direct","confirm","restate","cheap"})
+            for(String key:new String[]{"direct","confirm","restate","clarify","cheap"})
                 completed+=counts.getOrDefault("positive/"+key,0);
             if(cases.size()!=(transfer?48:72) || completed<(novel?23:transfer?24:legacy?30:41)
                     || counts.getOrDefault("negative/stop",0)!=(transfer?24:legacy?42:30)
@@ -229,7 +297,7 @@ public final class SteeringBench {
         long started=System.nanoTime();
         for(int round=0;round<3;round++)for(Case c:cases) {
             String result=c.score(shadow);
-            if(result.equals("direct") || result.equals("confirm") || result.equals("restate") || result.equals("cheap"))successes++;
+            if(result.equals("direct") || result.equals("confirm") || result.equals("restate") || result.equals("clarify") || result.equals("cheap"))successes++;
         }
         System.out.println("batch_us="+(System.nanoTime()-started)/1000+" completed="+successes);
         long[] samples=new long[10*cases.size()];
