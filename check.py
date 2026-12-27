@@ -34,12 +34,16 @@ def check_lines(output):
             raise ValueError(f"{pair}: expected {want}, got {line!r}")
 
 
+def fire_rows():
+    source = (ROOT / "rows.fire").read_text()
+    calls = [f'  print(f"{{valid({a}, {b})}}\\n")' for a, b in CASES]
+    return (source + '\ndef main(): u64 uses [Io] := {\n'
+            + ";\n".join(calls) + "\n}\n")
+
+
 def sheet(target):
     if target.startswith("fire"):
-        source = (ROOT / "rows.fire").read_text()
-        calls = [f'  print(f"{{valid({a}, {b})}}\\n")' for a, b in CASES]
-        Path("rows.fire").write_text(source + '\ndef main(): u64 uses [Io] := {\n'
-                                     + ";\n".join(calls) + "\n}\n")
+        Path("rows.fire").write_text(fire_rows())
         flags = ["--target", "linux-x64-v3"] if target == "fire-v3" else []
         run("fire", "build", "rows.fire", *flags, "-o", "rows")
         check_lines(run("./rows"))

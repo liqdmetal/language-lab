@@ -1,7 +1,12 @@
 # Language Lab
 
-Offline CPU checks for compiler behavior across targets. This is a correctness
-suite, not a speed comparison. It never contacts a spreadsheet service.
+Language Lab checks whether the same source produces the expected answer across
+compilers and hardware. All checks run locally on CPU. Start with the
+[small Fire reproducer](moving.fire) or [run the ARM64 checks](ARM64.md).
+
+**Result:** Fire 0.0.3.13 returned 8 instead of 2 on a Pixel 9 Pro. The
+upstream fix and a later source build both returned 2. All three passed
+100 spreadsheet range checks on that phone.
 
 ## Fire regression
 
@@ -10,17 +15,23 @@ optimization for a loop whose limit changes. [moving.fire](moving.fire) reduces
 the observation to the position alone. Two zero bits increment a 64-bit limit
 from 2^64 − 2 to zero. Position 2 now exceeds it and scanning must stop.
 
-Each target was compiled once per run. Each executable was run three times.
+Each cell shows the result of three runs of one executable. All three agreed.
+Click a build for its Linux x64 results or a number for its ARM64 report.
 
-| Fire build | Linux x64 | Linux x64-v3 | Windows x64 |
-|---|---|---|---|
-| [0.0.3.13](release.json) | 2, 2, 2 | 7, 7, 7 | 2, 2, 2 |
-| [153575cb](fixed.json) | 2, 2, 2 | 2, 2, 2 | untested |
+| Fire build | Linux x64 | Linux x64-v3 | Windows x64 | QEMU ARM64 | Pixel 9 Pro |
+|---|---:|---:|---:|---:|---:|
+| [0.0.3.13](release.json) | 2 | **7** | 2 | [**8**](arm-release.json) | [**8**](arm-release.json) |
+| [153575cb](fixed.json) | 2 | 2 | untested | [2](arm-fix.json) | [2](arm-fix.json) |
+| [6a7f3d7a](current.json) | 2 | 2 | untested | [2](arm-current.json) | [2](arm-current.json) |
 
-The two builds print the same version. The JSON records the Linux compiler
-binary SHA-256 to distinguish them. Windows was tested separately on build
-19045 with Zig 0.15.2, using `fire.cmd build moving.fire -o moving.exe`.
-The original issue's larger example prints 6007 on the affected target.
+The release and first fix print the same version. The JSON reports include
+compiler hashes. Windows was tested on build 19045 with Zig 0.15.2 using
+`fire.cmd build moving.fire -o moving.exe`. The larger example from the issue
+encodes more state. Its results are listed [separately](ARM64.md).
+
+To report a difference, include the exact compiler revision or archive digest,
+target, build flags, minimal input, expected answer and actual output.
+Leave out device identifiers, private data and credentials.
 
 ## Shared workload
 

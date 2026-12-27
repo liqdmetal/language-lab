@@ -1,0 +1,27 @@
+{
+  "firec_sha256": "7ca198c122c8adba1cd0edbd189762a3464ec0e1e600308466f1f88eadafe76d",
+  "zig": "0.15.2",
+  "qemu_version": "qemu-aarch64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)",
+  "sha256": {
+    "rows": "ef18e1612489d88a61d3da21a05bde25a810d8fb5951fd11a146da7b0c5a9955",
+    "moving": "dffb3ddc00a25f7a1dd3d8315411668c4c1d4e7ec0a9d53b1a583ac02ad7c293"
+  },
+  "qemu": {
+    "rows_passed": 100,
+    "moving": [
+      "2",
+      "2",
+      "2"
+    ],
+    "status": "pass"
+  },
+  "android": {
+    "rows_passed": 100,
+    "moving": [
+      "2",
+      "2",
+      "2"
+    ],
+    "status": "pass"
+  }
+}

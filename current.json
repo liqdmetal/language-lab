@@ -1,0 +1,29 @@
+{
+  "firec_sha256": "821610d6e1ffbfbaccb284e49ce0bfc3744844ebe2a664ee6b5b099449a31bc6",
+  "checks": {
+    "fire": {
+      "status": "pass",
+      "cases": 100
+    },
+    "fire-v3": {
+      "status": "pass",
+      "cases": 100
+    },
+    "moving": {
+      "status": "pass",
+      "expected": "2",
+      "outputs": {
+        "baseline": [
+          "2",
+          "2",
+          "2"
+        ],
+        "v3": [
+          "2",
+          "2",
+          "2"
+        ]
+      }
+    }
+  }
+}
