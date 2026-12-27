@@ -667,7 +667,45 @@ public final class Console extends Activity {
             reply(m.kind==Memory.Kind.DELETE?"Memory forgotten.":"Memory saved on this device.");
         } catch(IllegalArgumentException e) {line(e.getMessage(),DIM);}
     }
+    private SharedPreferences routes() {return getSharedPreferences(Router.STORE,MODE_PRIVATE);}
+    private void routing(String q) {
+        shell.clear();exchange.clear();justSaved=null;
+        if(q.equals("routing help")) {line(Router.HELP,INK);return;}
+        if(q.equals("my routes")) {line(Router.summary(shortcuts.getAll(),routes().getAll()),INK);return;}
+        boolean enable=q.equals("enable routing"),reset=q.equals("reset routing");
+        line("Personal routing",DIM);
+        reviewPrompt(new AlertDialog.Builder(this)
+            .setTitle(enable?"Learn your shortcuts?":reset?"Reset personal routing?":"Disable personal routing?")
+            .setMessage(enable?"Count completed runs of taught shortcuts on this device. After two, exact requests go straight to input or review. Similar phrasing still asks first. No selections or answers are saved.":
+                "Erase route counts and keep your taught shortcuts. Task preferences stay unchanged.")
+            .setNegativeButton("Cancel",null).setPositiveButton(enable?"Enable":"Erase",(d,i)->{
+                boolean on=enable || reset && Router.enabled(routes().getAll());
+                SharedPreferences.Editor edit=routes().edit();
+                if(!enable)edit.clear();
+                if(on)edit.putBoolean(Router.ENABLED,true);
+                edit.apply();
+                reply(enable?"Personal routing on. Try routing help.":on?"Counts erased. Routing on.":"Counts erased. Routing off.");
+            }));
+    }
+    private void savePhrase(Router route,long shown) {
+        long now=SystemClock.elapsedRealtime();
+        if(now-shown>=120000 || !route.current(shortcuts.getAll(),routes().getAll())) {
+            reply("Suggestion changed or expired. Ask again.");return;
+        }
+        reviewPrompt(new AlertDialog.Builder(this).setTitle("Save this phrase?")
+            .setMessage(route.candidate.preview()+" Count this run toward direct review?")
+            .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,i)->{
+                if(SystemClock.elapsedRealtime()-shown>=120000 || !route.current(shortcuts.getAll(),routes().getAll())) {
+                    reply("Suggestion changed or expired. Ask again.");return;
+                }
+                shortcuts.edit().putInt(route.key,route.index).apply();
+                routes().edit().putInt(route.key,route.credit()).apply();
+                reply("Phrase saved. One more approved run enables direct review.");
+            }));
+    }
     private void handoff(Owner action) {
+        if(action.kind==Owner.Kind.TEACH || action.kind==Owner.Kind.FORGET)
+            routes().edit().remove(action.key).apply();
         Intent i;
         switch(action.kind) {
             case TEACH:shortcuts.edit().putInt(action.key,action.value).apply();reply("Shortcut saved.");return;
@@ -842,6 +880,7 @@ public final class Console extends Activity {
         suggestion=null;
         if(!shell.waitingForData()) {
             if(crossExpert(raw,query))return;
+            if(Router.handles(query)) {routing(query);return;}
             if(Habits.handles(query)) {feedback(query,card);return;}
             if(Suggestion.handles(query)) {assist(query);return;}
             if(Project.handles(query)) {project(raw,query,null);return;}
@@ -863,6 +902,7 @@ public final class Console extends Activity {
         else line("> "+(raw.length()>200?raw.substring(0,200)+"…":raw),GREEN);
         Map<String,?> prefs=shortcuts.getAll();
         shell.nicknames(prefs);
+        shell.routing(routes().getAll(),SystemClock.elapsedRealtime());
         if(!shell.waitingForData()) {
             try {
                 Owner action=Owner.parse(raw.trim(),prefs,shell.result());
@@ -871,11 +911,17 @@ public final class Console extends Activity {
         }
         boolean running=shell.reviewing() && query.matches("run|confirm|yes");
         String answer=shell.submit(raw);
+        Router done=shell.takeCredit();
+        if(done!=null && done.candidate==null && done.current(shortcuts.getAll(),routes().getAll()))
+            routes().edit().putInt(done.key,done.credit()).apply();
         if(running && !shell.result().isEmpty())
             exchange.completed(shell.mode(),java.time.LocalDate.now(),SystemClock.elapsedRealtime());
         if((answer.startsWith("I couldn't match") || answer.startsWith("Unsure.") || shell.suggesting())
                 && Engine.teachable(query))correction=query;
-        reply(answer);
+        if(done!=null && done.candidate!=null) {
+            long shown=SystemClock.elapsedRealtime();
+            answer("Result",answer,answer,"Save phrase",()->savePhrase(done,shown));
+        } else reply(answer);
     }
     private void say(String s) {
         if(!resumed || wake!=null || !spoken || !ready || s.isEmpty() || isFinishing() || isDestroyed())return;

@@ -160,6 +160,12 @@ public final class Main extends Activity {
                         if(index==count+1) edit.clear();
                         else if(index==count) edit.remove(key);
                         else edit.putInt(key,index);
+                        SharedPreferences.Editor routes=getSharedPreferences(Router.STORE,MODE_PRIVATE).edit();
+                        if(index==count+1) {
+                            for(String k:getSharedPreferences(Router.STORE,MODE_PRIVATE).getAll().keySet())
+                                if(!k.equals(Router.ENABLED))routes.remove(k);
+                        } else routes.remove(key);
+                        routes.apply();
                         edit.apply(); refresh();
                     }).show();
             }).setNegativeButton("Cancel",null).show();

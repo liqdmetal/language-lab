@@ -16,6 +16,27 @@ final class Shell {
     private Plan plan;
     private String result="";
     private Map<String,?> nicknames=Collections.emptyMap();
+    private Map<String,?> routing=Collections.emptyMap();
+    private Router pendingRoute,completedRoute;
+    private long now,routeTime;
+    private String routeQuery="";
+    void routing(Map<String,?> prefs,long elapsed) {routing=prefs;now=elapsed;}
+    private void track(Router route,String query) {
+        pendingRoute=route;routeTime=now;routeQuery=route==null?"":query;
+    }
+    Router takeCredit() {
+        Router done=completedRoute;completedRoute=null;return done;
+    }
+    private boolean freshRoute() {
+        if(pendingRoute==null)return true;
+        if(now<routeTime || now-routeTime>=120000 || !pendingRoute.current(nicknames,routing))return false;
+        if(pendingRoute.candidate!=null)return true;
+        Router live=Router.find(routeQuery,nicknames,routing);
+        return live!=null && live.key.equals(pendingRoute.key) && live.fast()==pendingRoute.fast();
+    }
+    private String staleRoute() {
+        clear();return "Shortcut changed or expired. Ask again.";
+    }
     void nicknames(Map<String,?> prefs) {nicknames=prefs;}
     boolean waitingForData() {return waiting!=0;}
     String result() {return result;}
@@ -29,6 +50,7 @@ final class Shell {
     boolean suggesting() {return !proposed.isEmpty();}
     String context() {return current==0?"No active data":MODES[current]+" in memory";}
     String clear() {
+        track(null,"");completedRoute=null;
         current=waiting=0; data=requested=proposed=result=""; plan=null;
         return "Cleared. What can I help with?";
     }
@@ -63,28 +85,33 @@ final class Shell {
 
     String run() {
         if(plan==null) return "Enter a command first.";
+        if(!freshRoute())return staleRoute();
         Plan p=plan; plan=null;
         String answer=p.approve(current,data,requested);
         result=p.multiple()?answer:p.title()+"\n"+answer;
+        completedRoute=pendingRoute;track(null,"");
         return result;
     }
 
     String submit(String input) {
         String raw=input.trim(), q=Engine.key(raw).replaceFirst("[?.]$","");
+        completedRoute=null;
         if(raw.isEmpty()) return "Type or say a command.";
         if(q.equals("clear") || q.equals("/clear")) return clear();
-        if(q.equals("cancel") || q.equals("no")) {plan=null;waiting=0;proposed="";return "Cancelled.";}
+        if(q.equals("cancel") || q.equals("no")) {track(null,"");plan=null;waiting=0;proposed="";return "Cancelled.";}
         if(q.equals("help")||q.equals("/help")) {
-            plan=null;waiting=0;proposed="";
-            return "Try these commands\n\nsuggest something\nenable suggestions\nlearning help\nsuggestion help\nproject help\nwhere did I leave off\ncheck my spending this month\ncompare it with last month\nremind me Friday to review it\nfocus help\nhands free\nadd task call supplier due today takes 10 minutes\nwhat fits in 20 minutes\nbrief me\ntask help\nadd twelve and eight\naverage 10 20 30\nsum and median: 4 6 8\ncount words in a short note\ndays between 2028-02-28 and 2028-03-13\ncount links: link button link\n\nteach morning check means average\ntimer five minutes\nremind me tomorrow at 3 pm to call the shop\nevent 2028-05-12 14:30 Team meeting\nsave result\n\nremember numbers groceries as 12 8 4\nsum using groceries then save result\nmemories\nrecall groceries\nforget memory groceries\nmemory help\nschedule help\ndue\ni meant average\n\nFollow up on the same data, or type clear. Open Tools for imports and saved routines.";
+            track(null,"");plan=null;waiting=0;proposed="";
+            return "Try these commands\n\nrouting help\nsuggest something\nenable suggestions\nlearning help\nsuggestion help\nproject help\nwhere did I leave off\ncheck my spending this month\ncompare it with last month\nremind me Friday to review it\nfocus help\nhands free\nadd task call supplier due today takes 10 minutes\nwhat fits in 20 minutes\nbrief me\ntask help\nadd twelve and eight\naverage 10 20 30\nsum and median: 4 6 8\ncount words in a short note\ndays between 2028-02-28 and 2028-03-13\ncount links: link button link\n\nteach morning check means average\ntimer five minutes\nremind me tomorrow at 3 pm to call the shop\nevent 2028-05-12 14:30 Team meeting\nsave result\n\nremember numbers groceries as 12 8 4\nsum using groceries then save result\nmemories\nrecall groceries\nforget memory groceries\nmemory help\nschedule help\ndue\ni meant average\n\nFollow up on the same data, or type clear. Open Tools for imports and saved routines.";
         }
         if(plan!=null && (q.equals("run")||q.equals("confirm")||q.equals("yes"))) return run();
         plan=null;result="";
         if(!proposed.isEmpty() && (q.equals("yes")||q.equals("use suggestion"))) {
+            if(!freshRoute())return staleRoute();
             raw=proposed; q=Engine.key(raw);
-        }
+        } else if(waiting==0)track(null,"");
         proposed="";
         if(waiting!=0) {
+            if(!freshRoute())return staleRoute();
             String value=waiting==1?numbers(raw):raw;
             if(value==null) return ASK[waiting]+" Or say cancel.";
             try {return review(waiting,requested,value);}
@@ -141,6 +168,17 @@ final class Shell {
         if(d==0 && inline==null) {
             try {proposed=Owner.known(nicknames,q);}
             catch(IllegalArgumentException e) {return e.getMessage();}
+            Router route=Router.find(q,nicknames,routing);
+            if(route!=null) {
+                if(route.fast()) {
+                    proposed="";
+                    String answer=submit(route.command);
+                    if(reviewing() || waitingForData())track(route,q);
+                    return "Your shortcut: "+route.command+"\n"+answer;
+                }
+                proposed=route.command;track(route,q);
+                if(!route.exact)return "Did you mean "+route.phrase+" ("+route.command+")?";
+            }
             if(proposed!=null)return "Your shortcut means "+proposed+". Use it?";
             proposed="";
         }
@@ -154,7 +192,10 @@ final class Shell {
                 proposed=Engine.EXAMPLES[i][index];
             }
             if(!proposed.isEmpty() && inline==null) {
-                if(strong)return "Did you mean "+proposed+"?";
+                if(strong) {
+                    track(Router.candidate(q,proposed,nicknames,routing),q);
+                    return "Did you mean "+proposed+"?";
+                }
                 String candidate=proposed;proposed="";
                 return "Unsure. Say "+candidate+" if that is what you meant.";
             }

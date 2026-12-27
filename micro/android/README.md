@@ -2,6 +2,18 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.22
+
+**Enable routing** turns on personal routing after confirmation. It is independent of task learning. The console adapts across numbers, web elements, phone controls, text, dates and expenses.
+
+1. Say **morning check**, then **I meant average** if Pocket does not recognize it. Approve the shortcut. You can also say **teach morning check means average**.
+2. Ask for **morning check**, accept its meaning, enter numbers and approve the calculation. After two completed runs, the exact phrase goes directly to data entry or plan review. Execution still requires approval.
+3. Try **please morning check**. A polite wrapper or one internal letter swap can suggest a learned shortcut. Variants always ask first. Stale or changed personal routes need a fresh request after two minutes or a conflicting edit.
+
+After a supported model suggestion runs, **Save phrase** lets you review and save the wording and count that run. Inferred phrases are never saved automatically. Built-in commands take precedence. The router only targets read-only operations and never dispatches a timer, external action or task change.
+
+**My routes** shows usage counts (capped at 99). Local routing preferences store the taught shortcut key, action index and count, with no input selections or answers. **Reset routing** erases counts. **Disable routing** erases them and turns off adaptation. Both keep taught shortcuts. **Forget morning check** removes that shortcut and its count. Tools also clears counts when editing or forgetting shortcuts.
+
 ## Version 0.21
 
 **Enable learning** asks for confirmation. It works independently of automatic home suggestions. Ask **suggest something** to try it.
