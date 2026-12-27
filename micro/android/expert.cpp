@@ -6,13 +6,20 @@
 #include <vector>
 
 int main(int argc, char **argv) {
-    if (argc != 2) return 1;
+    const bool reads = argc == 3 && std::strcmp(argv[2], "reads") == 0;
+    if (argc != 2 && !reads) return 1;
     char input[100];
     if (!fgets(input, sizeof(input), stdin)) return 1;
     std::string request(input);
     if (request.empty() || request.size() > 96 ||
         request.find_first_not_of("abcdefghijklmnopqrstuvwxyz ") != std::string::npos) return 1;
-    std::string prompt =
+    std::string prompt = reads ?
+        "<|im_start|>user\nClassify the operation requested, even if data is missing. Output ONE label only.\n"
+        "WORD: word count, word tally, number of words in writing\n"
+        "DAY: weekday count or weekday tally for a date interval\n"
+        "COST: category totals or category breakdown of purchases or bills\n"
+        "NONE: other operations\nRequest: "
+        + request + "<|im_end|>\n<|im_start|>assistant\n<think></think>" :
         "<|im_start|>user\nChoose ONE label for a spreadsheet. SUM means combine or add up money, bills or prices. "
         "MEAN means typical or average. MAX means biggest or highest. NONE otherwise. Output label only. Request: "
         + request + "<|im_end|>\n<|im_start|>assistant\n<think></think>";
@@ -39,7 +46,9 @@ int main(int argc, char **argv) {
     if (!ctx) return 4;
     auto *batch = llama_batch_ext_init(ctx);
     auto *sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    auto *grammar = llama_sampler_init_grammar(vocab,"root ::= \"SUM\" | \"MEAN\" | \"MAX\" | \"NONE\"", "root");
+    auto *grammar = llama_sampler_init_grammar(vocab,reads ?
+        "root ::= \"WORD\" | \"DAY\" | \"COST\" | \"NONE\"" :
+        "root ::= \"SUM\" | \"MEAN\" | \"MAX\" | \"NONE\"", "root");
     if (!grammar || !sampler || !batch) return 5;
     llama_sampler_chain_add(sampler, grammar);
     llama_sampler_chain_add(sampler, llama_sampler_init_greedy());
@@ -56,7 +65,8 @@ int main(int argc, char **argv) {
         if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch)) return 6;
         auto next = llama_sampler_sample(sampler,ctx,-1);
         if (llama_vocab_is_eog(vocab,next)) {
-            if (output!="SUM" && output!="MEAN" && output!="MAX" && output!="NONE") return 7;
+            if (output!="NONE" && (reads ? output!="WORD" && output!="DAY" && output!="COST"
+                                         : output!="SUM" && output!="MEAN" && output!="MAX")) return 7;
             puts(output.c_str());
             return 0;
         }

@@ -49,13 +49,17 @@ public final class ExpertCli {
     static String wholeCue(String q) {
         if(q.length()>96)return null;
         java.util.regex.Matcher m=WHOLE.matcher(q);
-        return m.matches()?m.group(1):null;
+        if(m.matches())return m.group(1);
+        ReadIntent read=ReadIntent.match(q);
+        return read==null?null:read.cue(q);
     }
     static boolean escalatable(String q) {
-        return wholeCue(q)!=null && supported(q);
+        return ReadIntent.match(q)!=null?eligible(q):wholeCue(q)!=null && supported(q);
     }
 
     static boolean agrees(String query,String action) {
+        ReadIntent read=ReadIntent.match(query);
+        if(read!=null)return read.action.equals(action) && eligible(query);
         if(!supported(query))return false;
         String label=action.equals("Sum")?"SUM":action.equals("Average")?"MEAN":action.equals("Maximum")?"MAX":"NONE";
         return !label.equals("NONE") && hint(query,label).equals(action);
@@ -64,6 +68,8 @@ public final class ExpertCli {
     static String hint(String raw,String label) {
         if(!eligible(raw))return "STOP";
         String q=Engine.key(raw);
+        ReadIntent read=ReadIntent.match(q);
+        if(read!=null)return read.name().equals(label)?read.action:"STOP";
         // The model can propose a menu item only with independent supporting terms.
         if(label.equals("SUM") && q.matches(".*\\b(sum|total|combine|combined|add)\\b.*"))return "Sum";
         if(label.equals("MEAN") && q.matches(".*\\b(mean|average|typical)\\b.*"))return "Average";

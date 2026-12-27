@@ -7,8 +7,8 @@ import java.util.concurrent.*;
 /** Optional CPU-only runner. No shell, network, stored prompts, or executable model output. */
 final class LocalExpert {
     static final String HELP="import expert\nenable expert\ndisable expert\nremove expert\nexpert status\n\n"
-        +"On a missed whole-selection math request, ask the optional local 4B model. "
-        +"It can suggest Sum, Average or Maximum. Review before use. Tap Cancel to stop.";
+        +"On a missed whole-selection request, ask the optional local 4B model. "
+        +"It can suggest Sum, Average, Maximum, Count words, Weekdays or Category totals. Review before use. Tap Cancel to stop.";
     private static final String HASH="ba476fb88f856d329ce98786e26b6574b2c556864f9651132d46a0589b74272c";
     private final File runner,model,cache;
     private Process process;
@@ -49,11 +49,13 @@ final class LocalExpert {
         if(p!=null)p.destroyForcibly();
     }
     static String label(String output) {
-        return output.matches("(SUM|MEAN|MAX)\\n")?output.trim():"NONE";
+        return output.matches("(SUM|MEAN|MAX|WORD|DAY|COST)\\n")?output.trim():"NONE";
     }
     String run(String query) throws Exception {
         if(!installed() || !ExpertCli.escalatable(query))return "STOP";
         ProcessBuilder pb=new ProcessBuilder(runner.getAbsolutePath(),model.getAbsolutePath());
+        ReadIntent read=ReadIntent.match(query);
+        if(read!=null)pb.command().add("reads");
         pb.directory(cache).redirectError(new File("/dev/null"));
         final Process child;
         synchronized(this) {
@@ -63,7 +65,7 @@ final class LocalExpert {
         }
         try {
             try(OutputStream input=child.getOutputStream()) {
-                input.write(query.getBytes("US-ASCII"));
+                input.write((read==null?query:read.cue(query)).getBytes("US-ASCII"));
             }
             if(!child.waitFor(35,TimeUnit.SECONDS))throw new TimeoutException("Expert timed out");
             if(cancelled)throw new InterruptedException();

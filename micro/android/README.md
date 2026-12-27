@@ -4,6 +4,20 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.45
+
+### Teach Pocket to count words, count weekdays and group expenses
+
+On the optional ARM64 build with Dory installed, confirm **enable expert** and **enable routing**. If you already opted into math, run **enable expert** again to include the new operations. The old permission stays math-only until you do.
+
+1. Try **give me the word count for this draft**. On an eligible miss, Dory sees only **word count**. Pocket checks its answer against the whole request. Select **Use**, supply the text, review it and select **Run**. Choose **Teach expert** and confirm **Teach** to remember the wording locally.
+2. Repeat with **what is the word tally for my memo**. Select **Review** or enter **expand pattern count words**, then approve **Expand** to include **number of words** and **word total**.
+3. Try **get the number of words in this excerpt**. The learned rule can now suggest Count words with Dory disabled. You still provide a new selection and approve the run.
+
+For **expand pattern weekdays**, try **weekday count for the date range** and **what is the weekday tally for my date range**. For **expand pattern category totals**, try **give me the category totals for my receipts** and **show the category breakdown for this ledger**. Supply dates or expense rows when prompted. These requests never fetch documents, read a calendar or access accounts.
+
+Inspect **my routes**, revoke broader wording with **forget expansion count words**, or remove one lesson with **forget pattern word tally**. The rules use a fixed vocabulary. Teaching stores the operation phrase and action, without changing model weights.
+
 ## Version 0.44
 
 Two different Dory operation words for the same calculation can unlock a wider vocabulary. This is optional rule distillation with a fixed list of supported terms. The model weights and the permissions of existing single-word lessons stay unchanged.

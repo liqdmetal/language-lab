@@ -108,8 +108,11 @@ final class Shell {
     String proposeExpert(String query,String action) {
         if(reviewing() || awaitingInput() || suggesting() || !ExpertCli.agrees(query,action))return "Please rephrase.";
         proposed=action;expertOffer=true;
-        track(Router.candidate(query,action,nicknames,routing,true),query);
-        return action+" for all values. Use it?";
+        track(ReadIntent.match(query)==null?Router.candidate(query,action,nicknames,routing,true):null,query);
+        return offerText(query,action);
+    }
+    private static String offerText(String query,String action) {
+        return action+(ReadIntent.match(query)==null?" for all values":" on a new selection")+". Use it?";
     }
     boolean dismissExpert() {
         if(clarifying() || freshInput && (waitingForData() || reviewing())) {clear();return true;}
@@ -238,7 +241,7 @@ final class Shell {
                 if(match==null)return answer;
                 track(null,"");student=match;missed=false;
                 proposed=match.action;expertOffer=true;
-                return "Learned locally from Dory: "+match.source()+"\n"+proposed+" for all values. Use it?";
+                return "Learned locally from Dory: "+match.source()+"\n"+offerText(q,proposed);
             }
             action=vote.substring(1);
             if(vote.charAt(0)=='?') {

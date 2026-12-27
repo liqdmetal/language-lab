@@ -486,6 +486,83 @@ public final class SteeringBench {
         System.out.println("PASS multi 6 teacher examples, 8 variants, "+avoided+" avoided escalations, "+n+
             " replays median_us="+times[79]/1000+" p95_us="+times[151]/1000);
     }
+    private static void reads(LocalExpert live,ReadIntent only) throws Exception {
+        String[][] cases={
+            {"Count words","give me the word count for this draft","what is the word tally for my memo","get the number of words in this excerpt","show the word total for my draft","word count for the passage","word tally for this paragraph"},
+            {"Weekdays","weekday count for the date range","what is the weekday tally for my date range","get the number of weekdays in this span","show the total weekdays for this period","give me the weekday count for this period","weekday tally for this window"},
+            {"Category totals","give me the category totals for my receipts","show the category breakdown for this ledger","get the totals by category for my invoices","show spending by category for this statement","category totals for this ledger","category breakdown for my invoices"}
+        };
+        Map<String,Object> stats=new HashMap<>(),names=new HashMap<>();
+        stats.put(Router.ENABLED,true);
+        int n=0;
+        long[] times=new long[only==null?240:80];
+        for(int i=0;i<cases.length;i++) {
+            int d=i+4;
+            String[] row=cases[i];
+            String action=row[0];
+            if(only!=null && !only.action.equals(action))continue;
+            Lesson.Family family=Lesson.Family.of(ExpertCli.wholeCue(row[1]));
+            for(int j=1;j<row.length;j++) {
+                Shell base=new Shell();base.routing(stats,1);
+                base.submit(row[j]);require(base.shouldEscalate(row[j]),"baseline "+row[j]);
+            }
+            for(int j=1;j<=2;j++) {
+                Shell s=approved(d);
+                String q=row[j];
+                s.routing(stats,10);s.submit(q);
+                require(s.shouldEscalate(q),q);
+                for(String wrong:new String[]{"SUM","MEAN","MAX","WORD","DAY","COST","NONE"})
+                    if(!ReadIntent.match(q).name().equals(wrong))require(ExpertCli.hint(q,wrong).equals("STOP"),wrong);
+                require(!ExpertCli.agrees(q,"Sum"),"math label on read");
+                long start=System.nanoTime();
+                String label=live==null?action:live.run(q);
+                System.out.println("read teacher "+q+" -> "+label+" ms="+(System.nanoTime()-start)/1000000);
+                require(label.equals(action),"wrong teacher "+q);
+                require(s.proposeDory(q,label).contains("new selection"),q);
+                s.submit("yes");require(s.waitingForData() && !s.reviewing(),"old data");
+                s.submit(DATA[d]);require(s.reviewing() && s.result().isEmpty() && s.takeLesson()==null,"before run");
+                require(s.submit("run").endsWith("\n"+result(action)),"teacher result");
+                Lesson lesson=s.takeLesson();
+                require(lesson!=null && lesson.current(names,stats,false) && s.takeCredit()==null,"missing example");
+                require(Lesson.recall(q,names,stats)==null,"implicit learning");
+                require(lesson.key.equals(Lesson.forgetKey("forget pattern "+lesson.cue)),"unknown key");
+                stats.put(lesson.key,lesson.action);
+                if(j==1)require(family.evidence(names,stats)==null,"one example");
+            }
+            Lesson.Expansion grant=family.evidence(names,stats);
+            require(grant!=null && grant.current(names,stats,false),"expand "+action);
+            for(int j=3;j<=4;j++)require(Lesson.recall(row[j],names,stats)==null,"no consent");
+            require(Router.handles("expand pattern "+family.slug) && Router.handles("forget expansion "+family.slug),"commands");
+            stats.put(family.key,grant.sources);
+            for(int j=3;j<row.length;j++)for(int r=0;r<20;r++) {
+                Shell s=approved(d);s.routing(stats,10);
+                long start=System.nanoTime();
+                String offer=s.submit(row[j]);
+                times[n++]=System.nanoTime()-start;
+                require(offer.contains(action) && offer.contains("new selection") && !s.shouldEscalate(row[j]),offer);
+                s.submit("yes");require(s.waitingForData() && !s.reviewing(),"stale selection");
+                s.submit(DATA[d]);require(s.reviewing() && s.result().isEmpty(),"missing review");
+                String expected=new Plan(d,DATA[d],action).title()+"\n"+result(action);
+                require(s.submit("run").equals(expected) && s.takeLesson()==null && s.takeCredit()==null,"wrong result");
+            }
+            Shell pending=new Shell();pending.routing(stats,10);
+            pending.submit(row[3]);pending.submit("yes");pending.submit(DATA[d]);
+            stats.remove(family.key);
+            require(pending.submit("run").contains("changed") && pending.result().isEmpty(),"revoked");
+            stats.put(family.key,grant.sources);
+            names.put("1/"+row[1],0);require(Lesson.recall(row[3],names,stats)==null,"conflict");names.clear();
+        }
+        for(String bad:new String[]{"word count for my receipts","word count for my draft except headings",
+                "word tally for this memo and send","word count for this memo: private text",
+                "weekday count for my calendar","weekday count for the date range except holidays",
+                "book my weekday window","move my date range","category breakdown for this draft",
+                "pay these invoices","totals by category for these bills after tax","category totals for this ledger then email"})
+            require(!ExpertCli.escalatable(bad) && Lesson.recall(bad,names,stats)==null,bad);
+        Arrays.sort(times);
+        require(n==times.length,"replay count");
+        System.out.println("PASS reads "+(live==null?"simulated":"live")+" "+(only==null?"all":only.name())+" "+
+            n/40+" teachers, "+n/20+" variants, "+n+" replays median_us="+times[n/2-1]/1000+" p95_us="+times[n*95/100-1]/1000);
+    }
     private static int sink;
     static long route(Case c,boolean shadow) {
         long start=System.nanoTime();
@@ -501,6 +578,12 @@ public final class SteeringBench {
         return elapsed;
     }
     public static void main(String[] args) throws Exception {
+        if(args.length>0 && args[0].equals("reads")) {
+            if(args.length!=1 && args.length!=3 && args.length!=4)throw new IllegalArgumentException("reads [libDir modelAndCacheDir [WORD|DAY|COST]]");
+            reads(args.length==1?null:new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2])),
+                args.length==4?ReadIntent.valueOf(args[3]):null);
+            return;
+        }
         if(args.length>0 && args[0].equals("multi")) {
             if(args.length!=1 && args.length!=3)throw new IllegalArgumentException("multi [libDir modelAndCacheDir]");
             multi(args.length==1?null:new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2])));

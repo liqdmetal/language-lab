@@ -1,5 +1,21 @@
 # Pixel steering scorecard
 
+## Version 0.45 on Pixel 9 Pro
+
+Use **reads** with SteeringBench for simulated labels or **reads LIB_DIR MODEL_AND_CACHE_DIR** to invoke the CPU runner. Append **WORD**, **DAY** or **COST** to the live command to run one pair of lessons in isolation. The live test uses the installed ARM64 runner and a verified Dory 2.0 4B Q4_K_M model. The initial full-request prompt stopped on "what is the word tally for my memo". The final implementation sends just the matched phrase ("word tally") and checks the returned label against the original request. The prompt includes examples of operation vocabulary. The closed grammar already identifies the action, so this measures teacher agreement and rule reuse. It does not show a benefit over a grammar alone.
+
+Two consecutive six-call attempts against the final prompt timed out at the existing 35-second cutoff on calls six and four respectively. A separate weekday attempt timed out on its first call. Shorter trial prompts rejected valid phrases and were discarded. A timeout stops teaching and offers no rule. The CLI harness fails the test on timeout. The app handles the error by offering a rephrase or shortcut.
+
+With separate runs for each task, Dory returned Count words in 6991 and 6992 ms and Category totals in 6877 ms for both examples. The weekday retry returned Weekdays in 6477 and 6485 ms. All 240 local replays across the three successful sessions passed. Each successful pair was followed by 80 local replays. These are selected successful sessions and should not be used to estimate 4B reliability.
+
+The combined simulated-label Pixel test passed all 240 replays with median 1605 microseconds and p95 4144 microseconds. Existing suites completed 118 of 120 positive requests and stopped all 132 negative requests.
+
+The harness simulated Teach and Expand approvals in temporary maps. It used four developer-written variants per action, two reusing taught phrases with new objects and two using expanded wording. All 12 were misses eligible for escalation before teaching. Each ran 20 times starting from an unrelated prior selection. Timing covers Shell.submit through the proposed action, excluding UI, preference loading, data entry and execution. Each replay also checked fresh input, review and the computed result. Repeats test consistency on fixed inputs. There was no blind evaluation or training of neural weights.
+
+Negative cases cover mismatched teacher labels, filters, appended commands, calendar edits, payment requests, conflicting shortcuts and revocation before execution. The Pixel UI refused **expand pattern weekdays** with insufficient evidence. Successful approval dialogs and persistence were not tested end to end.
+
+Standard debug APK 233942 bytes, optional APK 2802283 bytes. Both remained the same packaged size as 0.44. Compressed DEX grew from 223102 to 224349 bytes and the raw ARM64 runner grew from 6138592 to 6139168 bytes. Model weights are separate.
+
 ## Version 0.44 on Pixel 9 Pro
 
 Run SteeringBench with **multi** for simulated teacher labels or **multi LIB_DIR MODEL_AND_CACHE_DIR** for the live CPU runner. The Pixel test used six actual Dory decisions, two different operation words per action. The harness simulated the separate Teach and Expand approvals with temporary maps. The Android command was also checked with missing evidence. The successful dialog and persistence path was not exercised on the device.

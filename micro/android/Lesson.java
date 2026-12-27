@@ -12,11 +12,18 @@ final class Lesson {
     enum Family {
         SUM("Sum","sum total combine combined add"),
         MAXIMUM("Maximum","maximum largest highest biggest greatest"),
-        AVERAGE("Average","average mean");
+        AVERAGE("Average","average mean"),
+        WORDS(ReadIntent.WORD), WEEKDAYS(ReadIntent.DAY), CATEGORIES(ReadIntent.COST);
         final String action,key,slug;
         final List<String> words;
+        Family(ReadIntent read) {
+            this(read.action,read.cues.split("\\|"));
+        }
         Family(String action,String words) {
-            this.action=action;this.words=Arrays.asList(words.split(" "));
+            this(action,words.split(" "));
+        }
+        Family(String action,String[] words) {
+            this.action=action;this.words=Arrays.asList(words);
             slug=action.toLowerCase(Locale.ROOT);key="expand/v1/"+slug;
         }
         static Family of(String cue) {
@@ -42,7 +49,7 @@ final class Lesson {
                 if(name.length()<4)continue;
                 String cue=ExpertCli.wholeCue(normalize(name.substring(2)));
                 if(cue==null || !words.contains(cue))continue;
-                if(!name.startsWith("1/") || !Integer.valueOf(Arrays.asList(Engine.EXAMPLES[1]).indexOf(action)).equals(names.get(name)))
+                if(!agreesWithShortcut(name,names.get(name),action))
                     return null;
             }
             return new Expansion(this,String.join(", ",sources),String.join(", ",extra));
@@ -72,6 +79,13 @@ final class Lesson {
     String source() {
         return expansion==null?cue:expansion.sources+" -> "+cue;
     }
+    private static boolean agreesWithShortcut(String key,Object value,String action) {
+        for(int d=1;d<Engine.EXAMPLES.length;d++) {
+            int i=Arrays.asList(Engine.EXAMPLES[d]).indexOf(action);
+            if(i>=0)return key.startsWith(d+"/") && Integer.valueOf(i).equals(value);
+        }
+        return false;
+    }
     private boolean valid(Map<String,?> names,Map<String,?> routes) {
         if(!Router.enabled(routes) || !ExpertCli.agrees(query,action))return false;
         for(String name:names.keySet()) {
@@ -79,7 +93,7 @@ final class Lesson {
             String phrase=name.substring(2);
             if(phrase.equals(query))return false;
             if(!cue.equals(ExpertCli.wholeCue(phrase)))continue;
-            if(!name.startsWith("1/") || !Integer.valueOf(Arrays.asList(Engine.EXAMPLES[1]).indexOf(action)).equals(names.get(name)))
+            if(!agreesWithShortcut(name,names.get(name),action))
                 return false;
         }
         return true;
@@ -118,7 +132,7 @@ final class Lesson {
     static String forgetKey(String q) {
         if(!q.startsWith("forget pattern "))return null;
         String cue=q.substring(15);
-        return cue.equals(ExpertCli.wholeCue(cue+" bills"))?PREFIX+cue:null;
+        return Family.of(cue)!=null?PREFIX+cue:null;
     }
     static String summary(Map<String,?> names,Map<String,?> routes) {
         StringBuilder result=new StringBuilder();
@@ -127,7 +141,7 @@ final class Lesson {
             String cue=key.substring(PREFIX.length());
             if(!key.equals(forgetKey("forget pattern "+cue)))continue;
             Object label=routes.get(key);
-            if(Arrays.asList("Sum","Average","Maximum").contains(label))
+            if(Family.of(cue).action.equals(label))
                 result.append("\n\nDory pattern: ").append(cue).append(" -> ").append(label)
                     .append("\nRemove with: forget pattern ").append(cue);
         }

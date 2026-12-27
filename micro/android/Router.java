@@ -7,7 +7,7 @@ final class Router {
     static final String STORE="routing", ENABLED="enabled";
     static final String HELP="enable routing\nteach morning check means average\nmorning check\n"
         +"my routes\nreset routing\ndisable routing\n\n"
-        +"After a Dory result, Teach expert can save the operation word. After teaching two different words for the same action, try my routes or expand pattern maximum. Remove with forget expansion maximum or forget pattern highest. Tap Save phrase after an eligible suggestion. Two completed runs let an exact shortcut go straight to input or review. Variants always ask first. Save + learn lets Pocket suggest the same action for new wording with that operation word.\n\nTeach scan my memo means text brief. Run it and tap Learn pattern. Repeat with scan my draft, then try scan my notes.";
+        +"After a Dory result, Teach expert can save the operation word. After teaching two different phrases for the same action, try my routes or expand pattern maximum. Remove with forget expansion maximum or forget pattern highest. Tap Save phrase after an eligible suggestion. Two completed runs let an exact shortcut go straight to input or review. Variants always ask first. Save + learn lets Pocket suggest the same action for new wording with that operation word.\n\nTeach scan my memo means text brief. Run it and tap Learn pattern. Repeat with scan my draft, then try scan my notes.";
     static boolean handles(String q) {
         return Lesson.Family.command(q)!=null || Lesson.forgetKey(q)!=null || q.matches("enable routing|disable routing|reset routing|my routes|routing help");
     }

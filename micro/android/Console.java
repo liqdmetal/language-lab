@@ -910,7 +910,7 @@ public final class Console extends Activity {
         Lesson.Expansion grant=family.evidence(shortcuts.getAll(),routes().getAll());
         if(routes().contains(family.key)) {reply("Expansion already saved. Check my routes.");return;}
         if(grant==null) {
-            reply("Teach two different Dory words for "+family.action+" first. Check my routes for conflicts.");return;
+            reply("Teach two different Dory phrases for "+family.action+" first. Check my routes for conflicts.");return;
         }
         long shown=SystemClock.elapsedRealtime();
         reviewPrompt(new AlertDialog.Builder(this).setTitle("Expand "+family.action+"?")
@@ -986,8 +986,8 @@ public final class Console extends Activity {
     private void teachExpert(Lesson lesson,Router phrase,long shown) {
         AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Teach the local expert?")
             .setMessage("Remember "+lesson.cue+" as "+lesson.action+" for similar whole-selection requests, "
-                +"including different types of numbers. Pocket will ask before using it, without calling Dory. "
-                +"Only the operation word and action are saved on this device. Remove with: forget pattern "+lesson.cue)
+                +"using fresh input. Pocket will ask before using it, without calling Dory. "
+                +"Only the operation wording and action are saved on this device. Remove with: forget pattern "+lesson.cue)
             .setNegativeButton("Cancel",null)
             .setPositiveButton("Teach",(d,i)->{
                 long elapsed=SystemClock.elapsedRealtime()-shown;
@@ -1225,9 +1225,9 @@ public final class Console extends Activity {
         }
         line("Local expert",DIM);
         reviewPrompt(new AlertDialog.Builder(this).setTitle("Enable Dory 4B?")
-            .setMessage("Only unmatched whole-selection math phrases go to this phone's CPU. No selections or history. Uses several GB of memory and may take seconds. Suggestions require review.")
+            .setMessage("This phone's CPU gets unmatched math phrases or operation words for word counts, weekday counts and category totals. No selections or history. Uses several GB of memory and may take seconds. Suggestions require review.")
             .setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,i)->{
-                expertPrefs().edit().putBoolean("on",true).apply();reply("Local 4B expert enabled.");
+                expertPrefs().edit().putBoolean("on",true).putBoolean("reads",true).apply();reply("Local 4B expert enabled.");
             }));
     }
     private void escalate(String query) {
@@ -1448,7 +1448,12 @@ public final class Console extends Activity {
         if((shell.missed() || answer.startsWith("Unsure.") || shell.suggesting() || !wasWaiting && shell.inferredInput())
                 && Engine.teachable(query))correction=query;
         if(!wasWaiting && shell.missed() && expertPrefs().getBoolean("on",false)
-                && shell.shouldEscalate(query)) {escalate(query);return;}
+                && shell.shouldEscalate(query)) {
+            if(ReadIntent.match(query)!=null && !expertPrefs().getBoolean("reads",false)) {
+                reply("Math only. Use enable expert to review the new read options.");return;
+            }
+            escalate(query);return;
+        }
         if(shell.clarifying()) {
             reply(answer);
             Clarification shown=shell.question();
