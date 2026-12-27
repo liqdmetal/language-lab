@@ -31,7 +31,9 @@ public final class Main extends Activity {
     private TextView suggestion, open, helper, status, answer, detail, approve, source;
     private EditText values, query;
     private int domain=1;
-    private Engine.Preview pending;
+    private Plan pending;
+    private TextView routine;
+    private int voiceRevision=-1;
     private long touchStart;
     private int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     private GradientDrawable box(int color,int radius,int border) {
@@ -88,6 +90,9 @@ public final class Main extends Activity {
         open.setText(d==6?"TXT / CSV":d==4?"Import TXT":"Import numbers");
         values.setHint(d>=4?"Enter data":"Enter up to 12 items");
         helper.setText(HELP[d]); values.setText(data[d]); query.setText(question);
+        query.setHint(new String[]{"","Sum, average and median","Count links and count buttons",
+            "Count enabled controls then count disabled controls","Count words and extract dates",
+            "Days between and due day","Category totals and recurring"}[d]);
         actions.removeAllViews();
         String[] examples=Engine.EXAMPLES[d];
         int columns=d==1 ? 3 : 2;
@@ -160,6 +165,41 @@ public final class Main extends Activity {
             }).setNegativeButton("Cancel",null).show();
     }
     private void toast(String s) { Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
+    private SharedPreferences routines() {return getSharedPreferences("routines",MODE_PRIVATE);}
+    private void manageRoutine() {
+        dismissKeyboard();
+        String key=Integer.toString(domain);
+        String old=routines().getString(key,null);
+        String next=pending!=null && pending.multiple()?pending.routine():null;
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(TABS[domain]+" routine");
+        String message=old==null?"No routine saved.":old;
+        if(next!=null && !next.equals(old)) {
+            message+="\n\n"+(old==null?"Save":"Replace with")+" \""+next+"\"? Only the steps are stored.";
+            dialog.setPositiveButton(old==null?"Save":"Replace",(d,i)->{
+                routines().edit().putString(key,next).apply();refresh();
+            });
+        } else if(old!=null) {
+            dialog.setPositiveButton("Review",(d,i)->{query.setText(old);refresh();});
+        } else message+="\n\nJoin two to four actions with \"and\" or \"then\".\n\n"+query.getHint();
+        if(old!=null) dialog.setNeutralButton("Forget",(d,i)->{
+            routines().edit().remove(key).apply();refresh();
+        });
+        dialog.setMessage(message).setNegativeButton("Cancel",null).show();
+    }
+    private void voice() {
+        dismissKeyboard();
+        new AlertDialog.Builder(this).setTitle("Dictate a request?")
+            .setMessage("Your speech app handles the audio and may use the network. Only the returned words fill this field. Review before approving.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Dictate",(dialog,index)->{
+                Intent intent=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                intent.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
+                voiceRevision=revision;
+                try {startActivityForResult(intent,10);}
+                catch(ActivityNotFoundException missing) {toast("No speech app available. Type a request.");}
+            }).show();
+    }
     private void pick() {
         if(importing) return;
         Intent intent=new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
@@ -176,6 +216,14 @@ public final class Main extends Activity {
     }
     @Override protected void onActivityResult(int code,int outcome,Intent reply) {
         super.onActivityResult(code,outcome,reply);
+        if(code==10) {
+            if(outcome!=RESULT_OK || reply==null || voiceRevision!=revision) return;
+            java.util.ArrayList<String> results=reply.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if(results!=null && !results.isEmpty() && results.get(0)!=null && results.get(0).length()<=256)
+                query.setText(results.get(0));
+            else toast("Try a shorter request.");
+            return;
+        }
         if((code!=7 && code!=8 && code!=9) || outcome!=RESULT_OK || reply==null || reply.getData()==null) return;
         Uri uri=reply.getData();
         if(!"content".equals(uri.getScheme())) {toast("Choose a local document.");return;}
@@ -244,10 +292,13 @@ public final class Main extends Activity {
         String input=values.getText().toString(), question=query.getText().toString();
         data[domain]=input; questions[domain]=question;
         source.setText(input.trim().isEmpty() ? "Empty" : "Local input");
+        routine.setText(routines().contains(Integer.toString(domain))?"My routine":"Routine");
         try {
-            pending=new Engine.Preview(domain,input,request());
+            pending=new Plan(domain,input,request());
+            if(pending.multiple()) routine.setText(pending.routine().equals(
+                routines().getString(Integer.toString(domain),null))?"My routine":"Save steps");
             status.setText("REVIEW   /   "+TABS[domain].toUpperCase(java.util.Locale.ROOT));
-            answer.setText(Engine.NAMES[pending.op]);
+            answer.setText(pending.title());
             String kind=!question.equals(request())?"Saved phrase. ":"";
             detail.setText(kind+pending.scope());
         } catch (IllegalArgumentException ex) {
@@ -267,21 +318,21 @@ public final class Main extends Activity {
                 question.trim().isEmpty() ? "Choose a shortcut or type a request." : ex.getMessage());
         }
         approve.setEnabled(pending!=null); approve.setAlpha(pending==null ? 0.55f : 1f);
-        approve.setText(pending==null ? "Waiting for a request" : pending.op>=Report.SPEND ? "Approve report" : "Approve & calculate");
+        approve.setText(pending==null ? "Waiting for a request" : pending.multiple() ? "Approve all "+pending.title() : pending.first()>=Report.SPEND ? "Approve report" : "Approve & calculate");
     }
     private void calculate() {
-        Engine.Preview p=pending;
+        Plan p=pending;
         if(p==null) return;
         long began=touchStart==0 ? SystemClock.uptimeMillis() : touchStart;
         touchStart=0;
         String result=p.approve(domain,values.getText().toString(),request());
         pending=null;
-        status.setText("RESULT   /   "+Engine.NAMES[p.op].toUpperCase(java.util.Locale.ROOT));
-        resultText=Engine.NAMES[p.op]+(p.op>=Report.SPEND?"\n":" = ")+result;
+        status.setText("RESULT   /   "+p.title().toUpperCase(java.util.Locale.ROOT));
+        resultText=p.title()+(p.multiple() || p.first()>=Report.SPEND?"\n":" = ")+result;
         share.setEnabled(true); share.setAlpha(1f);
         if(result.length()>18 || result.contains("\n")) answer.setTextSize(17);
         answer.setText(result);
-        detail.setText(p.op>=Extra.FIND ? "Local result. Check before sharing." :
+        detail.setText(p.multiple() || p.first()>=Extra.FIND ? "Local result. Check before sharing." :
             domain==Document.DOMAIN?"Entire document counted on this device":"Calculated on this device from "+p.size()+" items");
         approve.setEnabled(false); approve.setText("Done"); approve.setAlpha(0.65f);
         answer.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener(){
@@ -320,7 +371,11 @@ public final class Main extends Activity {
         values=editor("Data","Enter up to 12 items");
         values.setInputType(values.getInputType()|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         values.setMaxLines(4); add(main,values,10);
-        add(main,label("What do you need?",17,INK,true),20);
+        LinearLayout ask=new LinearLayout(this);
+        cell(ask,label("Request",17,INK,true),0);
+        routine=button("Routine"); routine.setOnClickListener(v->manageRoutine()); cell(ask,routine,5);
+        TextView dictate=button("Voice"); dictate.setOnClickListener(v->voice()); cell(ask,dictate,5);
+        add(main,ask,14);
         query=editor("Request","Type a request"); query.setSingleLine(true); add(main,query,10);
         suggestion=button(""); add(main,suggestion,6);
         actions=column();
@@ -337,7 +392,7 @@ public final class Main extends Activity {
         share=button("Share");
         open.setOnClickListener(v->pick()); learn.setOnClickListener(v->teach()); share.setOnClickListener(v->shareResult());
         cell(tools,open,0); cell(tools,learn,7); cell(tools,share,7); add(main,tools,12);
-        add(main,label("Use Text for notes, Numbers for tables. Only taught phrases are saved. Search results can include original text.",13,MUTE,false),12);
+        add(main,label("Use Text for notes, Numbers for tables. Only taught phrases and routine steps are saved. Search results can include original text.",13,MUTE,false),12);
         TextWatcher watcher=new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}

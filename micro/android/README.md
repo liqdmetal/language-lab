@@ -2,7 +2,7 @@
 
 Native Android debug application, API 26 and above. The APK requests no Android permissions. It has no network client, telemetry or model download. The screen starts with editable examples. It never reads other applications or sends taps.
 
-## Try version 0.7
+## Try version 0.8
 
 1. Under Numbers, enter 1 to 12 numbers with up to two decimal places separated by spaces or newlines. Try "add these up" or "find the average". Confirm the operation and item count. Try Minimum, Maximum, Median or Range on the same selection. Range is maximum minus minimum. Averages and even-length medians preserve exact fractions. For example, 7 and -2 have a median of 5/2 and a range of 9.
 2. Under Numbers, use Import to choose a local document with the Android picker. Review the values and select a column to replace Numbers. Cancelling keeps the previous data. Import takes a copy. Reopen the file for fresher data.
@@ -12,6 +12,14 @@ Native Android debug application, API 26 and above. The APK requests no Android 
 6. Share becomes available after approval. Review the exact plain text, then choose an app and recipient yourself. The receiving app can use the network. Editing the data or request clears the previous result.
 
 On small screens scroll down for Import, Teach and Share. Inputs and results stay in memory and can reset on rotation or restart. The picker does not grant ongoing access. The keyboard and document provider have their own privacy policies.
+
+## Combine actions and reuse a routine
+
+Type **Sum, average and median** in Numbers or **Count words then extract dates** in Text. The request hint in each mode gives another example. Review the numbered plan and approve once. The planner supports two to four distinct reads of the same selection. If one clause is unknown, the whole plan stops. Literal Find searches, fixed reports and custom nicknames are standalone requests. Budget left and Budget used can pair with each other because both treat the first value as a limit.
+
+Use **Save steps** before approval to keep one routine per mode. The app stores canonical commands only. After changing the input, tap **My routine**, then **Review**. Approval is always separate. **Forget** removes the saved routine. The Teach menu manages single-action nicknames separately.
+
+**Voice** asks before opening an installed speech provider. The app requests offline recognition, but the provider may use a network. Use typing for sensitive requests. Dictation fills the request field and cannot approve it.
 
 ## Search a note, plan dates and check expenses
 
@@ -79,6 +87,12 @@ python3 micro/android/tests/phrases.py
 Run `python3 micro/android/tests/files.py` after the build with openpyxl installed to verify 11 generated XLSX fixtures. This compiles the test helper outside the APK.
 
 The script runs the Java engine checks, builds and verifies out/PocketLab.apk. Use the same signing key to update an existing debug installation. The signed binary and keystore are excluded from Git.
+
+## Version 0.8 checks
+
+The [Pixel record](pixel-v8.json) includes two three-step approvals, saved routine recall after an update and removal. The built-in planner uses a small grammar, existing expert routes and validated per-step previews. It does not run a neural mixture-of-experts network.
+
+The separate [model probe](tests/model_probe.sh) uses six synthetic prompts and never calls the app. Run `sh model_probe.sh model.gguf` from a phone shell in a directory containing a compatible llama-cli and local model. Use the same test with any candidate 4B GGUF. The tested 0.8B Q8 model returned two unwanted labels on requests to limit scope or forward a result. The app does not use it as a fallback. Six prompts can disqualify a candidate but cannot establish reliability.
 
 ## Version 0.7 checks
 
