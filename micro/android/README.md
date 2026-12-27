@@ -33,6 +33,8 @@ python3 -m micro.tree --check
 sh micro/android/build.sh
 ```
 
+Run `python3 micro/android/tests/files.py` after the build with openpyxl installed to verify 11 generated XLSX fixtures. This compiles the test helper outside the APK.
+
 The script runs the Java engine checks, builds and verifies out/PocketLab.apk. Use the same signing key to update an existing debug installation. The signed binary and keystore are excluded from Git.
 
 ## Version 0.2 checks
