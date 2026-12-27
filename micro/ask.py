@@ -10,6 +10,7 @@ from .runtime import BACKENDS, Grant, replay, run, validate
 from .source import Source
 from .experts import propose
 from .compact import compact_route
+from .tree import fast_route
 from .queue import enqueue, resume, cancel
 
 
@@ -28,7 +29,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("snapshot", type=Path, help="JSON with domain and values")
     parser.add_argument("--backend", choices=BACKENDS, default="blood")
-    group = parser.add_mutually_exclusive_group(required=True)
+    group = parser.add_mutually_exclusive_group()
+    parser.add_argument("--session", action="store_true", help="Keep asking, refreshing inputs each turn")
     parser.add_argument("--also", type=Path, action="append", default=[],
                         help="Additional snapshot from a different domain")
     group.add_argument("--rules", action="store_true", help="Supported grammar without inference")
@@ -44,6 +46,8 @@ def main():
     parser.add_argument("--first", type=int, default=1)
     parser.add_argument("--count", type=int)
     args = parser.parse_args()
+    if args.session and (args.resume or args.replay or args.cancel):
+        parser.error("resume, replay and cancel are single operations")
     if (args.resume or args.cancel) and not args.queue:
         parser.error("provide --queue for saved reviews")
     if args.replay and args.queue:
@@ -54,13 +58,36 @@ def main():
         return
     if args.also and (args.resume or args.replay):
         parser.error("select one snapshot for resume or replay")
+    while True:
+        try:
+            text = None
+            if not (args.resume or args.replay):
+                prompt = "Ask a question or type /quit." if args.session else "Enter one read-only request."
+                print(prompt, file=sys.stderr, flush=True)
+                text = input()
+                if args.session and text.strip() == "/quit":
+                    return
+            handle(args, text)
+        except EOFError:
+            if args.session:
+                return
+            raise ValueError("request or approval input ended") from None
+        except (OSError, ValueError, ParseError) as exc:
+            if not args.session:
+                raise
+            print(json.dumps({"delivery": "stopped", "reason": str(exc)}), flush=True)
+        if not args.session:
+            return
+
+
+def handle(args, text):
     snapshots = {}
     sources = {}
     for path in [args.snapshot, *args.also]:
         source = Source.load(path, args.max_age)
         snap = source.snapshot
         if snap.domain in snapshots:
-            parser.error("choose only one snapshot per domain")
+            raise ValueError("choose only one snapshot per domain")
         snapshots[snap.domain] = snap
         sources[snap.domain] = source
 
@@ -83,7 +110,7 @@ def main():
         describe(source)
         event = json.loads(args.replay.read_text())
         if event["revision"] != snap.revision:
-            parser.error("observation changed")
+            raise ValueError("observation changed")
         grant = review(event["action"], snap, confirm) if event["status"] == "ok" else None
         source.check()
         result = replay(event, snap, grant, args.backend)
@@ -92,14 +119,15 @@ def main():
             sources[domain].check()
             model = args.models / (domain + ".gguf") if args.models else args.model
             if not model.is_file():
-                parser.error(f"missing model for {domain}")
+                raise ValueError(f"missing model for {domain}")
             with local_server(args.server, model) as (request, _, _):
                 return propose(request, domain, text, first, count)
 
-        print("Enter one read-only request.", file=sys.stderr)
-        decision = compact_route(input(), snapshots, args.first, args.count, None if args.rules else infer)
+        router = compact_route if args.rules else fast_route
+        fallback = infer if args.model or args.models else None
+        decision = router(text, snapshots, args.first, args.count, fallback)
         if decision.status != "review":
-            print(json.dumps({"delivery": decision.status, "reason": decision.reason}))
+            print(json.dumps({"delivery": decision.status, "reason": decision.reason}), flush=True)
             return
         snap = snapshots[decision.domain]
         source = sources[decision.domain]
@@ -113,7 +141,7 @@ def main():
             grant = review(proposal, snap, confirm)
             source.check()
             result = run(proposal, snap, grant, args.backend)
-    print(json.dumps(result, sort_keys=True))
+    print(json.dumps(result, sort_keys=True), flush=True)
 
 
 if __name__ == "__main__":

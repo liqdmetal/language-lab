@@ -1,5 +1,7 @@
 # CPU model selection
 
+This comparison predates the [trained decision trees](TREE.md). Use micro.compare to reproduce the model experiment separately from the current CLI default.
+
 Use `python3 -m micro.ask micro/sample.json --rules` for a local read with no model. Try "What is the average of the numbers?" and check the proposed range. With --model, the same whole-request grammar runs first. Only a recognized but unresolved request can reach the model. Unrecognized vocabulary triggers clarification. The output still requires validation and approval.
 
 ## Trial

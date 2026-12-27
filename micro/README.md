@@ -1,5 +1,7 @@
 # Micro-model action runtime
 
+[Start a fast local session or retrain the decision trees](TREE.md). The default path runs without a model server.
+
 One CPU model serves three expert prompts. The [request router](ROUTING.md) selects a domain from caller-supplied snapshots and checks the selection. The model receives the user request and a short list of permissible labels, never the observation values. The same interface can later take separate small models. This prototype has no learned router or independent expert weights.
 
 ## Decision path

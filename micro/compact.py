@@ -44,11 +44,12 @@ def normalize(text):
 def compact_route(text, snapshots, first=1, count=None, infer=None):
     phrase = normalize(text)
     if phrase == text and isinstance(text, str) and len(text) <= 256:
-        # Let the router identify definite writes and invalid selections first.
-        initial = route(text, snapshots, first, count)
-        if initial.status != "clarify" or infer is None:
-            return initial
+        if infer is None:
+            return route(text, snapshots, first, count)
         words = text.casefold().replace("\u2019", "'").split()
         if any(word.rstrip("?.") not in WORDS for word in words):
+            initial = route(text, snapshots, first, count)
+            if initial.status != "clarify":
+                return initial
             return Decision("clarify", reason="Use one unfiltered operation on the selected items.")
     return route(phrase, snapshots, first, count, infer)

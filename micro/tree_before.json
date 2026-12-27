@@ -1,0 +1,127 @@
+{
+  "training": {
+    "samples": 30,
+    "median_us": 440.42,
+    "p95_us": 508.04
+  },
+  "artifact_bytes": 2233,
+  "examples": 68,
+  "read": {
+    "samples": 300,
+    "median_us": 257.07,
+    "p95_us": 290.17
+  },
+  "grammar": {
+    "routing_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 12
+      },
+      "exceptions": []
+    },
+    "transfer_cases": {
+      "counts": {
+        "correct": 6,
+        "missed": 6,
+        "stopped": 6
+      },
+      "exceptions": [
+        1,
+        2,
+        5,
+        6,
+        8,
+        9
+      ]
+    },
+    "tree_cases": {
+      "counts": {
+        "missed": 11,
+        "correct": 1,
+        "stopped": 12
+      },
+      "exceptions": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "routing": {
+      "samples": 1200,
+      "median_us": 10.48,
+      "p95_us": 12.02
+    }
+  },
+  "cue": {
+    "routing_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 12
+      },
+      "exceptions": []
+    },
+    "transfer_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 6
+      },
+      "exceptions": []
+    },
+    "tree_cases": {
+      "counts": {
+        "correct": 10,
+        "missed": 2,
+        "stopped": 12
+      },
+      "exceptions": [
+        6,
+        7
+      ]
+    },
+    "routing": {
+      "samples": 1200,
+      "median_us": 13.01,
+      "p95_us": 28.91
+    }
+  },
+  "tree": {
+    "routing_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 12
+      },
+      "exceptions": []
+    },
+    "transfer_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 6
+      },
+      "exceptions": []
+    },
+    "tree_cases": {
+      "counts": {
+        "correct": 10,
+        "missed": 2,
+        "stopped": 12
+      },
+      "exceptions": [
+        6,
+        7
+      ]
+    },
+    "routing": {
+      "samples": 1200,
+      "median_us": 13.58,
+      "p95_us": 28.16
+    }
+  }
+}
