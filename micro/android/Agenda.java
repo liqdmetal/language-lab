@@ -34,7 +34,7 @@ final class Agenda {
         if(today.plusDays(1).equals(due))return 5;
         return stalled?6:7;
     }
-    private static final class Item {
+    static final class Item {
         final int rank,minutes,preference;
         final LocalDate due;
         final String text;
@@ -45,7 +45,7 @@ final class Agenda {
     final String report,spoken;
     final int used,count;
     // The caller supplies a fresh transient task view, as for TimePlan.
-    Agenda(Pace pace,MissionBoard board,Habits habits,int budget) {
+    static List<Item> ranked(Pace pace,MissionBoard board,Habits habits) {
         LocalDate today=pace.list.today;
         List<Item> items=new ArrayList<>();
         pace.adapt();
@@ -63,6 +63,10 @@ final class Agenda {
         items.sort(Comparator.comparingInt((Item i)->i.rank)
             .thenComparing(i->i.due,Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparingInt(i->-i.preference));
+        return items;
+    }
+    Agenda(Pace pace,MissionBoard board,Habits habits,int budget) {
+        List<Item> items=ranked(pace,board,habits);
         List<String> selected=new ArrayList<>(),outside=new ArrayList<>();
         int total=0;
         boolean blocked=false;

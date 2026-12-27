@@ -1,6 +1,17 @@
 # Pocket Lab
 
-Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts RECORD_AUDIO for optional foreground wake recognition and READ_CALENDAR for optional availability checks. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
+Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts, RECORD_AUDIO for optional foreground wake recognition and READ_CALENDAR for optional availability checks. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never sends taps or reads other apps' screens.
+
+## Version 0.34
+
+### Protect a work window
+
+- **Protect my schedule before 5 pm with 15 minutes travel** watches a manual cutoff without reading a calendar. Omit the travel buffer if you prefer. Pocket warns when five full minutes or less remain. A manual cutoff gives no information about when you will be free afterward.
+- **Protect my schedule** or **protect my schedule with 10 minutes travel** uses the same optional Android calendar permission as Calendar agenda. The view checks visible calendars again approximately every 30 seconds while open and focused. Automatic updates are silent. Typing pauses checks. Tap **Stop**, say **stop schedule protection**, submit another command or leave the view to end monitoring. No background service or alerts.
+- **Now** uses the agenda ranking and remaining whole minutes. Work in progress comes first. If a running task can no longer fit, Pocket recommends reviewing the timer. It never pauses one automatically. The priority warning counts running, overdue, due-today and urgent work outside this window.
+- **Later today** proposes whole tasks or mission sessions in the earliest remaining gaps through local midnight, subtracting travel time and previously proposed work. **Review** lists work without a fit or estimate. Suggestions use calendar availability alone, which may include personal time. Nothing is booked, moved or marked done.
+
+[ProtectionChecks](ProtectionChecks.java) covers changing budgets, priority warnings, active timers, overlap handling, shared gap capacity and spoken privacy.
 
 ## Version 0.33
 

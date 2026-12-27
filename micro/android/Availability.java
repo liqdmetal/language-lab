@@ -7,7 +7,7 @@ import java.util.regex.*;
 
 /** A snapshot of today's time constraints. No event identifiers, names or locations. */
 final class Availability {
-    static final String HELP="Calendar agenda\nWhat should I get done before my next appointment?\n"
+    static final String HELP="Protect my schedule\nProtect my schedule before 5 pm\nCalendar agenda\nWhat should I get done before my next appointment?\n"
         +"Calendar agenda with 15 minutes travel\nAgenda before 3 pm with 10 minutes travel\n\n"
         +"Travel time is your estimate before each timed event. No route lookup. "
         +"Only calendar requests read visible calendars. Revoke Calendar in Android app permissions.";
@@ -36,9 +36,17 @@ final class Availability {
             this.start=start;this.end=end;this.allDay=allDay;
         }
     }
-    private static String clock(Instant at,ZoneId zone) {
+    static String clock(Instant at,ZoneId zone) {
         return DateTimeFormatter.ofPattern("HH:mm z",Locale.US).format(at.atZone(zone));
     }
+    static final class Gap {
+        final Instant start;
+        final int minutes;
+        Gap(Instant start,Instant end) {
+            this.start=start;minutes=(int)Duration.between(start,end).toMinutes();
+        }
+    }
+    final List<Gap> later=new ArrayList<>();
     final int minutes;
     final String note;
     Availability(ZonedDateTime now,Request request,List<Block> events) {
@@ -58,14 +66,19 @@ final class Availability {
                 if(from.isBefore(midnight))blocks.add(new Block(from,b.end,b.allDay));
             }
             blocks.sort(Comparator.comparing(b->b.start));
-            Instant previousEnd=null;
+            Instant previousEnd=null,cursor=start;
             for(Block b:blocks) {
+                if(cursor.isAfter(start) && !b.start.isBefore(cursor.plusSeconds(60)))
+                    later.add(new Gap(cursor,b.start));
+                if(b.end.isAfter(cursor))cursor=b.end;
                 if(previousEnd!=null && b.start.isBefore(previousEnd))conflict=true;
                 if(previousEnd==null || previousEnd.isBefore(b.end))previousEnd=b.end;
                 if(b.start.isBefore(busyUntil.plusSeconds(60))) {
                     if(b.end.isAfter(busyUntil))busyUntil=b.end;
                 } else if(b.start.isBefore(limit))limit=b.start;
             }
+            if(cursor.isAfter(start) && !midnight.isBefore(cursor.plusSeconds(60)))
+                later.add(new Gap(cursor,midnight));
         }
         long available=Duration.between(busyUntil,limit).toMinutes();
         boolean busy=busyUntil.isAfter(start);

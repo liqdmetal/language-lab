@@ -542,27 +542,50 @@ public final class Console extends Activity {
     private void stopCalendar() {
         if(calendarJob!=null) {calendarJob.cancel();calendarJob=null;}
     }
+    private Availability.Request protection;
+    private final Runnable protectTick=new Runnable() {
+        public void run() {
+            if(protection==null || !resumed)return;
+            if(entry.length()!=0 || !hasWindowFocus() || wake!=null || wakePending) {
+                context.postDelayed(this,5000);return;
+            }
+            checkAvailability(protection,true,true);
+        }
+    };
+    private void stopProtection() {
+        if(protection!=null)context.removeCallbacks(protectTick);
+        protection=null;
+    }
     private void calendarAgenda(String q) {
         shell.clear();exchange.clear();suggestion=null;offered=null;justSaved=null;
         if(q.equals("calendar help")) {line(Availability.HELP,INK);return;}
         java.time.ZonedDateTime now=java.time.ZonedDateTime.now();
         try {
-            Availability.Request request=q.equals("refresh agenda")?calendarRequest:new Availability.Request(q,now);
+            boolean protect=Protection.handles(q);
+            Availability.Request request=protect?Protection.request(q,now):
+                q.equals("refresh agenda")?calendarRequest:new Availability.Request(q,now);
+            checkAvailability(request,protect,false);
+        } catch(IllegalArgumentException bad) {reply(bad.getMessage());}
+    }
+    private void checkAvailability(Availability.Request request,boolean protect,boolean automatic) {
+        java.time.ZonedDateTime now=java.time.ZonedDateTime.now();
+        try {
             if(request.cutoff!=null) {
-                showAvailability(request,now,Collections.emptyList());return;
+                showAvailability(request,now,Collections.emptyList(),protect,automatic);return;
             }
             if(checkSelfPermission(CalendarReader.PERMISSION)!=0) {
+                if(automatic) {line("Calendar access off. Protection stopped.",DIM);return;}
                 line("Calendar access off. Try agenda before 3 pm.",DIM);
                 reviewPrompt(new AlertDialog.Builder(this).setTitle("Check calendar availability?")
-                    .setMessage("Android grants broad calendar read access. Pocket checks times and availability on request only. No titles, locations, saved events or calendar edits. You can revoke access in Android settings.")
+                    .setMessage("Android grants broad calendar read access. Pocket checks availability on request and every 30 seconds while the protection view is open. No titles, locations, saved events or calendar edits. You can revoke access in Android settings.")
                     .setNegativeButton("Cancel",null).setPositiveButton("Continue",(d,i)->
                         requestPermissions(new String[]{CalendarReader.PERMISSION},17)));
                 return;
             }
             int token=generation;
             android.os.CancellationSignal job=new android.os.CancellationSignal();
+            if(!automatic)line("Checking busy times...",DIM);
             calendarJob=job;
-            line("Checking busy times...",DIM);
             new Thread(()->{
                 List<Availability.Block> result;
                 try {result=CalendarReader.query(getContentResolver(),now,request.buffer,job);}
@@ -575,16 +598,35 @@ public final class Console extends Activity {
                     java.time.ZonedDateTime fresh=java.time.ZonedDateTime.now();
                     if(blocks==null || !fresh.getZone().equals(now.getZone()) || !fresh.toLocalDate().equals(now.toLocalDate())
                             || checkSelfPermission(CalendarReader.PERMISSION)!=0) {
+                        if(automatic) {line("Calendar unavailable. Protection stopped.",DIM);return;}
                         reply("Could not check availability. Try again or use agenda before 3 pm.");return;
                     }
-                    try {showAvailability(request,fresh,blocks);}
-                    catch(IllegalArgumentException bad) {reply("Could not build this agenda.");}
+                    try {showAvailability(request,fresh,blocks,protect,automatic);}
+                    catch(IllegalArgumentException bad) {line("Could not build this agenda.",DIM);}
                 });
             },"Pocket calendar").start();
-        } catch(IllegalArgumentException bad) {reply(bad.getMessage());}
+        } catch(IllegalArgumentException bad) {
+            if(automatic)line("Protection ended. "+bad.getMessage(),DIM);
+            else reply(bad.getMessage());
+        }
     }
-    private void showAvailability(Availability.Request request,java.time.ZonedDateTime now,List<Availability.Block> blocks) {
+    private void showAvailability(Availability.Request request,java.time.ZonedDateTime now,List<Availability.Block> blocks,
+                                  boolean protect,boolean automatic) {
         Availability free=new Availability(now,request,blocks);
+        if(protect) {
+            Pace p=currentPace();
+            Protection plan=new Protection(free,now.getZone(),Agenda.ranked(p,missionBoard(p.list.today,0),habits()));
+            if(automatic) {
+                TextView body=(TextView)history.getChildAt(1);
+                if(!plan.report.contentEquals(body.getText()))body.setText(plan.report);
+                lastReply=plan.spoken;
+            } else {
+                answer("Schedule protection",plan.report,plan.spoken,"Stop",()->submit("stop schedule protection"));
+                protection=request;
+            }
+            context.postDelayed(protectTick,30000);
+            return;
+        }
         calendarRequest=request;agendaWindow=null;
         String body=free.note,spoken=free.minutes==0?"No time available right now.":free.minutes+" minutes available.";
         if(free.minutes>0) {
@@ -955,6 +997,7 @@ public final class Console extends Activity {
         show("",value,color);
     }
     private void show(String heading,String body,int color) {
+        stopCalendar();stopProtection();
         home=automaticCard=false;
         if(wake==null)offered=null;
         focusScreen=false;
@@ -1223,8 +1266,12 @@ public final class Console extends Activity {
         String previous=correction;correction="";
         String query=Engine.key(raw).replaceFirst("[?.]$","");
         stopCalendar();
+        stopProtection();
+        if(query.equals("stop schedule protection") && !shell.waitingForData() && !exchange.waiting() && !workflow.active()) {
+            reply("Schedule protection off. Tasks and calendar unchanged.");return;
+        }
         if(!workflow.active() && !shell.waitingForData() && !exchange.waiting()) {
-            if(Availability.handles(query)) {calendarAgenda(query);return;}
+            if(Protection.handles(query) || Availability.handles(query)) {calendarAgenda(query);return;}
             if(calendarRequest!=null && (query.equals("refresh agenda") || query.equals("replan my day"))) {
                 calendarAgenda("refresh agenda");return;
             }
@@ -1412,7 +1459,12 @@ public final class Console extends Activity {
                 && !shell.reviewing() && !shell.waitingForData())due();
     }
     @Override protected void onResume() {super.onResume();resumed=true;tick.run();if(focusScreen)liveClock.run();}
-    @Override protected void onPause() {resumed=false;stopCalendar();stopExpert();stopWake();context.removeCallbacks(tick);history.removeCallbacks(liveClock);super.onPause();}
+    @Override protected void onPause() {
+        resumed=false;
+        stopCalendar();
+        if(protection!=null)line("Schedule protection stopped. Ask again to restart.",DIM);
+        stopExpert();stopWake();context.removeCallbacks(tick);history.removeCallbacks(liveClock);super.onPause();
+    }
     @Override protected void onStop() {
         if(voiceGeneration<0) {
             suggestion=null;
@@ -1491,7 +1543,11 @@ public final class Console extends Activity {
         entry.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
-            public void afterTextChanged(Editable e){generation++;stopCalendar();stopExpert();controls();}
+            public void afterTextChanged(Editable e){
+                generation++;
+                if(protection!=null && calendarJob!=null)context.postDelayed(protectTick,5000);
+                stopCalendar();stopExpert();controls();
+            }
         });
         root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
         show("Try saying I have 20 minutes","What can I help with?",INK);
