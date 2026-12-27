@@ -998,8 +998,8 @@ public final class Console extends Activity {
                     reply(saving?"Saved. Try run workflow "+change.name+".":"Workflow forgotten.");
                 }));
         } else if(workflow.active()) {
-            String button=workflow.reviewing()?"Run":workflow.canFinish()?"Finish example":"Cancel";
-            answer("Workflow",text,text,button,()->submit(Engine.key(button)));
+            String button=workflow.offering()?"Start plan":workflow.reviewing()?"Run":workflow.canFinish()?"Finish example":"Cancel";
+            answer(workflow.planned()?"Planner":"Workflow",text,text,button,()->submit(Engine.key(button)));
         } else reply(text);
     }
     private void submit(String raw) {

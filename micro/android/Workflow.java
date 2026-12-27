@@ -56,7 +56,10 @@ final class Workflow {
     private final List<String> samples=new ArrayList<>();
     private String name,original,selection;
     private int index;
-    private boolean repeat,playing;
+    private boolean repeat,playing,planned,clarifying,offering;
+    private LocalDate planDay;
+    boolean offering() {return offering;}
+    boolean planned() {return planned;}
     private Step pending,previous;
     private String previousData,totals;
     private Exchange comparison,completed;
@@ -67,10 +70,10 @@ final class Workflow {
     boolean reviewing() {return preview!=null || comparison!=null;}
     boolean canFinish() {return active() && !playing && !repeat && pending==null && index>=2;}
     boolean handles(String q) {
-        return active() || q.matches("workflows|workflow help|(?:learn|run|forget) workflow(?: .*)?");
+        return active() || GoalPlanner.handles(q) || q.matches("workflows|workflow help|(?:learn|run|forget) workflow(?: .*)?");
     }
     void clear() {
-        name=original=selection=null;index=0;repeat=playing=false;
+        name=original=selection=null;index=0;repeat=playing=planned=clarifying=offering=false;planDay=null;
         previous=null;previousData=totals=null;comparison=null;
         steps.clear();samples.clear();pending=null;preview=null;
     }
@@ -115,7 +118,53 @@ final class Workflow {
         change=new Change(name,String.join(",",ids),null,steps,now);
         return stop("Both examples match. Review the workflow.");
     }
+    // Resolve missing producers, then choose a link only when the previous
+    // approved selection has the right type. Never infer cross-domain coercions.
+    private String propose(String q,long now,LocalDate today) {
+        List<String> outcomes=GoalPlanner.goals(q,clarifying);
+        if(outcomes.isEmpty()) {
+            name="";planned=clarifying=true;started=now;planDay=today;
+            return GoalPlanner.QUESTION;
+        }
+        List<Step> sequence=new ArrayList<>();
+        for(String id:outcomes) {
+            Step target=STEPS.get(id);
+            if(target==null)return stop("That action is unavailable.");
+            Step last=sequence.isEmpty()?null:sequence.get(sequence.size()-1);
+            if(last!=null && last.terminal())return stop("Put the month comparison last.");
+            if(target.source==Source.TOTALS || target.terminal()) {
+                if(!target.accepts(last)) {
+                    if(last!=null && last.mode==1 && last.source==Source.TOTALS)
+                        return stop("Ask for one calculation on category totals at a time.");
+                    Step producer=STEPS.get("category-totals");
+                    if(producer==null || used(sequence,producer))return stop("Keep the expense steps together.");
+                    sequence.add(producer);last=producer;
+                }
+            } else if(last!=null && last.mode==target.mode) {
+                if(last.source==Source.TOTALS)return stop("Specify a separate request for the numbers.");
+                target=STEPS.get(id+"-on-same-data");
+            }
+            if(target==null || !target.accepts(last) || used(sequence,target))
+                return stop("Choose distinct, compatible actions.");
+            sequence.add(target);
+            if(sequence.size()>4)return stop("Choose at most four steps including required calculations.");
+        }
+        name="";planned=offering=true;clarifying=false;started=now;planDay=today;
+        steps.addAll(sequence);
+        StringBuilder text=new StringBuilder("Proposed plan");
+        for(int i=0;i<steps.size();i++) {
+            Step step=steps.get(i);
+            text.append("\n").append(i+1).append(". ").append(step.label);
+            if(step.source==Source.FRESH)text.append(" (").append(GoalPlanner.INPUT[step.mode]).append(")");
+            if(step.terminal())text.append(" (this month vs last)");
+            if(step.source==Source.REMINDER)text.append("\nCalendar draft needs separate review.");
+        }
+        return text.append("\n\nStart plan? Each step needs approval.").toString();
+    }
     private String ask() {
+        if(planned && pending.mode==6 && steps.get(steps.size()-1).terminal())
+            return "Enter rows for "+java.time.YearMonth.from(planDay)+" and "+java.time.YearMonth.from(planDay).minusMonths(1)
+                +". Use YYYY-MM-DD amount category. Separate rows with semicolons.";
         return "Step "+(index+1)+" · "+pending.title+"\n"+Shell.ASK[pending.mode];
     }
     private String begin(String q,Map<String,?> saved,long now) {
@@ -157,15 +206,30 @@ final class Workflow {
         change=null;completed=null;
         String q=Engine.key(raw).replaceFirst("[?.]$","");
         if(!active()) {
-            try {return begin(q,saved,now);}
+            try {
+                if(q.equals("planning help") || q.equals("plan workflow"))return GoalPlanner.HELP;
+                if(GoalPlanner.handles(q))return propose(q,now,today);
+                return begin(q,saved,now);
+            }
             catch(IllegalArgumentException bad) {return stop(bad.getMessage());}
         }
         if(q.startsWith("forget workflow ")) {
             clear();return submit(raw,saved,now);
         }
         if(q.matches("cancel|no|/?clear"))return stop("Workflow closed.");
-        if(now<started || now-started>=120000 || (playing?!original.equals(saved.get(name)):saved.containsKey(name)))
+        boolean changed=planned ? !today.equals(planDay)
+            : playing ? !original.equals(saved.get(name)) : saved.containsKey(name);
+        if(now<started || now-started>=120000 || changed)
             return stop("Workflow changed or expired. Start again.");
+        if(clarifying) {
+            try {return propose(q,now,today);}
+            catch(IllegalArgumentException bad) {return stop("No plan started. "+bad.getMessage());}
+        }
+        if(offering) {
+            if(!q.matches("start|start plan"))return stop("No plan started. Ask again or say planning help.");
+            offering=false;playing=true;pending=steps.get(0);started=now;
+            return ask();
+        }
         if(reviewing()) {
             if(!q.matches("yes|run|confirm"))return stop("Review cancelled. Start again.");
             String result;
@@ -210,10 +274,19 @@ final class Workflow {
             if(colon<0)return ask();
             input=input.substring(colon+1).trim();
         }
+        if(planned && q.matches("start|start plan"))return ask();
         if(input.isEmpty() || input.length()>4096 || q.matches("run|confirm|yes"))return ask();
         String value=pending.mode==1?Shell.numbers(input):input;
         if(value==null)return ask();
         if(pending.mode==6)value=value.replaceAll("; *","\n");
+        if(planned && pending.mode==6 && steps.get(steps.size()-1).terminal()) {
+            try {
+                Extra rows=new Extra(6,Extra.TOTALS,value,"Category totals");
+                java.time.YearMonth month=java.time.YearMonth.from(today);
+                if(rows.amountsIn(month).isEmpty() || rows.amountsIn(month.minusMonths(1)).isEmpty())
+                    return "Both months are required. "+ask();
+            } catch(IllegalArgumentException invalid) {return invalid.getMessage()+" "+ask();}
+        }
         if(repeat && value.equals(samples.get(index)))return "Use different input for this example.\n"+ask();
         return prepare(value,now);
     }

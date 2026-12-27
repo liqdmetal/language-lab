@@ -2,6 +2,21 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.28
+
+### Plan from a goal
+
+Try **planning help**. The offline planner recognizes a limited English vocabulary, builds a temporary sequence of up to four approved actions, and shows the required inputs. Say **start plan** or tap **Start plan** to supply fresh data. Each action has its own review. **Cancel** closes the plan. Nothing is saved as a workflow.
+
+- **Review my spending** asks which analysis you want. **Find my largest category total** adds Category totals before Maximum and passes only the amounts.
+- **Compare my spending with last month and remind me tomorrow** asks for both months before the first calculation. Enter YYYY-MM-DD amount category rows separated by semicolons. The comparison uses only supplied rows. The calendar draft requires separate review and manual saving in Calendar.
+- **Check my document for dates and duplicate lines** uses one pasted selection for both reads. **Review my deadline** asks for two dates and proposes calendar days, weekdays and the due day.
+- **Plan workflow sum and average then count words** reuses the numbers for Average and asks for text before Count words. **Check my page** and **check my controls** work on labels or states you enter. Pocket cannot inspect other apps.
+
+[GoalPlanner](GoalPlanner.java) matches complete clauses. The workflow engine checks input compatibility and rejects unsupported clauses, duplicates, invalid order and overlong plans before starting. Plan offers expire in two minutes and plans close on a date change. The planner runs independently of Dory and the personal routing setting.
+
+[GoalChecks](GoalChecks.java) measured 128 microseconds median and 149 microseconds p95 on a Pixel 9 Pro for the spending comparison and reminder request across 100 warm trials. This measures parsing and producing a plan preview, excluding speech, screen rendering and execution. Typed checks verified clarification, missing-month recovery, linked results and calendar cancellation.
+
 ## Version 0.27
 
 ### Link reviewed steps
