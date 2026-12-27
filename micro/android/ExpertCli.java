@@ -11,7 +11,7 @@ public final class ExpertCli {
            q.matches(".*\\b(teach|forget|timer|event|call|message|text|book|schedule|skip|drop|filter|ignore|less|more|minus|over|under|above|below|top|bottom|outliers|refunds|third|some|each|tax|discount)\\b.*"))
             return false;
         Shell s=new Shell();
-        return s.submit(q).startsWith("I couldn't match");
+        s.submit(q);return s.missed();
     }
 
     private static final Set<String> TERMS=new HashSet<>(Arrays.asList(

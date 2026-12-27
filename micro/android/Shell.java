@@ -19,11 +19,13 @@ final class Shell {
     private Map<String,?> routing=Collections.emptyMap();
     private Router pendingRoute,completedRoute;
     private long now,routeTime;
-    private boolean expertOffer,learnedOffer;
+    private boolean expertOffer,missed;
+    private Router.Match learnedOffer;
+    boolean missed() {return missed;}
     private String routeQuery="";
     void routing(Map<String,?> prefs,long elapsed) {routing=prefs;now=elapsed;}
     private void track(Router route,String query) {
-        learnedOffer=false;
+        learnedOffer=null;
         pendingRoute=route;routeTime=now;routeQuery=route==null?"":query;
     }
     Router takeCredit() {
@@ -33,9 +35,9 @@ final class Shell {
         if(pendingRoute==null)return true;
         if(now<routeTime || now-routeTime>=120000 || !pendingRoute.current(nicknames,routing))return false;
         if(pendingRoute.candidate!=null)return true;
-        if(learnedOffer) {
-            Router source=Router.learned(routeQuery,nicknames,routing);
-            return source!=null && source.key.equals(pendingRoute.key) && Router.find(routeQuery,nicknames,routing)==null;
+        if(learnedOffer!=null) {
+            return learnedOffer.same(Router.match(routeQuery,nicknames,routing))
+                && Router.find(routeQuery,nicknames,routing)==null;
         }
         Router live=Router.find(routeQuery,nicknames,routing);
         return live!=null && live.key.equals(pendingRoute.key) && live.fast()==pendingRoute.fast();
@@ -105,11 +107,12 @@ final class Shell {
         Plan p=plan; plan=null;
         String answer=p.approve(current,data,requested);
         result=p.multiple()?answer:p.title()+"\n"+answer;
-        completedRoute=learnedOffer?null:pendingRoute;track(null,"");
+        completedRoute=learnedOffer!=null?null:pendingRoute;track(null,"");
         return result;
     }
 
     String submit(String input) {
+        missed=false;
         String raw=input.trim(), q=Engine.key(raw).replaceFirst("[?.]$","");
         completedRoute=null;
         if(raw.isEmpty()) return "Type or say a command.";
@@ -128,6 +131,7 @@ final class Shell {
         plan=null;result="";
         if(!proposed.isEmpty() && (q.equals("yes")||q.equals("use suggestion"))) {
             if(!freshRoute())return staleRoute();
+            if(learnedOffer!=null && learnedOffer.second!=null) {current=0;data="";}
             raw=proposed; q=Engine.key(raw);
         } else if(waiting==0)track(null,"");
         proposed="";
@@ -221,11 +225,12 @@ final class Shell {
                 return "Unsure. Say "+candidate+" if that is what you meant.";
             }
             proposed="";
-            Router source=inline==null?Router.learned(q,nicknames,routing):null;
+            Router.Match source=inline==null?Router.match(q,nicknames,routing):null;
             if(source!=null) {
-                proposed=source.command;track(source,q);learnedOffer=expertOffer=true;
-                return "Learned from "+source.phrase+"\n"+proposed+" for all values. Use it?";
+                proposed=source.first.command;track(source.first,q);learnedOffer=source;expertOffer=true;
+                return source.prompt();
             }
+            missed=true;
             return "I couldn't match that request. Type help for examples.";
         }
         if(inline==null && current==d) inline=data;

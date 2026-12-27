@@ -689,6 +689,19 @@ public final class Console extends Activity {
                 reply(enable?"Personal routing on. Try routing help.":on?"Counts and patterns erased. Routing on.":"Counts and patterns erased. Routing off.");
             }));
     }
+    private void learnPattern(Router route,long shown) {
+        reviewPrompt(new AlertDialog.Builder(this).setTitle("Learn from "+route.phrase+"?")
+            .setMessage("After two different matching examples, suggest "+route.command+
+                " for similar wording. You still review each request. No selection or result is saved.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Learn",(d,i)->{
+                if(SystemClock.elapsedRealtime()-shown>=120000) {reply("Example expired. Run it again.");return;}
+                try {
+                    int record=route.markExample(shortcuts.getAll(),routes().getAll());
+                    routes().edit().putInt(route.key,record).apply();
+                    reply("Example saved. Try my routes.");
+                } catch(IllegalArgumentException e) {reply(e.getMessage());}
+            }));
+    }
     private void savePhrase(Router route,long shown) {
         long now=SystemClock.elapsedRealtime();
         if(now-shown>=120000 || !route.current(shortcuts.getAll(),routes().getAll())) {
@@ -1005,13 +1018,16 @@ public final class Console extends Activity {
             routes().edit().putInt(done.key,done.credit()).apply();
         if(running && !shell.result().isEmpty())
             exchange.completed(shell.mode(),java.time.LocalDate.now(),SystemClock.elapsedRealtime());
-        if((answer.startsWith("I couldn't match") || answer.startsWith("Unsure.") || shell.suggesting())
+        if((shell.missed() || answer.startsWith("Unsure.") || shell.suggesting())
                 && Engine.teachable(query))correction=query;
-        if(!wasWaiting && answer.startsWith("I couldn't match") && expertPrefs().getBoolean("on",false)
+        if(!wasWaiting && shell.missed() && expertPrefs().getBoolean("on",false)
                 && ExpertCli.supported(query)) {escalate(query);return;}
         if(done!=null && done.candidate!=null) {
             long shown=SystemClock.elapsedRealtime();
             answer("Result",answer,answer,"Save phrase",()->savePhrase(done,shown));
+        } else if(done!=null && done.canLearn()) {
+            long shown=SystemClock.elapsedRealtime();
+            answer("Result",answer,answer,"Learn pattern",()->learnPattern(done,shown));
         } else reply(answer);
     }
     private void say(String s) {

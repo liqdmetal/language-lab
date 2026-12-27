@@ -2,6 +2,28 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.25
+
+### Teach a pattern with two examples
+
+Both builds support this feature offline. Type **enable routing** and confirm. Try the following using sample text.
+
+1. Type **teach scan my memo means text brief** and confirm. Enter **scan my memo**, accept the shortcut, supply text, review and run. Tap **Learn pattern** and confirm.
+2. Type **clear** to discard the selection. Repeat with **teach scan my draft means text brief** and **scan my draft**. Approve the second example separately.
+3. Try **scan my notes**. Pocket shows both sources. **Use** asks for fresh input, and **Run** still needs review. No automatic file access occurs.
+
+Use **scan**, **review**, **check** or **inspect**, followed by **my** and one noun below. Each verb learns separately within each row. Choose the same action for two different nouns.
+
+| Expert | Nouns | Supported actions |
+| --- | --- | --- |
+| Documents | memo, draft, notes, document, outline, transcript | Text brief, Count words |
+| Deadlines | timeline, window, interval, span, timeframe | Deadline brief, Days between |
+| Spending | receipts, purchases, charges, payments, bills | Spend report, Category totals |
+
+**My routes** shows progress. Disagreeing shortcuts pause a pattern. **Forget scan my memo** removes one source. **Reset routing** keeps shortcuts and clears example flags and counts. Repeated runs of one shortcut count as a single example. Suggestions cannot train themselves. Built-in commands, shortcuts and the existing ensemble retain priority. The router rechecks both sources before accepting an offer and running a selection. It stores no selection, result or approval to run future actions.
+
+[PatternChecks](PatternChecks.java) exercises all six operations. On a Pixel 9 Pro, routing **scan my notes** with six source shortcuts took 726 microseconds median and 790 microseconds p95 over 100 warm trials after 10 warmups. This measures Shell.submit only. Speech, preferences loading and screen updates are excluded. A typed device check verified the one-example miss, two-example suggestion and fresh input prompt. No neural weights change.
+
 ## Version 0.24
 
 ### Learn from an approved Dory suggestion

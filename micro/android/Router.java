@@ -7,13 +7,13 @@ final class Router {
     static final String STORE="routing", ENABLED="enabled";
     static final String HELP="enable routing\nteach morning check means average\nmorning check\n"
         +"my routes\nreset routing\ndisable routing\n\n"
-        +"Tap Save phrase after an eligible suggestion. Two completed runs let an exact shortcut go straight to input or review. Variants always ask first. Save + learn lets Pocket suggest the same action for new wording with that operation word.";
+        +"Tap Save phrase after an eligible suggestion. Two completed runs let an exact shortcut go straight to input or review. Variants always ask first. Save + learn lets Pocket suggest the same action for new wording with that operation word.\n\nTeach scan my memo means text brief. Run it and tap Learn pattern. Repeat with scan my draft, then try scan my notes.";
     static boolean handles(String q) {
         return q.matches("enable routing|disable routing|reset routing|my routes|routing help");
     }
 
     // Old records encode index*100 + count. This bit records separate consent
-    // to generalize a completed Dory example, and disappears with its count.
+    // to generalize an approved example, and disappears with its count.
     private static final int EXAMPLE=1<<16;
     final boolean example;
     final String key,phrase,command;
@@ -71,6 +71,51 @@ final class Router {
         int uses=n>=0 && n/100==i?n%100:0;
         return new Router(key,Engine.EXAMPLES[d][i],i,uses,exact,example && uses>0);
     }
+    boolean canLearn() {
+        return exact && !example && Distill.allowed(Distill.family(phrase),command);
+    }
+    int markExample(Map<String,?> names,Map<String,?> stats) {
+        Router live=find(phrase,names,stats);
+        if(!canLearn() || live==null || !live.exact || !key.equals(live.key)
+                || index!=live.index || live.uses!=Math.min(99,uses+1) || live.example)
+            throw new IllegalArgumentException("Shortcut changed. Run it again.");
+        return EXAMPLE | (index*100+live.uses);
+    }
+    static final class Match {
+        final Router first,second;
+        Match(Router a,Router b) {first=a;second=b;}
+        boolean same(Match other) {
+            return other!=null && first.key.equals(other.first.key) && first.index==other.first.index
+                && Objects.equals(second==null?null:second.key,other.second==null?null:other.second.key);
+        }
+        String prompt() {
+            return "Learned from "+first.phrase+(second==null?"":" and "+second.phrase)
+                +"\n"+first.command+(second==null?" for all values":" on a new selection")+". Use it?";
+        }
+    }
+    static Match match(String query,Map<String,?> names,Map<String,?> stats) {
+        if(!enabled(stats) || names.isEmpty())return null;
+        String family=Distill.family(query);
+        if(family==null) {
+            Router source=learned(query,names,stats);
+            return source==null?null:new Match(source,null);
+        }
+        Router first=null,second=null;
+        String command=null;
+        // Sorted keys keep the evidence shown to the owner stable between checks.
+        for(String key:new TreeSet<>(names.keySet())) {
+            if(key.length()<4 || !family.equals(Distill.family(key.substring(2))))continue;
+            Router r=entry(key,names,stats,false);
+            if(r==null || query.equals(r.phrase) || !r.current(names,stats)
+                    || !Distill.allowed(family,r.command) || !safe(r.phrase)
+                    || command!=null && !command.equals(r.command))return null;
+            command=r.command;
+            if(!r.example)continue;
+            if(first==null)first=r;
+            else if(second==null)second=r;
+        }
+        return second==null?null:new Match(first,second);
+    }
     static Router learned(String query,Map<String,?> names,Map<String,?> stats) {
         if(!enabled(stats) || names.isEmpty() || stats.size()<2)return null;
         String cue=Distill.cue(query);
@@ -119,6 +164,20 @@ final class Router {
         for(int d=1;d<=6;d++)if(names.containsKey(d+"/"+phrase) && !key.equals(d+"/"+phrase))return false;
         return true;
     }
+    private String patternStatus(Map<String,?> names,Map<String,?> stats) {
+        if(!example)return "";
+        String family=Distill.family(phrase);
+        if(family==null)return "\nLearns wording with "+Distill.cue(phrase);
+        int count=0;
+        for(String k:names.keySet()) {
+            if(k.length()<4 || !family.equals(Distill.family(k.substring(2))))continue;
+            Router other=entry(k,names,stats,false);
+            if(other==null || !command.equals(other.command) || !other.current(names,stats))
+                return "\nPattern paused: shortcuts disagree";
+            if(other.example)count++;
+        }
+        return "\n"+family.substring(2)+" pattern: "+(count<2?"needs one more example":count+" examples");
+    }
     static String summary(Map<String,?> names,Map<String,?> stats) {
         if(!enabled(stats))return "Personal routing off. Try enable routing.";
         StringBuilder text=new StringBuilder("Personal routing on. Exact shortcuts adapt after two approved runs.");
@@ -127,7 +186,7 @@ final class Router {
             if(r!=null && r.uses>0 && r.current(names,stats))
                 text.append("\n\n").append(r.phrase).append(" -> ").append(r.command)
                     .append("\n").append(r.uses).append(r.fast()?" approved, direct review":" approved, learning")
-                    .append(r.example?"\nLearns wording with "+Distill.cue(r.phrase):"");
+                    .append(r.patternStatus(names,stats));
         }
         return text.append("\n\nReset routing erases counts and learned patterns and keeps taught shortcuts.").toString();
     }
