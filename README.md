@@ -1,5 +1,7 @@
 # Language Lab
 
+Try the [local Workbook Assistant](excel/README.md) to query and edit Excel files on CPU.
+
 Language Lab checks whether the same source produces the expected answer across
 compilers and hardware. All checks run locally on CPU. Start with the
 [small Fire reproducer](moving.fire) or [run the ARM64 checks](ARM64.md).
