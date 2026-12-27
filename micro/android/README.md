@@ -2,6 +2,23 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.26
+
+### Learn a workflow by demonstration
+
+Use **workflow help** in either build. No model or personal routing setting is required. Try this with synthetic inputs.
+
+1. Enter **learn workflow weekly**. Enter **sum** and then **12 18**. Review and tap **Run**.
+2. Enter **count words**, then **sample note**. Review and run. Tap **Finish example**.
+3. Demonstrate Sum and Count words again in that order with different inputs for each. Confirm **Save** after reviewing the name and actions.
+4. Say or type **run workflow weekly**. Supply fresh numbers, review and run, then supply new text, review and run. **Cancel** closes the session. **Workflows** lists saved actions. **Forget workflow weekly** asks before deleting.
+
+Use two to four distinct actions from the [workflow vocabulary](Workflow.java). The fourth action ends the first example automatically. During teaching, an action and input may share a line, such as `sum: 12 18`. Each step is an independent read. Results do not become commands or inputs to later steps. This version excludes writes, handoffs, searches with stored arguments and budget reports requiring a stored limit.
+
+The app keeps first-example inputs in memory temporarily to check for duplicates. It saves only the workflow name and ordered action identifiers in app-private preferences. Choose a non-sensitive name of one or two short English words. Up to 20 workflows can be saved. Resetting personal routing leaves workflows intact. A pending review expires after two minutes. Leaving the app outside a recognition request closes the session.
+
+[WorkflowChecks](WorkflowChecks.java) covers all six modes, invalid saved actions, stale approvals, changed input, duplicate examples and cancellation. On a Pixel 9 Pro the typed Sum and Count words sequence survived a cold restart, ran on fresh input, and stopped matching after deletion.
+
 ## Version 0.25
 
 ### Teach a pattern with two examples

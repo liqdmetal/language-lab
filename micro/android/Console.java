@@ -343,6 +343,7 @@ public final class Console extends Activity {
         } catch(IllegalArgumentException bad) {line(bad.getMessage(),DIM);}
     }
     private void due() {
+        workflow.clear();entry.removeCallbacks(expireWorkflow);
         stopExpert();
         exchange.clear();suggestion=null;
         refreshDue();
@@ -960,6 +961,39 @@ public final class Console extends Activity {
         return power.isPowerSaveMode() || android.os.Build.VERSION.SDK_INT>=29
             && power.getCurrentThermalStatus()>=android.os.PowerManager.THERMAL_STATUS_SEVERE;
     }
+    private final Workflow workflow=new Workflow();
+    private final Runnable expireWorkflow=()->{
+        if(workflow.active()) {
+            workflow.clear();
+            line("Workflow expired. Start again.",DIM);
+        }
+    };
+    private void workflow(String raw) {
+        entry.removeCallbacks(expireWorkflow);
+        shell.clear();exchange.clear();justSaved=null;resetWindow();
+        SharedPreferences store=getSharedPreferences("workflows",MODE_PRIVATE);
+        String text=workflow.submit(raw,store.getAll(),SystemClock.elapsedRealtime());
+        if(workflow.active())entry.postDelayed(expireWorkflow,120000);
+        Workflow.Change change=workflow.takeChange();
+        if(change!=null) {
+            boolean saving=change.value!=null;
+            line(text,INK);
+            reviewPrompt(new AlertDialog.Builder(this).setTitle(saving?"Save workflow?":"Forget workflow?")
+                .setMessage(change.description+(saving?"\nOnly the name and action order are saved. Each run needs new data and approval.":""))
+                .setNegativeButton("Cancel",(d,i)->reply("Cancelled."))
+                .setPositiveButton(saving?"Save":"Forget",(d,i)->{
+                    if(!change.valid(store.getAll(),SystemClock.elapsedRealtime())) {
+                        reply("Workflow changed or expired. Start again.");return;
+                    }
+                    if(saving)store.edit().putString(change.name,change.value).apply();
+                    else store.edit().remove(change.name).apply();
+                    reply(saving?"Saved. Try run workflow "+change.name+".":"Workflow forgotten.");
+                }));
+        } else if(workflow.active()) {
+            String button=workflow.reviewing()?"Run":workflow.canFinish()?"Finish example":"Cancel";
+            answer("Workflow",text,text,button,()->submit(Engine.key(button)));
+        } else reply(text);
+    }
     private void submit(String raw) {
         stopExpert();
         if(raw.length()>32768){line("Input is too long. Use Tools for files.",DIM);return;}
@@ -974,6 +1008,9 @@ public final class Console extends Activity {
         lastReply="";
         String previous=correction;correction="";
         String query=Engine.key(raw).replaceFirst("[?.]$","");
+        if(!shell.waitingForData() && !exchange.waiting() && workflow.handles(query)) {
+            suggestion=null;offered=null;workflow(raw);return;
+        }
         if(!shell.waitingForData() && query.equals("hands free")) {handsFree();return;}
         Offered card=offered;offered=null;
         FollowUp last=suggestion;
@@ -1086,7 +1123,7 @@ public final class Console extends Activity {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US")
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT,(shell.reviewing() || exchange.reviewing())?"Confirm or cancel":"Speak your command");
+            .putExtra(RecognizerIntent.EXTRA_PROMPT,(shell.reviewing() || exchange.reviewing() || workflow.reviewing())?"Confirm or cancel":"Speak your command");
         try {startActivityForResult(i,1);}
         catch(ActivityNotFoundException | SecurityException e) {voiceGeneration=-1;line("Speech recognition unavailable. Type a command below.",DIM);}
     }
@@ -1149,6 +1186,10 @@ public final class Console extends Activity {
     @Override protected void onStop() {
         if(voiceGeneration<0) {
             suggestion=null;
+            if(workflow.active()) {
+                workflow.clear();entry.removeCallbacks(expireWorkflow);
+                line("Workflow closed. Start again.",DIM);
+            }
             if(shell.dismissExpert())line("Expert suggestion closed. Ask again.",DIM);
             if(exchange.waiting() || exchange.reviewing() || !exchange.next().isEmpty())
                 line("Review closed. Ask again to continue.",DIM);
@@ -1159,6 +1200,7 @@ public final class Console extends Activity {
         super.onStop();
     }
     @Override protected void onDestroy() {
+        entry.removeCallbacks(expireWorkflow);
         if(speech!=null) {speech.shutdown();speech=null;}
         super.onDestroy();
     }
