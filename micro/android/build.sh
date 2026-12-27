@@ -48,6 +48,7 @@ java -cp "$out/classes:$out/eval" lab.pocket.ConceptChecks
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench context
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench clarify
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench confidence
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench distill
 python3 "$dir/tests/runner.py"
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base focus42 <"$dir/tests/focus42.tsv" >"$out/eval/focus42.log"
 tail -3 "$out/eval/focus42.log"

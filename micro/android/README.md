@@ -4,6 +4,12 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.43
+
+With routing enabled, a completed Dory calculation can offer **Teach expert**. Review the operation word and action, then tap **Teach** to store that rule locally. Try **my routes** to inspect it or **forget pattern highest** to remove one. Resetting or disabling routing erases these rules. Disabling the large expert alone leaves the approved local rules available.
+
+The micro-expert checks a bounded whole-selection grammar and the same label agreement used by Dory. This is rule distillation. Model weights stay unchanged. A rule stores only the operation word and action. It never runs a calculation, bypasses review, or creates another rule. See the [Pixel evaluation](tests/STEERING.md).
+
 ## Version 0.42
 
 The text, date and spending experts have 124 additional labeled examples. Try **List dates at weekly intervals**, **Which weekday does the deadline land on?** or **Total my spending per group**. Supply fresh data and review the requested operation before tapping Run.
@@ -213,7 +219,7 @@ Use **scan**, **review**, **check** or **inspect**, followed by **my** and one n
 
 ### Learn from an approved Dory suggestion
 
-Turn on **enable routing** and **enable expert**. On a matching build with Dory installed, try **combine my grocery purchases**. Review the proposed Sum, enter sample numbers and tap **Run**. Tap **Save phrase**. **Save** retains the usual shortcut behavior. **Save + learn** also allows the operation word to transfer to a new noun group. It appears only for eligible Dory examples. Existing shortcuts keep their prior behavior.
+On the optional ARM64 build, import the verified model, then use **enable routing** and **enable expert**. Try **give me the highest of those payments**. Accept Maximum, enter numbers and tap **Run**. Select **Teach expert**, then **Teach**. Try **highest of my shopping expenses**. Pocket should now suggest Maximum locally and still request new numbers and final review. The older Save phrase option remains available for eligible shortcuts.
 
 Try **disable expert** followed by **combine my travel expenses**. Pocket identifies the source phrase and asks whether to use Sum on **all** values. It does not fetch or filter purchases. Inspect the selection before running. **My routes** shows the operation word. **Forget combine my grocery purchases** removes that source. Resetting or disabling routing erases learned patterns and counts while keeping shortcuts.
 

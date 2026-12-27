@@ -910,6 +910,17 @@ public final class Console extends Activity {
         shell.clear();exchange.clear();justSaved=null;
         if(q.equals("routing help")) {line(Router.HELP,INK);return;}
         if(q.equals("my routes")) {line(Router.summary(shortcuts.getAll(),routes().getAll()),INK);return;}
+        String forget=Lesson.forgetKey(q);
+        if(forget!=null) {
+            if(!routes().contains(forget)) {reply("No such Dory pattern.");return;}
+            reviewPrompt(new AlertDialog.Builder(this).setTitle("Forget the "+q.substring(15)+" pattern?")
+                .setMessage("Other patterns and saved shortcuts will stay on this device.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Forget",(d,i)->{
+                    routes().edit().remove(forget).apply();
+                    reply("Dory pattern forgotten.");
+                }));
+            return;
+        }
         boolean enable=q.equals("enable routing"),reset=q.equals("reset routing");
         line("Personal routing",DIM);
         reviewPrompt(new AlertDialog.Builder(this)
@@ -937,6 +948,24 @@ public final class Console extends Activity {
                     reply("Example saved. Try my routes.");
                 } catch(IllegalArgumentException e) {reply(e.getMessage());}
             }));
+    }
+    private void teachExpert(Lesson lesson,Router phrase,long shown) {
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Teach the local expert?")
+            .setMessage("Remember "+lesson.cue+" as "+lesson.action+" for similar whole-selection requests, "
+                +"including different types of numbers. Pocket will ask before using it, without calling Dory. "
+                +"Only the operation word and action are saved on this device. Remove with: forget pattern "+lesson.cue)
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Teach",(d,i)->{
+                long elapsed=SystemClock.elapsedRealtime()-shown;
+                if(elapsed<0 || elapsed>=120000 || !lesson.current(shortcuts.getAll(),routes().getAll(),false)) {
+                    reply("Example changed or expired. Run it again.");return;
+                }
+                routes().edit().putString(lesson.key,lesson.action).apply();
+                reply("Learned "+lesson.cue+" as "+lesson.action+". Try my routes.");
+            });
+        if(phrase!=null && phrase.candidate!=null)
+            dialog.setNeutralButton("Save phrase...",(d,i)->savePhrase(phrase,shown));
+        reviewPrompt(dialog);
     }
     private void savePhrase(Router route,long shown) {
         long now=SystemClock.elapsedRealtime();
@@ -1186,7 +1215,8 @@ public final class Console extends Activity {
                 else if(action.equals("STOP"))reply("No supported match. Rephrase or teach a shortcut.");
                 else {
                     shell.routing(routes().getAll(),SystemClock.elapsedRealtime());
-                    String message=shell.proposeExpert(query,action);
+                    shell.nicknames(shortcuts.getAll());
+                    String message=shell.proposeDory(query,action);
                     answer("Dory 4B ("+(SystemClock.elapsedRealtime()-started)+" ms)",message,message,null,null);
                 }
             });
@@ -1372,6 +1402,7 @@ public final class Console extends Activity {
         previousShellTurn=true;
         String answer=shell.submit(raw);
         Router done=shell.takeCredit();
+        Lesson lesson=shell.takeLesson();
         if(done!=null && done.candidate==null && done.current(shortcuts.getAll(),routes().getAll()))
             routes().edit().putInt(done.key,done.credit()).apply();
         if(running && !shell.result().isEmpty())
@@ -1392,6 +1423,9 @@ public final class Console extends Activity {
                 }),1);
             }
             history.addView(choices);
+        } else if(lesson!=null) {
+            long shown=SystemClock.elapsedRealtime();
+            answer("Result",answer,answer,"Teach expert",()->teachExpert(lesson,done,shown));
         } else if(done!=null && done.candidate!=null) {
             long shown=SystemClock.elapsedRealtime();
             answer("Result",answer,answer,"Save phrase",()->savePhrase(done,shown));

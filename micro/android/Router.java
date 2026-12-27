@@ -7,9 +7,9 @@ final class Router {
     static final String STORE="routing", ENABLED="enabled";
     static final String HELP="enable routing\nteach morning check means average\nmorning check\n"
         +"my routes\nreset routing\ndisable routing\n\n"
-        +"Tap Save phrase after an eligible suggestion. Two completed runs let an exact shortcut go straight to input or review. Variants always ask first. Save + learn lets Pocket suggest the same action for new wording with that operation word.\n\nTeach scan my memo means text brief. Run it and tap Learn pattern. Repeat with scan my draft, then try scan my notes.";
+        +"After a Dory result, Teach expert can save the operation word. Try my routes or forget pattern highest. Tap Save phrase after an eligible suggestion. Two completed runs let an exact shortcut go straight to input or review. Variants always ask first. Save + learn lets Pocket suggest the same action for new wording with that operation word.\n\nTeach scan my memo means text brief. Run it and tap Learn pattern. Repeat with scan my draft, then try scan my notes.";
     static boolean handles(String q) {
-        return q.matches("enable routing|disable routing|reset routing|my routes|routing help");
+        return Lesson.forgetKey(q)!=null || q.matches("enable routing|disable routing|reset routing|my routes|routing help");
     }
 
     // Old records encode index*100 + count. This bit records separate consent
@@ -188,6 +188,6 @@ final class Router {
                     .append("\n").append(r.uses).append(r.fast()?" approved, direct review":" approved, learning")
                     .append(r.patternStatus(names,stats));
         }
-        return text.append("\n\nReset routing erases counts and learned patterns and keeps taught shortcuts.").toString();
+        return text.append(Lesson.summary(stats)).append("\n\nReset routing erases counts and learned patterns and keeps taught shortcuts.").toString();
     }
 }

@@ -42,12 +42,17 @@ public final class ExpertCli {
     // Label validation and the user's review remain independent of this gate.
     private static final java.util.regex.Pattern WHOLE=java.util.regex.Pattern.compile(
         "(?:please )?(?:(?:can|could|would) you )?(?:(?:show|give|tell) me |what is )?"
-        +"(?:the )?(?:sum|total|combine|combined|add|mean|average|largest|biggest|highest|maximum|greatest) "
+        +"(?:the )?(sum|total|combine|combined|add|mean|average|largest|biggest|highest|maximum|greatest) "
         +"(?:of )?(?:all (?:of )?)?(?:my |these |those |the )?(?:grocery |shopping |household |travel )?"
         +"(?:bills|costs|purchases|prices|amounts|expenses|values|numbers|figures|entries|column|items|charges|receipts|payments|fees)"
         +"(?: together)?(?: please)?");
+    static String wholeCue(String q) {
+        if(q.length()>96)return null;
+        java.util.regex.Matcher m=WHOLE.matcher(q);
+        return m.matches()?m.group(1):null;
+    }
     static boolean escalatable(String q) {
-        return q.length()<=96 && WHOLE.matcher(q).matches() && supported(q);
+        return wholeCue(q)!=null && supported(q);
     }
 
     static boolean agrees(String query,String action) {

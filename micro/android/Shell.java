@@ -22,6 +22,10 @@ final class Shell {
     private Map<String,?> nicknames=Collections.emptyMap();
     private Map<String,?> routing=Collections.emptyMap();
     private Router pendingRoute,completedRoute;
+    private Lesson teacher,student,completedLesson;
+    Lesson takeLesson() {
+        Lesson done=completedLesson;completedLesson=null;return done;
+    }
     private long now,routeTime,approvedAt;
     private boolean referable,reusing;
     boolean forgetReference() {
@@ -35,10 +39,10 @@ final class Shell {
     boolean shouldEscalate(String query) {
         return missed && !awaitingInput() && !reviewing() && !suggesting() && ExpertCli.escalatable(query);
     }
-    private String routeQuery="";
+    private String routeQuery="",lastMiss="";
     void routing(Map<String,?> prefs,long elapsed) {routing=prefs;now=elapsed;}
     private void track(Router route,String query) {
-        learnedOffer=null;
+        learnedOffer=null;teacher=student=null;
         pendingRoute=route;routeTime=now;routeQuery=route==null?"":query;
     }
     Router takeCredit() {
@@ -46,6 +50,8 @@ final class Shell {
     }
     private boolean freshRoute() {
         if(freshInput && (now<routeTime || now-routeTime>=120000))return false;
+        if(student!=null && !student.current(nicknames,routing,true))return false;
+        if(teacher!=null && !teacher.current(nicknames,routing,false))return false;
         if(pendingRoute==null)return true;
         if(now<routeTime || now-routeTime>=120000 || !pendingRoute.current(nicknames,routing))return false;
         if(pendingRoute.candidate!=null)return true;
@@ -92,6 +98,13 @@ final class Shell {
     }
 
     boolean reviewing() {return plan!=null;}
+    // Only the completed native runner path can nominate a new operation rule.
+    String proposeDory(String query,String action) {
+        if(!lastMiss.equals(query) || !shouldEscalate(query))return "Please rephrase.";
+        String message=proposeExpert(query,action);
+        if(suggesting())teacher=Lesson.offer(query,action,nicknames,routing);
+        return message;
+    }
     String proposeExpert(String query,String action) {
         if(reviewing() || awaitingInput() || suggesting() || !ExpertCli.agrees(query,action))return "Please rephrase.";
         proposed=action;expertOffer=true;
@@ -106,8 +119,8 @@ final class Shell {
     boolean suggesting() {return !proposed.isEmpty();}
     String context() {return current==0?"No active data":MODES[current]+" in memory";}
     String clear() {
-        track(null,"");completedRoute=null;expertOffer=false;freshInput=false;
-        question=null;referable=reusing=false;
+        track(null,"");completedRoute=null;completedLesson=null;expertOffer=false;freshInput=false;
+        question=null;lastMiss="";referable=reusing=false;
         current=waiting=0; data=requested=proposed=result=""; plan=null;
         return "Cleared. What can I help with?";
     }
@@ -146,6 +159,7 @@ final class Shell {
         Plan p=plan; plan=null;
         String answer=p.approve(current,data,requested);
         result=p.multiple()?answer:p.title()+"\n"+answer;
+        completedLesson=teacher;
         completedRoute=learnedOffer!=null?null:pendingRoute;track(null,"");freshInput=false;
         reusing=false;referable=true;approvedAt=now;
         return result;
@@ -178,6 +192,7 @@ final class Shell {
     }
 
     String submit(String input) {
+        completedLesson=null;lastMiss="";
         if(clarifying())return resolve(input);
         boolean available=referable;
         referable=false;
@@ -209,6 +224,7 @@ final class Shell {
         String command=colon<0?input:input.substring(0,colon);
         if(command.length()>96)return answer;
         String q=Engine.key(command).replaceFirst("[?.]$","");
+        if(colon<0)lastMiss=q;
         Clarification ambiguous=Clarification.typical(q,colon<0?null:input.substring(colon+1).trim());
         if(ambiguous!=null) {
             clear();missed=false;question=ambiguous;
@@ -217,7 +233,13 @@ final class Shell {
         String action=Phrasing.match(q);
         if(action==null) {
             String vote=Concepts.vote(q);
-            if(vote==null)return answer;
+            if(vote==null) {
+                Lesson match=colon<0?Lesson.recall(q,nicknames,routing):null;
+                if(match==null)return answer;
+                track(null,"");student=match;missed=false;
+                proposed=match.action;expertOffer=true;
+                return "Learned locally from Dory: "+match.cue+"\n"+proposed+" for all values. Use it?";
+            }
             action=vote.substring(1);
             if(vote.charAt(0)=='?') {
                 missed=false;

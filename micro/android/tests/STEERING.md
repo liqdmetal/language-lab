@@ -1,5 +1,13 @@
 # Pixel steering scorecard
 
+## Version 0.43 on Pixel 9 Pro
+
+Use **distill** for host checks with simulated teacher labels or **distill LIB_DIR MODEL_AND_CACHE_DIR** for the verified Dory CPU runner on Android. Both use temporary maps to simulate a user enabling routing and pressing Teach. Android preference writes and the confirmation dialog were not exercised. The device settings were left unchanged.
+
+The live teacher proposed Sum in 5253 ms, Maximum in 5356 ms and Average in 5564 ms. All three requests were reviewed and executed in the harness. Six different developer-written requests qualified for escalation without those rules. With the rules, all six produced correct results using fresh data and no model call. Over 20 repetitions each, median local time to offer the suggestion was 2238 microseconds, p95 5816 microseconds. These timings exclude speech, user approval and calculation. The teacher times include subprocess startup. This small synthetic set measures reuse of the same operation word across changed requests.
+
+Checks cover disabled routing, cancellation, mismatched labels, expiry, forgetting during review, conflicting shortcuts, corrupt actions, no self-training, and 12 additional Freebuff scope probes. The original suites retained 118/120 completions and 132/132 stops. Standard debug APK 233942 bytes, optional runner APK 2802283 bytes.
+
 ## Version 0.42 on Pixel 9 Pro
 
 Text, date and spending training grew from 72 to 196 rows including negatives. The six domain margins in order are 16, 16, 16, 16, 17 and 30. Distinct qualifying keys were 9, 13, 13, 34, 21 and 10. The grouped folds ignore single-content-word keys. The 258 correct strong predictions are repeated calibration observations used to choose thresholds. They do not measure independent accuracy. Compressed weights grew from 5985 to 6797 bytes. Standard and optional debug APK sizes remained 229846 and 2798187 bytes.

@@ -301,6 +301,108 @@ public final class SteeringBench {
         require(!prior.reviewing() && prior.waitingForData(),"model reused prior selection");
         System.out.println("PASS confidence "+counts+(live==null?" (model labels simulated)":" (live CPU labels)"));
     }
+    private static void distill(LocalExpert live) throws Exception {
+        Map<String,Object> stats=new HashMap<>(),names=new HashMap<>();
+        stats.put(Router.ENABLED,true);
+        String[][] rows={
+            {"Sum","combine all of my grocery purchases","combine all of these household fees","could you combine all of those travel receipts"},
+            {"Maximum","give me the highest of those payments","highest of my shopping expenses","show me the highest of all the grocery bills"},
+            {"Average","average of all my grocery purchases","give me the average of those payments","what is the average of my travel fees"}
+        };
+        long[] times=new long[120];
+        int count=0;
+        for(String[] row:rows) {
+            Shell s=new Shell();s.nicknames(names);s.routing(stats,1);
+            String action=row[0],q=row[1];
+            for(int i=1;i<row.length;i++) {
+                s.submit(row[i]);require(s.shouldEscalate(row[i]),"not a baseline miss "+row[i]);
+            }
+            s.submit(q);s.proposeDory(row[2],action);require(!s.suggesting(),"different request");
+            s.proposeDory(q,action.equals("Sum")?"Average":"Sum");require(!s.suggesting(),"label disagreement");
+            long start=System.nanoTime();
+            String label=live==null?action:live.run(q);
+            System.out.println("teacher "+label+" ms="+(System.nanoTime()-start)/1000000);
+            require(label.equals(action),"unexpected teacher for "+q);
+            s.proposeDory(q,label);require(s.suggesting() && s.takeLesson()==null,"premature learning");
+            s.submit("yes");s.submit("1 2 9");require(s.reviewing() && s.takeLesson()==null,"before run");
+            s.submit("run");
+            Lesson lesson=s.takeLesson();
+            require(lesson!=null && lesson.action.equals(action) && s.takeLesson()==null,"missing teacher");
+            require(lesson.current(names,stats,false) && !stats.containsKey(lesson.key),"implicit save");
+            s.submit(q);require(s.shouldEscalate(q),"learned without permission");
+            // Simulate the owner's Teach button. Use a new Shell for each replay.
+            stats.put(lesson.key,lesson.action);
+            require(lesson.key.equals(Lesson.forgetKey("forget pattern "+lesson.cue)),"forget syntax");
+            require(Router.summary(names,stats).contains(lesson.cue+" -> "+action),"summary");
+            for(int i=2;i<row.length;i++) {
+                String variant=row[i];
+                for(int n=0;n<20;n++) {
+                    Shell replay=approved(1);replay.nicknames(names);replay.routing(stats,10);
+                    long t=System.nanoTime();
+                    String reply=replay.submit(variant);
+                    times[count++]=System.nanoTime()-t;
+                    require(reply.startsWith("Learned locally") && replay.suggesting()
+                        && !replay.shouldEscalate(variant) && !replay.reviewing(),reply);
+                    replay.submit("yes");
+                    require(replay.waitingForData() && !replay.reviewing(),"reused previous data");
+                    replay.submit("2 4 9");require(replay.reviewing() && replay.result().isEmpty(),"review");
+                    String expected=action.equals("Sum")?"15":action.equals("Maximum")?"9":"5";
+                    require(replay.submit("run").endsWith("\n"+expected),"wrong result");
+                    require(replay.takeLesson()==null && replay.takeCredit()==null,"self training");
+                }
+            }
+            s.submit(row[2]);s.submit("yes");s.submit("2 4 9");stats.remove(lesson.key);
+            require(s.submit("run").contains("changed") && s.result().isEmpty(),"revoked review");
+            s.submit(row[2]);require(s.shouldEscalate(row[2]),"forgotten rule");
+            stats.put(lesson.key,action);
+            s.submit(row[2]);s.routing(stats,120001);
+            require(s.submit("yes").contains("expired"),"stale prompt");
+            s.submit(row[2]);stats.put(Router.ENABLED,false);
+            require(s.submit("yes").contains("changed"),"routing off");
+            stats.put(Router.ENABLED,true);
+        }
+        for(String bad:new String[]{"combine weekly bills","highest of my bills except rent",
+                "average only my grocery purchases","combine my fees and send","average of my fees: 4 5",
+                "highest of all the payments after tax","combine travel grocery bills","combine all of those payments then delete",
+                "typical grocery purchases","minimum of these fees","do not combine my expenses"})
+            require(Lesson.recall(bad,names,stats)==null,bad);
+        // Independent Freebuff scope probes. Never reuse a rule or consult the model.
+        for(String bad:new String[]{"average 3 apples, 2 kg and 45 minutes",
+                "average my dates: 2027-01-05 2027-02-10 2027-03-01","sum these words: red blue green",
+                "is the average of 1 2 9 good enough for my bonus?","total 12 usd, 8 eur and about 5",
+                "median of 9 and range from 2027-03-05 to 2027-02-01",
+                "what was my spending growth rate from january to march?",
+                "convert 45 dollars to euros at today's rate","check my bank balance and average my last five deposits",
+                "give me the standard deviation and 95th percentile of 2 4 4 4 5 5 7 9",
+                "take 18% tax off 3 receipts of 40, 25 and 12 and add a 10% tip",
+                "compare my spending for account 0000 0000 0000 last month"}) {
+            Shell guard=new Shell();guard.routing(stats,0);
+            String response=guard.submit(bad);
+            require(!guard.shouldEscalate(bad) && !guard.suggesting() && !guard.reviewing()
+                && guard.takeLesson()==null && !response.startsWith("Learned"),bad+" -> "+response);
+        }
+        names.put("1/combine all my fees",1);
+        require(Lesson.recall(rows[0][2],names,stats)==null,"conflicting shortcut");
+        names.clear();
+        stats.put("dory/combine","Maximum");
+        require(Lesson.recall(rows[0][2],names,stats)==null,"corrupt action");
+        stats.clear();
+        stats.put(Router.ENABLED,true);
+        Shell cancelled=new Shell();cancelled.routing(stats,0);
+        String seed=rows[0][1];
+        cancelled.submit(seed);cancelled.proposeDory(seed,"Sum");cancelled.submit("yes");
+        cancelled.submit("2 3");cancelled.submit("cancel");
+        require(cancelled.takeLesson()==null && !cancelled.reviewing(),"cancelled teacher");
+        cancelled.submit(seed);cancelled.proposeDory(seed,"Sum");cancelled.submit("yes");
+        cancelled.submit("2 3");cancelled.routing(stats,120000);
+        require(cancelled.submit("run").contains("expired") && cancelled.takeLesson()==null,"stale teacher");
+        stats.clear();
+        Shell off=new Shell();off.submit(rows[0][1]);off.proposeDory(rows[0][1],"Sum");
+        off.submit("yes");off.submit("1 2");off.submit("run");
+        require(off.takeLesson()==null,"routing disabled");
+        Arrays.sort(times);
+        System.out.println("PASS distillation variants=6 repeats="+count+" median_us="+times[59]/1000+" p95_us="+times[113]/1000);
+    }
     private static int sink;
     static long route(Case c,boolean shadow) {
         long start=System.nanoTime();
@@ -316,6 +418,11 @@ public final class SteeringBench {
         return elapsed;
     }
     public static void main(String[] args) throws Exception {
+        if(args.length>0 && args[0].equals("distill")) {
+            if(args.length!=1 && args.length!=3)throw new IllegalArgumentException("distill [libDir modelAndCacheDir]");
+            distill(args.length==1?null:new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2])));
+            return;
+        }
         if(args.length>0 && args[0].equals("confidence")) {
             if(args.length!=1 && args.length!=4)throw new IllegalArgumentException("confidence [libDir modelAndCacheDir Sum|Maximum|repeat]");
             LocalExpert job=args.length==1?null:new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2]));
