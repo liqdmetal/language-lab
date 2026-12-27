@@ -176,7 +176,10 @@ final class Shell {
         int colon=raw.indexOf(':');
         Matcher note=Pattern.compile("(?is)^count\\s+words\\s+in\\s+(.+)$").matcher(raw);
         if(note.matches()) {
-            inline=note.group(1);q="count words";d=4;
+            inline=note.group(1);
+            if(Engine.key(inline).matches("(?:my|our|the|this|these|that|those) (?:[a-z]+ ){0,3}(?:memos?|notes?|documents?|files?|drafts?|messages?|emails?|reports?)(?: .*|[?.])?"))
+                return "Paste one selection after Count words: to count its text.";
+            q="count words";d=4;
         } else if(colon>=0 && !q.startsWith("find:")) {
             inline=raw.substring(colon+1).trim();
             q=Engine.key(raw.substring(0,colon));

@@ -16,6 +16,11 @@ public final class ConceptChecks {
                 && !answer.startsWith("Unsure.") && !ExpertCli.supported(bad),bad+" -> "+answer);
         }
         Shell s=new Shell();
+        check(s.submit("count words in my memo and my notes").startsWith("Paste one selection")
+            && !s.reviewing(),"source clarification");
+        s.submit("count words: my memo and my notes");
+        check(s.submit("run").equals("Words\n5"),"explicit literal selection");
+        s.clear();
         String weak=s.submit("what is the separation between extremes");
         check(weak.startsWith("Unsure. Say Range") && !s.suggesting() && !s.missed(),weak);
         s.submit("yes");

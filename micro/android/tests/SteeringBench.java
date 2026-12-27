@@ -118,7 +118,9 @@ public final class SteeringBench {
             System.out.println(result+"\t"+c.domain+"\t"+c.expected+"\t"+c.query);
         }
         System.out.println(counts);
-        if(args.length>1) {
+        if(args.length>1 && args[1].equals("scope37")) {
+            if(cases.size()!=12 || counts.getOrDefault("negative/stop",0)!=12)throw new AssertionError(counts);
+        } else if(args.length>1) {
             boolean novel=args[1].equals("novel37");
             boolean transfer=args[1].equals("transfer36") || novel, legacy=args[1].equals("legacy");
             int completed=0;
