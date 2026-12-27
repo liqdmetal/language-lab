@@ -493,7 +493,7 @@ public final class Console extends Activity {
                     if(!enable) {edit.clear();deferred.clear();}
                     if(on)edit.putBoolean(Habits.ENABLED,true);
                     edit.apply();
-                    reply(enable?"Learning on. Try suggest something.":on?"Counts erased. Learning on.":"Counts erased. Learning off.");
+                    reply(enable?"Learning on. Try suggest something.":on?"Counts and patterns erased. Learning on.":"Counts and patterns erased. Learning off.");
                 }));
             return;
         }
@@ -679,14 +679,14 @@ public final class Console extends Activity {
         reviewPrompt(new AlertDialog.Builder(this)
             .setTitle(enable?"Learn your shortcuts?":reset?"Reset personal routing?":"Disable personal routing?")
             .setMessage(enable?"Count completed runs of taught shortcuts on this device. After two, exact requests go straight to input or review. Similar phrasing still asks first. No selections or answers are saved.":
-                "Erase route counts and keep your taught shortcuts. Task preferences stay unchanged.")
+                "Erase route counts and learned patterns and keep your taught shortcuts. Task preferences stay unchanged.")
             .setNegativeButton("Cancel",null).setPositiveButton(enable?"Enable":"Erase",(d,i)->{
                 boolean on=enable || reset && Router.enabled(routes().getAll());
                 SharedPreferences.Editor edit=routes().edit();
                 if(!enable)edit.clear();
                 if(on)edit.putBoolean(Router.ENABLED,true);
                 edit.apply();
-                reply(enable?"Personal routing on. Try routing help.":on?"Counts erased. Routing on.":"Counts erased. Routing off.");
+                reply(enable?"Personal routing on. Try routing help.":on?"Counts and patterns erased. Routing on.":"Counts and patterns erased. Routing off.");
             }));
     }
     private void savePhrase(Router route,long shown) {
@@ -694,16 +694,22 @@ public final class Console extends Activity {
         if(now-shown>=120000 || !route.current(shortcuts.getAll(),routes().getAll())) {
             reply("Suggestion changed or expired. Ask again.");return;
         }
-        reviewPrompt(new AlertDialog.Builder(this).setTitle("Save this phrase?")
-            .setMessage(route.candidate.preview()+" Count this run toward direct review?")
-            .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,i)->{
-                if(SystemClock.elapsedRealtime()-shown>=120000 || !route.current(shortcuts.getAll(),routes().getAll())) {
-                    reply("Suggestion changed or expired. Ask again.");return;
-                }
-                shortcuts.edit().putInt(route.key,route.index).apply();
-                routes().edit().putInt(route.key,route.credit()).apply();
-                reply("Phrase saved. One more approved run enables direct review.");
-            }));
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Save this phrase?")
+            .setMessage(route.candidate.preview()+" Count this run toward direct review?"
+                +(route.example?"\n\nSave + learn also suggests "+route.command+" for similar requests using "
+                    +Distill.cue(route.phrase)+". Each still needs approval.":""))
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Save",(d,i)->storePhrase(route,shown,false));
+        if(route.example)dialog.setNeutralButton("Save + learn",(d,i)->storePhrase(route,shown,true));
+        reviewPrompt(dialog);
+    }
+    private void storePhrase(Router route,long shown,boolean learn) {
+        if(SystemClock.elapsedRealtime()-shown>=120000 || !route.current(shortcuts.getAll(),routes().getAll())) {
+            reply("Suggestion changed or expired. Ask again.");return;
+        }
+        shortcuts.edit().putInt(route.key,route.index).apply();
+        routes().edit().putInt(route.key,route.credit(learn)).apply();
+        reply(learn?"Phrase and pattern saved. Try my routes.":"Phrase saved. One more approved run enables direct review.");
     }
     private void handoff(Owner action) {
         if(action.kind==Owner.Kind.TEACH || action.kind==Owner.Kind.FORGET)

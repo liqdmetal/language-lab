@@ -7,33 +7,43 @@ final class Router {
     static final String STORE="routing", ENABLED="enabled";
     static final String HELP="enable routing\nteach morning check means average\nmorning check\n"
         +"my routes\nreset routing\ndisable routing\n\n"
-        +"Tap Save phrase after an eligible suggestion. Two completed runs let an exact shortcut go straight to input or review. Variants always ask first.";
+        +"Tap Save phrase after an eligible suggestion. Two completed runs let an exact shortcut go straight to input or review. Variants always ask first. Save + learn lets Pocket suggest the same action for new wording with that operation word.";
     static boolean handles(String q) {
         return q.matches("enable routing|disable routing|reset routing|my routes|routing help");
     }
 
+    // Old records encode index*100 + count. This bit records separate consent
+    // to generalize a completed Dory example, and disappears with its count.
+    private static final int EXAMPLE=1<<16;
+    final boolean example;
     final String key,phrase,command;
     final int index,uses;
     final boolean exact;
     final Owner candidate;
-    private Router(String key,String command,int index,int uses,boolean exact) {
+    private Router(String key,String command,int index,int uses,boolean exact,boolean example) {
+        this.example=example;
         candidate=null;
         this.key=key;this.phrase=key.substring(2);this.command=command;
         this.index=index;this.uses=uses;this.exact=exact;
     }
-    private Router(Owner action) {
+    private Router(Owner action,boolean example) {
+        this.example=example;
         candidate=action;key=action.key;index=action.value;phrase=key.substring(2);
         command=action.title;uses=0;exact=false;
     }
     static Router candidate(String q,String command,Map<String,?> names,Map<String,?> stats) {
+        return candidate(q,command,names,stats,false);
+    }
+    static Router candidate(String q,String command,Map<String,?> names,Map<String,?> stats,boolean dory) {
         if(!enabled(stats) || !safe(q))return null;
         try {
             if(Owner.known(names,q)!=null)return null;
-            return new Router(Owner.parse("teach "+q+" means "+command,names,""));
+            return new Router(Owner.parse("teach "+q+" means "+command,names,""),dory && Distill.cue(q)!=null && ExpertCli.agrees(q,command));
         } catch(IllegalArgumentException unsupported) {return null;}
     }
     boolean fast() {return exact && uses>=2;}
-    int credit() {return index*100+Math.min(99,uses+1);}
+    int credit() {return credit(example && candidate==null);}
+    int credit(boolean learn) {return (learn && example?EXAMPLE:0) | (index*100+Math.min(99,uses+1));}
     static boolean enabled(Map<String,?> prefs) {return Boolean.TRUE.equals(prefs.get(ENABLED));}
     private static boolean safe(String text) {
         return Engine.teachable(text) && !Ensemble.blocked(text)
@@ -56,7 +66,28 @@ final class Router {
         if(i<0 || i>=Engine.EXAMPLES[d].length-(d==6?1:0))return null;
         Object count=stats.get(key);
         int n=count instanceof Integer?(Integer)count:-1;
-        return new Router(key,Engine.EXAMPLES[d][i],i,n>=0 && n/100==i?n%100:0,exact);
+        boolean example=(n&EXAMPLE)!=0;
+        n&=~EXAMPLE;
+        int uses=n>=0 && n/100==i?n%100:0;
+        return new Router(key,Engine.EXAMPLES[d][i],i,uses,exact,example && uses>0);
+    }
+    static Router learned(String query,Map<String,?> names,Map<String,?> stats) {
+        if(!enabled(stats) || names.isEmpty() || stats.size()<2)return null;
+        String cue=Distill.cue(query);
+        if(cue==null)return null;
+        Router best=null;
+        String action=null;
+        for(String key:names.keySet()) {
+            if(key.length()<4 || !cue.equals(Distill.cue(key.substring(2))))continue;
+            Router r=entry(key,names,stats,false);
+            if(r==null || query.equals(r.phrase) || !r.current(names,stats))return null;
+            if(action!=null && !action.equals(r.command))return null;
+            action=r.command;
+            if(!r.example || !key.startsWith("1/") || !safe(r.phrase))continue;
+            if(best==null || key.compareTo(best.key)<0)best=r;
+        }
+        return best!=null && ExpertCli.agrees(query,best.command)
+                && ExpertCli.agrees(best.phrase,best.command)?best:null;
     }
     static Router find(String query,Map<String,?> names,Map<String,?> stats) {
         if(!enabled(stats) || names.isEmpty() || !safe(query))return null;
@@ -95,8 +126,9 @@ final class Router {
             Router r=entry(key,names,stats,true);
             if(r!=null && r.uses>0 && r.current(names,stats))
                 text.append("\n\n").append(r.phrase).append(" -> ").append(r.command)
-                    .append("\n").append(r.uses).append(r.fast()?" approved, direct review":" approved, learning");
+                    .append("\n").append(r.uses).append(r.fast()?" approved, direct review":" approved, learning")
+                    .append(r.example?"\nLearns wording with "+Distill.cue(r.phrase):"");
         }
-        return text.append("\n\nReset routing erases counts and keeps taught shortcuts.").toString();
+        return text.append("\n\nReset routing erases counts and learned patterns and keeps taught shortcuts.").toString();
     }
 }

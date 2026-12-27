@@ -2,6 +2,18 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.24
+
+### Learn from an approved Dory suggestion
+
+Turn on **enable routing** and **enable expert**. On a matching build with Dory installed, try **combine my grocery purchases**. Review the proposed Sum, enter sample numbers and tap **Run**. Tap **Save phrase**. **Save** retains the usual shortcut behavior. **Save + learn** also allows the operation word to transfer to a new noun group. It appears only for eligible Dory examples. Existing shortcuts keep their prior behavior.
+
+Try **disable expert** followed by **combine my travel expenses**. Pocket identifies the source phrase and asks whether to use Sum on **all** values. It does not fetch or filter purchases. Inspect the selection before running. **My routes** shows the operation word. **Forget combine my grocery purchases** removes that source. Resetting or disabling routing erases learned patterns and counts while keeping shortcuts.
+
+This is example-based rule distillation. No weights change. The only additional persisted state is a consent bit in the shortcut count record. [Distill](Distill.java) recognizes a limited English grammar with the same operation word and one replaceable noun group. [Router](Router.java) checks for conflicts and requires independent agreement with Sum, Average or Maximum. Built-ins, shortcuts and the ensemble have priority. Learned suggestions cannot grant themselves training credit. A pending match is checked again at approval and expires after two minutes.
+
+On a Pixel 9 Pro, the typed grocery request reached a Dory suggestion in 4548 ms. After Save + learn, the travel request reached a learned suggestion with escalation off and stopped matching after the source was forgotten. [DistillChecks](DistillChecks.java) timed the travel request inside Shell.submit with one saved example, 10 warmups and 100 repeats. Median was 2505 microseconds and p95 was 2645 microseconds. This excludes input, preferences loading, UI rendering and speech. These synthetic examples test behavior, not broad language accuracy.
+
 ## Version 0.23
 
 ### Optional on-device escalation

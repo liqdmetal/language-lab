@@ -19,10 +19,11 @@ final class Shell {
     private Map<String,?> routing=Collections.emptyMap();
     private Router pendingRoute,completedRoute;
     private long now,routeTime;
-    private boolean expertOffer;
+    private boolean expertOffer,learnedOffer;
     private String routeQuery="";
     void routing(Map<String,?> prefs,long elapsed) {routing=prefs;now=elapsed;}
     private void track(Router route,String query) {
+        learnedOffer=false;
         pendingRoute=route;routeTime=now;routeQuery=route==null?"":query;
     }
     Router takeCredit() {
@@ -32,6 +33,10 @@ final class Shell {
         if(pendingRoute==null)return true;
         if(now<routeTime || now-routeTime>=120000 || !pendingRoute.current(nicknames,routing))return false;
         if(pendingRoute.candidate!=null)return true;
+        if(learnedOffer) {
+            Router source=Router.learned(routeQuery,nicknames,routing);
+            return source!=null && source.key.equals(pendingRoute.key) && Router.find(routeQuery,nicknames,routing)==null;
+        }
         Router live=Router.find(routeQuery,nicknames,routing);
         return live!=null && live.key.equals(pendingRoute.key) && live.fast()==pendingRoute.fast();
     }
@@ -51,7 +56,7 @@ final class Shell {
     String proposeExpert(String query,String action) {
         if(reviewing() || waitingForData() || suggesting() || !ExpertCli.agrees(query,action))return "Please rephrase.";
         proposed=action;expertOffer=true;
-        track(Router.candidate(query,action,nicknames,routing),query);
+        track(Router.candidate(query,action,nicknames,routing,true),query);
         return action+" for all values. Use it?";
     }
     boolean dismissExpert() {
@@ -100,7 +105,7 @@ final class Shell {
         Plan p=plan; plan=null;
         String answer=p.approve(current,data,requested);
         result=p.multiple()?answer:p.title()+"\n"+answer;
-        completedRoute=pendingRoute;track(null,"");
+        completedRoute=learnedOffer?null:pendingRoute;track(null,"");
         return result;
     }
 
@@ -216,6 +221,11 @@ final class Shell {
                 return "Unsure. Say "+candidate+" if that is what you meant.";
             }
             proposed="";
+            Router source=inline==null?Router.learned(q,nicknames,routing):null;
+            if(source!=null) {
+                proposed=source.command;track(source,q);learnedOffer=expertOffer=true;
+                return "Learned from "+source.phrase+"\n"+proposed+" for all values. Use it?";
+            }
             return "I couldn't match that request. Type help for examples.";
         }
         if(inline==null && current==d) inline=data;
