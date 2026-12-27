@@ -34,6 +34,12 @@ final class Exchange {
         if(!today.equals(day) || now<since || now-since>=120000)
             throw new IllegalArgumentException("That reference expired. Run the request again.");
     }
+    String checkpoint(String result,LocalDate date,long now) {
+        if(review || waiting || topic.isEmpty() || result.isEmpty())
+            throw new IllegalArgumentException("Run a calculation or report first.");
+        fresh(date,now);
+        return result;
+    }
     private static final Pattern TASK=Pattern.compile("(?:add|put) (?:it|that|this) (?:to|on) my (?:tasks|task list)(?: due ("+WHEN+"))?");
     String task(String q,LocalDate today,long now) {
         Matcher m=TASK.matcher(q);

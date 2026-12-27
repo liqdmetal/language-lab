@@ -12,12 +12,17 @@ final class FollowUp {
     private static final Pattern CHANGE=Pattern.compile("(?:make|estimate) "+REF+" (.+)");
     private static final Pattern ACTION=Pattern.compile("(start|prioritize|unprioritize|complete|mark) "+REF+"( done)?");
     final int id;
+    final String group;
     final long deadline;
     private final String record;
     private final long shown;
     private final LocalDate day;
 
     FollowUp(Staff.Task task,LocalDate day,long shown,long deadline) {
+        this(task,day,shown,deadline,"");
+    }
+    FollowUp(Staff.Task task,LocalDate day,long shown,long deadline,String group) {
+        this.group=group;
         id=task.id;record=task.encode();this.day=day;this.shown=shown;this.deadline=deadline;
     }
     static final class Request {
@@ -52,6 +57,7 @@ final class FollowUp {
         int available=deadline==0?Integer.MAX_VALUE:Pace.remaining(deadline,p.now);
         if(available==0)throw new IllegalArgumentException("Time window ended. Give me a new time budget.");
         for(Staff.Task candidate:p.list.open) {
+            if(!group.isEmpty() && !candidate.group.equals(group))continue;
             int left=p.remainingWork(candidate);
             if(candidate.id!=id && left>0 && left<limit && left<=available)return candidate;
         }

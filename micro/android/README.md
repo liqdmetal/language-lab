@@ -2,6 +2,22 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.19
+
+Pocket can resume a project after a restart. Try these commands in order.
+
+1. **Remember project Atlas as Draft ready for review**. Check the note and tap Save.
+2. **Add task check draft due tomorrow takes 10 minutes in group Atlas**. The group name links existing and new tasks to the project.
+3. **Set project Atlas to 20 minutes** to set a preferred planning window.
+4. **Where did I leave off?** opens the last saved project. **Resume project Atlas** picks a specific one. The screen shows the saved note, live deadline counts and next task. Spoken replies omit the saved note.
+5. **Plan project Atlas** uses the preferred window. Replanning and asking for something quicker stay in the group. **I have 20 minutes** returns to planning across all tasks.
+
+After running a console calculation or spending comparison, say **save that for project Atlas** within two minutes. Review the proposed text before replacing the previous note. Results become plain text. Resuming never runs a command or restores an approval.
+
+**Projects** lists names and dates. **Clear** resets the conversation. **Forget project Atlas** removes the checkpoint and preference after confirmation. It leaves grouped tasks and their timing records intact. If you forget the last saved project, resume another by name.
+
+Up to 20 projects with one note of up to 300 characters each are stored in private app preferences without additional encryption. Android backup is disabled. Avoid secrets. The feature saves only what you explicitly approve. Keyboard and speech providers may process your input.
+
 ## Version 0.18
 
 Ask **Check my spending this month, compare it with last month, then remind me Friday to review it**. You can also ask each part separately.

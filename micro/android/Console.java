@@ -108,6 +108,8 @@ public final class Console extends Activity {
         pendingMemory.show();
     }
     private long deadline;
+    private String planGroup="";
+    private void resetWindow() {planGroup="";deadline=0;previousPlan.clear();}
     private FollowUp suggestion;
     private void quicker(FollowUp last,Staff view,SharedPreferences tasks,String prefix) {
         Pace p=pace(view,tasks);
@@ -116,7 +118,7 @@ public final class Console extends Activity {
             String text=prefix+t.display(view.today)+(p.remainingWork(t)==t.minutes?"":"\n"+p.remainingWork(t)+" min of work left");
             String start="start task "+t.id;
             answer("Shorter task",text,text,"Start #"+t.id,()->staff(start,start));
-            suggestion=new FollowUp(t,view.today,p.now,last.deadline);
+            suggestion=new FollowUp(t,view.today,p.now,last.deadline,last.group);
         } catch(IllegalArgumentException e) {reply(prefix+e.getMessage());}
     }
     private final Set<Integer> previousPlan=new LinkedHashSet<>();
@@ -137,12 +139,13 @@ public final class Console extends Activity {
         return new Pace(view,tasks.getAll(),SystemClock.elapsedRealtime(),boot());
     }
     private void plan(Staff view,Pace p,int budget,String prefix) {
+        Project.scope(view,planGroup);
         p.adapt();
         TimePlan plan=new TimePlan(view,budget);
         suggestion=null;
         if(!plan.chosen.isEmpty()) {
             int first=plan.chosen.get(0).id;
-            suggestion=new FollowUp(view.original(first),view.today,p.now,deadline);
+            suggestion=new FollowUp(view.original(first),view.today,p.now,deadline,planGroup);
         }
         List<String> deferred=new ArrayList<>();
         for(Staff.Task t:plan.skipped)if(previousPlan.contains(t.id))deferred.add("#"+t.id+" "+t.title);
@@ -160,7 +163,7 @@ public final class Console extends Activity {
             action=p.running?"pause":previousPlan.contains(p.active.id)?"resume":"timer status";
         else if(!plan.chosen.isEmpty())action="start task "+plan.chosen.get(0).id;
         String cmd=action;
-        answer("Plan for "+budget+" min",text,prefix+plan.summary(),cmd==null?null:
+        answer((planGroup.isEmpty()?"Plan":planGroup)+" for "+budget+" min",text,prefix+plan.summary(),cmd==null?null:
             cmd.startsWith("start")?"Start #"+plan.chosen.get(0).id:
             (p.running?"Pause":cmd.equals("resume")?"Resume":"Status")+" #"+p.active.id,
             cmd==null?null:()->staff(cmd,cmd));
@@ -258,7 +261,7 @@ public final class Console extends Activity {
             if(TimePlan.handles(query)) {
                 java.time.ZonedDateTime now=java.time.ZonedDateTime.now();
                 int budget=TimePlan.budget(query,now);
-                previousPlan.clear();
+                resetWindow();
                 deadline=SystemClock.elapsedRealtime()+budget*60000L;
                 if(query.startsWith("plan until "))deadline+=(60000-now.getSecond()*1000L-now.getNano()/1000000L)%60000;
                 plan(view,pace(view,tasks),budget,"");return;
@@ -316,7 +319,7 @@ public final class Console extends Activity {
                         if(saved.done==null) {
                             long now=SystemClock.elapsedRealtime();
                             long until=last==null?0:last.deadline;
-                            FollowUp updated=new FollowUp(saved,view.today,now,until);
+                            FollowUp updated=new FollowUp(saved,view.today,now,until,last==null?"":last.group);
                             if(request!=null && request.quicker) {
                                 quicker(updated,new Staff(tasks.getAll(),view.today,now),tasks,message+"\n\n");return;
                             }
@@ -433,6 +436,60 @@ public final class Console extends Activity {
             }
         } catch(IllegalArgumentException e) {line(e.getMessage(),DIM);}
         return true;
+    }
+    private void project(String raw,String query,String result) {
+        shell.clear();exchange.clear();suggestion=null;justSaved=null;correction="";
+        lastReply="";
+        if(speech!=null)speech.stop();
+        line("Projects",DIM);
+        SharedPreferences store=getSharedPreferences("projects",MODE_PRIVATE);
+        try {
+            if(query.equals("project help")) {line(Project.HELP,INK);return;}
+            if(query.equals("projects")) {line(Project.list(store.getAll()),INK);return;}
+            long now=SystemClock.elapsedRealtime();
+            Project.Request request=new Project.Request(raw,store.getAll(),java.time.LocalDate.now(),now,result);
+            Project item=request.project;
+            if(!request.preview.isEmpty()) {
+                boolean forget=request.action.equals("forget");
+                reviewPrompt(new AlertDialog.Builder(this).setTitle("Project review").setMessage(request.preview)
+                    .setOnCancelListener(d->reply("No changes made."))
+                    .setNegativeButton("Cancel",(d,i)->reply("No changes made."))
+                    .setPositiveButton(forget?"Forget":"Save",(d,i)->{
+                        try {
+                            Map<String,String> changes=request.approve(store.getAll(),java.time.LocalDate.now(),SystemClock.elapsedRealtime());
+                            SharedPreferences.Editor edit=store.edit();
+                            for(Map.Entry<String,String> change:changes.entrySet()) {
+                                if(change.getValue()==null)edit.remove(change.getKey());
+                                else edit.putString(change.getKey(),change.getValue());
+                            }
+                            edit.apply();
+                            if(forget) {
+                                if(planGroup.equals(item.name))resetWindow();
+                                reply("Project forgotten. Tasks and times kept.");
+                            } else {
+                                String resume="resume project "+item.name;
+                                answer("Project saved",item.name+"\nTry "+resume,"Project saved.","Resume",()->submit(resume));
+                            }
+                        } catch(IllegalArgumentException e) {reply(e.getMessage());}
+                    }));
+                return;
+            }
+            SharedPreferences tasks=getSharedPreferences("tasks",MODE_PRIVATE);
+            Staff view=new Staff(tasks.getAll(),java.time.LocalDate.now(),now);
+            resetWindow();
+            if(request.action.equals("plan")) {
+                if(item.minutes==0)throw new IllegalArgumentException("Try set project "+item.name+" to 20 minutes first.");
+                planGroup=item.name;deadline=now+item.minutes*60000L;
+                plan(view,pace(view,tasks),item.minutes,"");return;
+            }
+            String body=item.summary(view);
+            Staff.Task first=view.open.isEmpty()?null:view.open.get(0);
+            if(first!=null)suggestion=new FollowUp(first,view.today,now,0,item.name);
+            String plan="plan project "+item.name;
+            answer(item.name,body,first==null?"No open tasks.":"Start with "+first.display(view.today),
+                first==null?null:item.minutes>0?"Plan":"Start #"+first.id,
+                first==null?null:()->submit(item.minutes>0?plan:"start it"));
+        } catch(IllegalArgumentException e) {reply(e.getMessage());}
     }
     private void memory(String raw) {
         shell.clear();
@@ -593,6 +650,10 @@ public final class Console extends Activity {
                     next.isEmpty()?null:"Review",next.isEmpty()?null:()->submit(next));
                 return true;
             }
+            if(!exchange.waiting() && Project.CAPTURE.matcher(query).matches()) {
+                String result=exchange.checkpoint(shell.result(),clock.toLocalDate(),now);
+                project(raw,query,result);return true;
+            }
             String task=exchange.task(query,clock.toLocalDate(),now);
             if(task!=null) {
                 exchange.clear();staff(task,Engine.key(task));return true;
@@ -645,6 +706,7 @@ public final class Console extends Activity {
         suggestion=null;
         if(!shell.waitingForData()) {
             if(crossExpert(raw,query))return;
+            if(Project.handles(query)) {project(raw,query,null);return;}
             FollowUp.Request request=FollowUp.parse(query);
             if(request!=null) {staff(raw,query,last,request);return;}
         }
@@ -659,7 +721,7 @@ public final class Console extends Activity {
         if(!shell.waitingForData() && Memory.handles(Engine.key(raw).replaceFirst("[?.]$",""))) {
             memory(raw);return;
         }
-        if(raw.trim().matches("(?i)/?clear[?.]?")) {history.removeAllViews();deadline=0;previousPlan.clear();}
+        if(raw.trim().matches("(?i)/?clear[?.]?")) {history.removeAllViews();resetWindow();}
         else line("> "+(raw.length()>200?raw.substring(0,200)+"…":raw),GREEN);
         Map<String,?> prefs=shortcuts.getAll();
         shell.nicknames(prefs);
