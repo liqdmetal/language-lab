@@ -7,6 +7,7 @@ import sys
 from sheet.local_model import local_server
 from .runtime import BACKENDS, Grant, Snapshot, replay, run, validate
 from .experts import propose
+from .router import route
 from .queue import enqueue, resume, cancel
 
 
@@ -26,6 +27,9 @@ def main():
     parser.add_argument("snapshot", type=Path, help="JSON with domain and values")
     parser.add_argument("--backend", choices=BACKENDS, default="blood")
     group = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument("--also", type=Path, action="append", default=[],
+                        help="Additional snapshot from a different domain")
+    group.add_argument("--rules", action="store_true", help="Exact commands without inference")
     group.add_argument("--model", type=Path)
     group.add_argument("--models", type=Path, help="Trusted directory of domain-specific GGUF files")
     group.add_argument("--replay", type=Path)
@@ -44,10 +48,17 @@ def main():
         cancel(args.queue, args.cancel)
         print(json.dumps({"delivery": "cancelled"}))
         return
-    obj = json.loads(args.snapshot.read_text())
-    if type(obj.get("values")) is not list:
-        parser.error("expected values array")
-    snap = Snapshot(obj["domain"], tuple(obj["values"]))
+    if args.also and (args.resume or args.replay):
+        parser.error("select one snapshot for resume or replay")
+    snapshots = {}
+    for path in [args.snapshot, *args.also]:
+        obj = json.loads(path.read_text())
+        if type(obj.get("values")) is not list:
+            parser.error("expected values array")
+        snap = Snapshot(obj["domain"], tuple(obj["values"]))
+        if snap.domain in snapshots:
+            parser.error("choose only one snapshot per domain")
+        snapshots[snap.domain] = snap
 
     def confirm(question):
         print(question, f"Executor = {args.backend}. Type yes to approve.", file=sys.stderr)
@@ -65,14 +76,21 @@ def main():
         grant = review(event["action"], snap, confirm) if event["status"] == "ok" else None
         result = replay(event, snap, grant, args.backend)
     else:
-        count = len(snap.values) - args.first + 1 if args.count is None else args.count
+        def infer(domain, text, first, count):
+            model = args.models / (domain + ".gguf") if args.models else args.model
+            if not model.is_file():
+                parser.error(f"missing model for {domain}")
+            with local_server(args.server, model) as (request, _, _):
+                return propose(request, domain, text, first, count)
+
         print("Enter one read-only request.", file=sys.stderr)
-        text = input()
-        model = args.models / (snap.domain + ".gguf") if args.models else args.model
-        if not model.is_file():
-            parser.error(f"missing model for {snap.domain}")
-        with local_server(args.server, model) as (request, _, _):
-            proposal = propose(request, snap.domain, text, args.first, count)
+        decision = route(input(), snapshots, args.first, args.count, None if args.rules else infer)
+        if decision.status != "review":
+            print(json.dumps({"delivery": decision.status, "reason": decision.reason}))
+            return
+        snap = snapshots[decision.domain]
+        proposal = decision.action
+        print(f"Selected {snap.domain} via {decision.reason}", file=sys.stderr)
         if args.queue and proposal:
             result = {"delivery": "pending", "id": enqueue(args.queue, proposal, snap, args.backend),
                       "action": proposal}

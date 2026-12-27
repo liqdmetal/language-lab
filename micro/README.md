@@ -1,6 +1,6 @@
 # Micro-model action runtime
 
-One CPU model serves three expert prompts. A caller chooses the domain and selection. The model receives the user request and a short list of permissible labels, never the observation values. The same interface can later take separate small models. This prototype has no learned router or independent expert weights.
+One CPU model serves three expert prompts. The [request router](ROUTING.md) selects a domain from caller-supplied snapshots and checks the selection. The model receives the user request and a short list of permissible labels, never the observation values. The same interface can later take separate small models. This prototype has no learned router or independent expert weights.
 
 ## Decision path
 
