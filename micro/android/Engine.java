@@ -20,11 +20,42 @@ final class Engine {
 
     private static Set<String> words(String s) { return new HashSet<>(Arrays.asList(SPACE.split(s))); }
 
+    static String key(String text) {
+        String normalized=text.trim().toLowerCase(Locale.ROOT);
+        if (normalized.indexOf("  ")<0 && normalized.indexOf('\t')<0 && normalized.indexOf('\n')<0)
+            return normalized;
+        return SPACE.matcher(normalized).replaceAll(" ");
+    }
+
+    static boolean teachable(String text) {
+        String s=key(text);
+        return s.matches("[a-z ]{2,40}") &&
+            !Pattern.compile("\\b(click|tap|send|save|not|never|pay|enable|disable|delete|open|write|clear|and|or|then|except|sum|mean|average|total|links?|buttons?|enabled|disabled|active|inactive)\\b").matcher(s).find();
+    }
+
     static int predict(int domain, String text) {
         if (domain < 1 || domain > 3 || text.length() > 256) return 0;
-        String s = text.trim().toLowerCase(Locale.ROOT);
-        if (!ALLOWED.matcher(s).matches()) return 0;
+        String s = key(text);
         if (s.endsWith(".") || s.endsWith("?")) s = s.substring(0, s.length()-1);
+        if(s.startsWith("please ")) s=s.substring(7);
+        switch(s) {
+            case "add these up": case "add them up": case "grand total":
+            case "how much altogether": case "what do these add up to": case "add everything":
+                if(domain==1) s="sum";
+                break;
+            case "find the average": case "mean value": case "average these": case "what is the average":
+                if(domain==1) s="average";
+                break;
+            case "button count": if(domain==2) s="count buttons"; break;
+            case "link count": if(domain==2) s="count links"; break;
+            case "how many controls are on": case "how many are on":
+                if(domain==3) s="count enabled controls";
+                break;
+            case "how many controls are off": case "how many are off":
+                if(domain==3) s="count disabled controls";
+                break;
+        }
+        if (!ALLOWED.matcher(s).matches()) return 0;
         Set<String> terms = words(s);
         Set<String> vocabulary = domain == 1 ? SHEET : domain == 2 ? WEB : PHONE;
         for (String t : terms) if (!COMMON.contains(t) && !vocabulary.contains(t)) return 0;
@@ -75,7 +106,7 @@ final class Engine {
             values = parse(domain, data);
             op = predict(domain, question);
             if (!Learned.valid(domain, op, values.length))
-                throw new IllegalArgumentException("Try one of the two questions below.");
+                throw new IllegalArgumentException("Try a shortcut or teach a new phrase.");
         }
         int size() { return values.length; }
         String approve(int current, String data, String question) {

@@ -1,6 +1,11 @@
 package lab.pocket;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.*;
+import android.net.Uri;
+import java.io.InputStream;
+import java.util.Map;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.graphics.Typeface;
@@ -60,6 +65,7 @@ public final class Main extends Activity {
         e.setTextColor(INK); e.setHintTextColor(MUTE); e.setBackground(box(WHITE,14,LINE));
         e.setPadding(dp(15),dp(13),dp(15),dp(13)); e.setMinHeight(dp(54));
         e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         e.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|EditorInfo.IME_ACTION_DONE);
         return e;
     }
@@ -78,16 +84,111 @@ public final class Main extends Activity {
         for(int i=0;i<2;i++) chips[i].setText(Engine.EXAMPLES[d][i]);
         dismissKeyboard(); refresh();
     }
+    private String resultText;
+    private TextView share;
+    private boolean importing;
+    private int revision;
+    private String shortcutKey() { return domain + "/" + Engine.key(query.getText().toString()); }
+
+    private String request() {
+        String q=query.getText().toString();
+        int index=getPreferences(MODE_PRIVATE).getInt(shortcutKey(),-1);
+        return index<0 ? q : Engine.EXAMPLES[domain][index];
+    }
+
+    private void teach() {
+        dismissKeyboard();
+        String key=shortcutKey(), phrase=Engine.key(query.getText().toString());
+        if(phrase.length()>40) {toast("Use a shorter phrase.");return;}
+        String[] options={Engine.EXAMPLES[domain][0],Engine.EXAMPLES[domain][1],"Forget this phrase","Forget all phrases"};
+        new AlertDialog.Builder(this).setTitle(phrase.isEmpty()?"Enter a custom phrase first":"Teach “"+phrase+"”")
+            .setItems(options,(dialog,index)->{
+                if(index<2 && (!Engine.teachable(phrase) || Engine.predict(domain,phrase)!=0)) {
+                    toast("Use a new nickname of 2-40 letters and spaces. Built-in requests cannot change.");
+                    return;
+                }
+                if(index<2 && !getPreferences(MODE_PRIVATE).contains(key) && getPreferences(MODE_PRIVATE).getAll().size()>=50) {
+                    toast("Forget a phrase first. Limit 50."); return;
+                }
+                String message=index==3?"Erase all saved phrases on this device?":
+                    index==2?"Forget this exact phrase?":"Remember “"+phrase+"” as “"+options[index]+"” for "+TABS[domain]+" on this device? Each use still needs approval.";
+                new AlertDialog.Builder(this).setMessage(message).setNegativeButton("Cancel",null)
+                    .setPositiveButton(index>=2?"Forget":"Remember",(d,i)->{
+                        SharedPreferences.Editor edit=getPreferences(MODE_PRIVATE).edit();
+                        if(index==3) edit.clear();
+                        else if(index==2) edit.remove(key);
+                        else edit.putInt(key,index);
+                        edit.apply(); refresh();
+                    }).show();
+            }).setNegativeButton("Cancel",null).show();
+    }
+    private void toast(String s) { Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
+    private void pick() {
+        if(importing) return;
+        Intent intent=new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
+            .putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+            .putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/*","application/csv","application/vnd.ms-excel",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+        try {startActivityForResult(intent,7);} catch(ActivityNotFoundException e) {toast("No file picker available.");}
+    }
+    @Override protected void onActivityResult(int code,int outcome,Intent reply) {
+        super.onActivityResult(code,outcome,reply);
+        if(code!=7 || outcome!=RESULT_OK || reply==null || reply.getData()==null) return;
+        Uri uri=reply.getData();
+        if(!"content".equals(uri.getScheme())) {toast("Choose a local document.");return;}
+        importing=true;
+        final int before=revision;
+        new Thread(()->{
+            try(InputStream stream=getContentResolver().openInputStream(uri)) {
+                String mime=getContentResolver().getType(uri);
+                boolean csv=(mime!=null && (mime.contains("csv") || mime.contains("ms-excel"))) ||
+                    uri.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".csv");
+                Map<String,String> table=ImportData.parse(stream,csv);
+                runOnUiThread(()->{
+                    importing=false;
+                    if(isFinishing() || isDestroyed()) return;
+                    if(before!=revision) {toast("Input changed. Choose your file again."); return;}
+                    String[] keys=table.keySet().toArray(new String[0]);
+                    String[] labels=new String[keys.length];
+                    for(int i=0;i<keys.length;i++) labels[i]=keys[i]+"\n"+table.get(keys[i]);
+                    new AlertDialog.Builder(this).setTitle("Replace Numbers with...")
+                        .setItems(labels,(dialog,index)->{
+                            data[1]=table.get(keys[index]); questions[1]=""; choose(1);
+                            toast("Imported a copy. Reopen the file for updates.");
+                        }).setNegativeButton("Cancel",null).show();
+                });
+            } catch(Exception bad) {
+                runOnUiThread(()->{
+                    importing=false;
+                    if(!isFinishing() && !isDestroyed()) toast("Could not read this file. Use plain TXT, CSV or XLSX with 1-12 whole numbers per column.");
+                });
+            }
+        },"read-selection").start();
+    }
+    private void shareResult() {
+        if(resultText==null) return;
+        String payload=resultText;
+        new AlertDialog.Builder(this).setTitle("Share this result?").setMessage(payload)
+            .setNegativeButton("Cancel",null).setPositiveButton("Choose app",(dialog,index)->{
+                if(!payload.equals(resultText)) return;
+                Intent intent=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,payload);
+                try {startActivity(Intent.createChooser(intent,"Share result"));}
+                catch(ActivityNotFoundException e) {toast("No sharing app available.");}
+            }).show();
+    }
     private void refresh() {
+        revision++;
+        resultText=null; share.setEnabled(false); share.setAlpha(.45f);
         pending=null;
         String input=values.getText().toString(), question=query.getText().toString();
         data[domain]=input; questions[domain]=question;
         source.setText(input.trim().isEmpty() ? "Empty" : "Local input");
         try {
-            pending=new Engine.Preview(domain,input,question);
+            pending=new Engine.Preview(domain,input,request());
             status.setText("REVIEW   /   "+TABS[domain].toUpperCase(java.util.Locale.ROOT));
             answer.setText(Engine.NAMES[pending.op]);
-            detail.setText("Read all "+pending.size()+" items in this selection");
+            String kind=getPreferences(MODE_PRIVATE).contains(shortcutKey())?"Saved phrase. ":"";
+            detail.setText(kind+"Read all "+pending.size()+" items in this selection");
         } catch (IllegalArgumentException ex) {
             status.setText("READY   /   "+TABS[domain].toUpperCase(java.util.Locale.ROOT));
             answer.setText(question.trim().isEmpty() ? "Ask a question" : "Check input");
@@ -101,9 +202,11 @@ public final class Main extends Activity {
         if(p==null) return;
         long began=touchStart==0 ? SystemClock.uptimeMillis() : touchStart;
         touchStart=0;
-        String result=p.approve(domain,values.getText().toString(),query.getText().toString());
+        String result=p.approve(domain,values.getText().toString(),request());
         pending=null;
         status.setText("RESULT   /   "+Engine.NAMES[p.op].toUpperCase(java.util.Locale.ROOT));
+        resultText=Engine.NAMES[p.op]+" = "+result;
+        share.setEnabled(true); share.setAlpha(1f);
         answer.setText(result); detail.setText("Calculated on this device from "+p.size()+" items");
         approve.setEnabled(false); approve.setText("Done"); approve.setAlpha(0.65f);
         answer.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener(){
@@ -159,7 +262,12 @@ public final class Main extends Activity {
         approve=button(""); approve.setBackground(box(LIME,14,0)); approve.setOnClickListener(v->calculate());
         approve.setOnTouchListener((v,event)->{if(event.getActionMasked()==MotionEvent.ACTION_UP) touchStart=event.getEventTime(); return false;});
         add(card,approve,18); add(main,card,20);
-        add(main,label("Sample inputs to start. Edits stay in memory. No access to other apps.",13,MUTE,false),15);
+        LinearLayout tools=new LinearLayout(this);
+        TextView open=button("Import"), learn=button("Teach");
+        share=button("Share");
+        open.setOnClickListener(v->pick()); learn.setOnClickListener(v->teach()); share.setOnClickListener(v->shareResult());
+        cell(tools,open,0); cell(tools,learn,7); cell(tools,share,7); add(main,tools,12);
+        add(main,label("Import TXT, CSV or XLSX into Numbers. Only phrases you teach are saved. Share sends just the result.",13,MUTE,false),12);
         TextWatcher watcher=new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}

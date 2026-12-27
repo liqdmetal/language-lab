@@ -1,8 +1,23 @@
 # Pocket Lab
 
-Native Android debug application, API 26 and above. No network permission, remote service, analytics, account or downloaded model. The screen starts with editable examples. Use Numbers to enter 1 to 12 space-separated signed whole numbers, then tap Sum or Average and review the selection before approving. Averages use exact fractions. Web and Phone accept typed or pasted element roles and on/off states. The app does not inspect other apps or automate the device.
+Native Android debug application, API 26 and above. The APK requests no Android permissions. It has no network client, telemetry or model download. The screen starts with editable examples. It never reads other applications or sends taps.
 
-The screen keeps edits in memory. Changing a field replaces the preview. The calculation checks the selection and operation again on approval. This is a standalone read-only port. It does not include the Python review queue, timestamp tracking, model fallback, live observations or desktop executors.
+## Try version 0.2
+
+1. Under Numbers, enter 1 to 12 whole numbers separated by spaces or newlines. Try "add these up" or "find the average". Confirm the operation and item count. Averages are exact fractions.
+2. Use Import to choose a local document with the Android picker. Review the values and select a column to replace Numbers. Cancelling keeps the previous data. Import takes a copy. Reopen the file for fresher data.
+3. Under Web enter link, button or other for each item. Under Phone enter on or off for each control. Try "link count" or "how many are off?".
+4. Type a nickname such as "morning check", tap Teach, select an operation and confirm. The device stores the normalized phrase and operation in private app preferences, separately per mode. The limit is 50 short phrases. Use only non-sensitive nicknames. Teaching never approves a calculation or updates model weights. Use Teach again to forget one or all phrases.
+5. Share becomes available after approval. Review the exact plain text, then choose an app and recipient yourself. The receiving app can use the network. Editing the data or request clears the previous result.
+
+On small screens scroll down for Import, Teach and Share. Inputs and results stay in memory and can reset on rotation or restart. The picker does not grant ongoing access. The keyboard and document provider have their own privacy policies.
+
+## File limits
+
+- UTF-8 TXT with whitespace-separated integers, UTF-8 CSV or tab-separated text, or an ordinary single-sheet XLSX workbook. PDF, Word and macro-enabled spreadsheets are unsupported.
+- Tables have at most 32 columns and 12 data rows, optionally preceded by a simple text header row. Every offered column must contain only integers without blanks. The app shows the parsed values before replacing anything. Each integer must be within +/-178956970.
+- XLSX must be a contiguous rectangle starting at A1. Avoid merged cells, hidden rows, formulas, dates and number formatting. The parser reads raw stored values, without a spreadsheet calculation engine. Use trusted plain files only.
+- Maximum file size 1 MiB. Text tables are capped at 32768 characters. Expanded workbook parts are bounded to 4 MiB total.
 
 ## How it works
 
@@ -20,7 +35,11 @@ sh micro/android/build.sh
 
 The script runs the Java engine checks, builds and verifies out/PocketLab.apk. Use the same signing key to update an existing debug installation. The signed binary and keystore are excluded from Git.
 
-## Phone measurements
+## Version 0.2 checks
+
+The [v0.2 test record](pixel-v2.json) covers a physical Pixel 9 Pro and a two-core Android 9 emulator reporting 1.46 GiB usable memory. The emulator verified the small-screen picker, choice of a numeric workbook column, local phrase persistence and removal, and the result-only share preview. No message was sent. The emulator is a compatibility check, not a physical low-end phone benchmark. On the Pixel, the median of 11 approval releases to pre-draw was 16 ms. The separate read engine measured 24.5 microseconds median. These times exclude user review.
+
+## Original version 0.1 measurements
 
 [Recorded run](pixel.json) on one Pixel 9 Pro, Android API 37. The installed package matched the signed binary by SHA-256. All six example results were checked on screen. App launch used am start -W. The 20 approval samples use Android input taps from ADB and measure ACTION_UP event time to the first pre-draw callback. Median 15 ms, range 10 to 20 ms. This does not include display scanout, the initial shortcut tap or user review time. Fourteen taps alternated the two Web tasks. One cold launch took 485 ms. No user input values are logged by the timer.
 

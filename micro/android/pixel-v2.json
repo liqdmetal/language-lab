@@ -1,0 +1,23 @@
+{
+  "build": "0.2",
+  "apk_bytes": 33238,
+  "apk_sha256": "9360dab63e88c5895dd46458ecee2cc1d2bca5c11d778f703c601a494b0a1464",
+  "pixel_9_pro": {
+    "api": 37,
+    "engine_app_process": {"warmups":600, "samples":3000, "median_ns":24496, "p95_ns":49357},
+    "approval_release_to_predraw_ms": [25,15,15,14,18,16,20,15,17,18,18],
+    "foreground_pss_kib": 121645,
+    "typed_read": {"request":"add these up","answer":"50"}
+  },
+  "emulator": {
+    "api": 28,
+    "abi": "x86_64",
+    "cpus": 2,
+    "reported_memtotal_kib": 1530876,
+    "screen": "720x1280",
+    "rendering": "off",
+    "engine_app_process": {"warmups":600,"samples":3000,"median_ns":25470,"p95_ns":45210},
+    "picker": {"file":"synthetic XLSX","column":"Cost","values":[5,9],"share_preview":"Total = 14","sent":false},
+    "forgot_phrase": true
+  }
+}
