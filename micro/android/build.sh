@@ -45,6 +45,7 @@ mkdir -p "$out/eval"
 javac --release 8 -cp "$out/classes" -d "$out/eval" "$dir/tests/EvalExperts.java" "$dir/tests/SteeringBench.java" "$dir/tests/PhrasingChecks.java" "$dir/tests/ConceptChecks.java"
 java -cp "$out/classes:$out/eval" lab.pocket.PhrasingChecks
 java -cp "$out/classes:$out/eval" lab.pocket.ConceptChecks
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench context
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base scope37 <"$dir/tests/scope37.tsv" >"$out/eval/scope37.log"
 tail -3 "$out/eval/scope37.log"
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base novel37 <"$dir/tests/novel37.tsv" >"$out/eval/novel37.log"

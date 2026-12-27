@@ -1,5 +1,13 @@
 # Pixel steering scorecard
 
+## Version 0.39 on Pixel 9 Pro
+
+The four text suites guided changes to the grammar. These are regression results. They cannot estimate accuracy on unseen speech. A weak ensemble match can ask for fresh input when an independent whole-request grammar agrees. The trained weights are unchanged.
+
+* 118/120 completed correctly in 367 submissions (3.11 per success), including 105 direct and 13 restatements. Two misses remained, for travel payment amounts and a deadline relative to today. The inline variant reached review directly on 105/120. All 132 unsupported requests stopped in both formats.
+* First-turn warm median 711 microseconds, p95 2424 microseconds over 2400 samples, excluding speech and UI. Standard debug APK 225750 bytes. Optional runner APK 2794091 bytes.
+* Run SteeringBench with the sole argument context and no input for a separate deterministic test. All 14 follow-ups passed with result checks after explicit approval. Each was also tested against nine invalid states. Eight out-of-scope phrases were tested against all six data types. These developer-written cases are separate from the 120 requests above.
+
 ## Version 0.38 on Pixel 9 Pro
 
 On the same four synthetic suites, 106 of 120 supported tasks completed and 14 missed. All 120 unsupported requests and 12 additional scope checks stopped. The harness counts each user submission through Run on successful tasks only. It excludes retries after misses, speech recognition, UI latency and human delay.

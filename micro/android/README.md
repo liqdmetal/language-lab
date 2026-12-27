@@ -4,6 +4,12 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.39
+
+Try **Sum 7 1 4 12**, tap **Run**, then ask **What about the average?** Pocket shows the same four inputs and asks for approval again. The answer is 6. After counting enabled switches in a supplied list, try **How many are off?**
+
+These short references require the immediately preceding approved calculation, a matching data type and a review completed within two minutes. Cancellation, another request or leaving the app outside voice capture closes the reference. This feature uses the selection already in memory. It does not read other apps or store a new history. Existing bare tool commands retain their own selection behavior.
+
 ## Version 0.38
 
 Strong local matches now name the operation and ask for fresh data in one reply. Try **Check the quantity of words**, paste a selection and tap **Run** after reviewing it. Tap **Cancel** at the input prompt to stop. If you already have the data, try **Combine my household bills: 10 12** and review the two values before tapping **Run**. This computes a total without accessing accounts or making payments.

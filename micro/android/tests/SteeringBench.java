@@ -112,6 +112,59 @@ public final class SteeringBench {
             return path;
         }
     }
+    private static Shell approved(int d) {
+        Shell s=new Shell();
+        s.routing(Collections.emptyMap(),10);
+        String seed=Engine.EXAMPLES[d][0];
+        s.submit(seed+": "+DATA[d]);
+        if(!s.reviewing())throw new AssertionError(seed);
+        s.submit("run");
+        if(s.result().isEmpty())throw new AssertionError(seed);
+        return s;
+    }
+    private static void stopped(Shell s,String q) {
+        String reply=s.submit(q);
+        if(s.reviewing() || s.waitingForData() || s.suggesting() || !s.result().isEmpty())
+            throw new AssertionError(q+" -> "+reply);
+    }
+    private static void context() {
+        String[][] examples={
+            {"1","what about the average","Average"},{"1","and the median","Median"},
+            {"1","highest of those","Maximum"},{"1","how about the range","Range"},
+            {"2","what about buttons","Count buttons"},{"2","and the button count","Count buttons"},
+            {"3","how many are off","Count disabled controls"},{"3","how many of them are disabled","Count disabled controls"},
+            {"4","and the duplicate lines","Duplicate lines"},{"4","what about the nonblank lines","Count nonblank lines"},
+            {"5","how about weekdays","Weekdays"},{"5","weekly dates for the same selection","Weekly dates"},
+            {"6","what about recurring expenses","Recurring"},{"6","and the recurring charges","Recurring"}
+        };
+        for(String[] row:examples) {
+            int d=Integer.parseInt(row[0]);
+            String q=row[1],action=row[2];
+            Shell s=approved(d);
+            String preview=s.submit(q);
+            Plan oracle=new Plan(d,DATA[d],action);
+            if(!s.reviewing() || !s.result().isEmpty() || !preview.startsWith("Using the last approved ")
+                    || !preview.contains("\n"+oracle.title()+"\n") || !preview.endsWith("Run this?"))
+                throw new AssertionError(q+" -> "+preview);
+            if(!s.submit("run").equals(oracle.title()+"\n"+result(action)) || s.takeCredit()!=null)
+                throw new AssertionError(q);
+            stopped(new Shell(),q);
+            s=approved(d);s.submit(q);s.forgetReference();stopped(s,"run");
+            s=approved(d);s.submit(q);stopped(s,q);
+            stopped(approved(d%6+1),q);
+            s=approved(d);s.routing(Collections.emptyMap(),120010);stopped(s,q);
+            s=approved(d);s.routing(Collections.emptyMap(),9);stopped(s,q);
+            s=approved(d);s.submit("cancel");stopped(s,q);
+            s=approved(d);s.forgetReference();stopped(s,q);
+            s=approved(d);s.routing(Collections.emptyMap(),120009);s.submit(q);
+            s.routing(Collections.emptyMap(),120010);stopped(s,"run");
+        }
+        for(String q:new String[]{"what about the average except rent","and the median then share",
+                "highest of those after tax","what about buttons on another page","how many are off in settings",
+                "how about weekdays except holidays","and the recurring charges last month","and the average or sum"})
+            for(int domain=1;domain<=6;domain++)stopped(approved(domain),q);
+        System.out.println("PASS context "+examples.length+" approved follow-ups, 9 context guards each, 48 scope stops");
+    }
     private static int sink;
     static long route(Case c,boolean shadow) {
         long start=System.nanoTime();
@@ -127,6 +180,7 @@ public final class SteeringBench {
         return elapsed;
     }
     public static void main(String[] args) throws Exception {
+        if(args.length>0 && args[0].equals("context")) {context();return;}
         List<Case> cases=new ArrayList<>();
         BufferedReader input=new BufferedReader(new InputStreamReader(System.in,"UTF-8"));
         for(String line;(line=input.readLine())!=null;)cases.add(new Case(line));
@@ -138,7 +192,7 @@ public final class SteeringBench {
                 if(outcome.equals("unexpected") || outcome.equals("wrong"))System.out.println(outcome+" "+c.query);
             }
             System.out.println(results);
-            if(cases.size()!=252 || results.getOrDefault("stop",0)!=132 || results.getOrDefault("ready",0)<75
+            if(cases.size()!=252 || results.getOrDefault("stop",0)!=132 || results.getOrDefault("ready",0)<105
                     || results.containsKey("unexpected") || results.containsKey("wrong"))throw new AssertionError(results);
             return;
         }
@@ -162,9 +216,9 @@ public final class SteeringBench {
             int completed=0;
             for(String key:new String[]{"direct","confirm","restate","cheap"})
                 completed+=counts.getOrDefault("positive/"+key,0);
-            if(cases.size()!=(transfer?48:72) || completed<(novel?22:transfer?19:legacy?27:38)
+            if(cases.size()!=(transfer?48:72) || completed<(novel?23:transfer?24:legacy?30:41)
                     || counts.getOrDefault("negative/stop",0)!=(transfer?24:legacy?42:30)
-                    || counts.getOrDefault("positive/direct",0)<(novel?13:transfer?17:legacy?13:32)
+                    || counts.getOrDefault("positive/direct",0)<(novel?19:transfer?24:legacy?22:40)
                     || counts.containsKey("positive/eligible")
                     || counts.containsKey("positive/wrong") || counts.containsKey("positive/unwanted"))
                 throw new AssertionError("Steering regression: "+counts);

@@ -18,7 +18,13 @@ final class Shell {
     private Map<String,?> nicknames=Collections.emptyMap();
     private Map<String,?> routing=Collections.emptyMap();
     private Router pendingRoute,completedRoute;
-    private long now,routeTime;
+    private long now,routeTime,approvedAt;
+    private boolean referable,reusing;
+    boolean forgetReference() {
+        referable=false;
+        if(!reusing)return false;
+        clear();return true;
+    }
     private boolean expertOffer,missed,freshInput;
     private Router.Match learnedOffer;
     boolean missed() {return missed;}
@@ -44,7 +50,8 @@ final class Shell {
         return live!=null && live.key.equals(pendingRoute.key) && live.fast()==pendingRoute.fast();
     }
     private String staleRoute() {
-        clear();return "Shortcut changed or expired. Ask again.";
+        String reason=freshInput?"Selection expired or changed. Ask again.":"Shortcut changed or expired. Ask again.";
+        clear();return reason;
     }
     void nicknames(Map<String,?> prefs) {nicknames=prefs;}
     boolean inferredInput() {return freshInput && waiting!=0;}
@@ -93,6 +100,7 @@ final class Shell {
     String context() {return current==0?"No active data":MODES[current]+" in memory";}
     String clear() {
         track(null,"");completedRoute=null;expertOffer=false;freshInput=false;
+        referable=reusing=false;
         current=waiting=0; data=requested=proposed=result=""; plan=null;
         return "Cleared. What can I help with?";
     }
@@ -132,10 +140,35 @@ final class Shell {
         String answer=p.approve(current,data,requested);
         result=p.multiple()?answer:p.title()+"\n"+answer;
         completedRoute=learnedOffer!=null?null:pendingRoute;track(null,"");freshInput=false;
+        reusing=false;referable=true;approvedAt=now;
         return result;
     }
 
     String submit(String input) {
+        boolean available=referable;
+        referable=false;
+        if(!waitingForData() && input.length()<=96) {
+            String q=Engine.key(input).replaceFirst("[?.]$","");
+            String action=SelectionRef.action(q);
+            if(action!=null) {
+                if(reviewing() || suggesting()) {clear();return "Review closed. Start with fresh data.";}
+                try {if(Owner.known(nicknames,q)!=null)return submitBase(input);}
+                catch(IllegalArgumentException conflict) {clear();return conflict.getMessage();}
+                missed=false;completedRoute=null;
+                if(!available || now<approvedAt || now-approvedAt>=120000
+                        || !Arrays.asList(Engine.EXAMPLES[current]).contains(action)) {
+                    clear();
+                    return "No recent matching selection. Say "+action+" and supply fresh data.";
+                }
+                result="";track(null,"");routeTime=approvedAt;
+                try {
+                    String prompt=review(current,action,data);
+                    freshInput=reusing=true;
+                    return "Using the last approved "+MODES[current]+" selection\n"+prompt;
+                } catch(IllegalArgumentException bad) {clear();return bad.getMessage();}
+            }
+        }
+        reusing=false;
         String answer=submitBase(input);
         if(!missed)return answer;
         int colon=input.indexOf(':');
@@ -267,7 +300,7 @@ final class Shell {
                 proposed=Engine.EXAMPLES[i][index];
             }
             if(!proposed.isEmpty()) {
-                if(strong) {
+                if(strong || q.length()<=96 && proposed.equals(Phrasing.match(q))) {
                     track(Router.candidate(q,proposed,nicknames,routing),q);
                     return askFresh(proposed,inline);
                 }

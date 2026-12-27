@@ -6,21 +6,29 @@ import java.util.regex.*;
 final class Phrasing {
     private static final Pattern WRAP=Pattern.compile(
         "(?:please )?(?:(?:can|could|would) you )?(?:(?:show|tell|give) (?:me )?|what is |find )?"
-        +"(?:(?:the|my) )?([a-z ]+?)(?: please)?");
+        +"(?:(?:the|my|a) )?([a-z ]+?)(?: please)?");
     private static final Pattern[] FORMS={
-        Pattern.compile("(?:word (?:count|tally)|(?:number|count|total number) of words|how many words(?: are there)?)"),
+        Pattern.compile("(?:how long is (?:this|that|the text) in words|word (?:count|tally)|(?:number|count|total number) of words|how many words(?: are there)?)"),
         Pattern.compile("(?:(?:count|how many|number of) (?:nonempty lines|lines (?:with text|containing text|that (?:contain text|are not empty)|contain text)))"),
         Pattern.compile("(?:(?:which |list |show )?(?:duplicate lines|repeated lines|lines (?:that )?(?:repeat|are repeated|are duplicates)))"),
-        Pattern.compile("(?:category (?:totals|breakdown)|(?:sum |total |group |break down )?(?:my )?(?:expenses|spending|costs|purchases) (?:by|per) category|how much (?:went to|did i spend in) each category)"),
-        Pattern.compile("(?:(?:recurring|repeating) (?:charges|payments|expenses)|(?:which )?(?:charges|payments|expenses) (?:that )?(?:recur|repeat)(?: every month| monthly)?)"),
-        Pattern.compile("(?:working day|weekday) count"),
-        Pattern.compile("(?:days|(?:number of|count the) days) (?:between (?:these|the) dates|from start to finish)"),
-        Pattern.compile("(?:url|hyperlink) count"),
+        Pattern.compile("(?:where did (?:the|my) money go by category|category (?:totals|breakdown)|(?:sum |total |group |break down )?(?:my )?(?:expenses|spending|costs|purchases) (?:by|per) category|how much (?:went to|did i spend in) each category)"),
+        Pattern.compile("(?:(?:recurring|repeating) (?:bills|charges|payments|expenses)|(?:which )?(?:bills|charges|payments|expenses) (?:that )?(?:recur|repeat|happen regularly)(?: every month| monthly)?|are any (?:bills|charges|payments|expenses) showing up again)"),
+        Pattern.compile("(?:(?:working day|weekday) count|(?:count|tally) (?:the )?weekdays)"),
+        Pattern.compile("(?:how far apart are (?:the|these) dates|how many days are between (?:the|these) dates|days separating (?:the|these) dates|duration in days|(?:days|(?:number of|count the) days) (?:between (?:these|the) dates|from start to finish))"),
+        Pattern.compile("(?:(?:url|hyperlink) count|number of clickable urls|how many anchors do we have)"),
         Pattern.compile("how many (?:controls|switches|toggles) are (?:currently |turned )?on"),
-        Pattern.compile("how many (?:controls|switches|toggles) are (?:currently |turned )?off")
+        Pattern.compile("(?:(?:which count represents |number of )?(?:controls|switches|toggles) that are off|how many (?:controls|switches|toggles|settings) (?:are |do we have )(?:currently |turned )?off|number of inactive (?:controls|switches|toggles))"),
+        Pattern.compile("(?:middle (?:number|value|figure) when sorted|median value)"),
+        Pattern.compile("(?:gap|difference) between (?:high and low|highest and lowest|maximum and minimum)"),
+        Pattern.compile("(?:cheapest|least expensive) (?:grocery |household |travel )?(?:purchase|item|cost|price)(?: here)?"),
+        Pattern.compile("(?:button (?:count|tally)|count every button on this page|how many (?:push )?buttons (?:appear|are there))"),
+        Pattern.compile("(?:extract (?:the )?dates(?: here)?|pull (?:calendar )?dates out)"),
+        Pattern.compile("(?:weekday of the end date|what day of the week is the deadline)"),
+        Pattern.compile("dates (?:every week|seven days apart)")
     };
     private static final String[] COMMAND={"Count words","Count nonblank lines","Duplicate lines",
-        "Category totals","Recurring","Weekdays","Days between","Count links","Count enabled controls","Count disabled controls"};
+        "Category totals","Recurring","Weekdays","Days between","Count links","Count enabled controls","Count disabled controls",
+        "Median","Range","Minimum","Count buttons","Extract dates","Due day","Weekly dates"};
     private static final Pattern VALUES=Pattern.compile(
         "(combine|sum|total|average|mean|highest|maximum|largest|biggest|greatest) "
         +"(?:my |these |the )?(?:grocery |household |shopping |travel )?"

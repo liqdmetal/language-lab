@@ -1290,11 +1290,14 @@ public final class Console extends Activity {
             answer(workflow.planned()?"Planner":"Workflow",text,text,button,()->submit(Engine.key(button)));
         } else reply(text);
     }
+    private boolean previousShellTurn;
     private void submit(String raw) {
         stopExpert();
         if(raw.length()>32768){line("Input is too long. Use Tools for files.",DIM);return;}
         if(!raw.isEmpty() && raw.trim().isEmpty()) return;
         if(raw.isEmpty()) raw=shell.reviewing()?"run":shell.suggesting()?"yes":shell.inferredInput()?"cancel":"help";
+        if(!previousShellTurn)shell.forgetReference();
+        previousShellTurn=false;
         generation++;
         entry.setText("");
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(entry.getWindowToken(),0);
@@ -1366,6 +1369,7 @@ public final class Console extends Activity {
         }
         boolean running=shell.reviewing() && query.matches("run|confirm|yes");
         boolean wasWaiting=shell.waitingForData();
+        previousShellTurn=true;
         String answer=shell.submit(raw);
         Router done=shell.takeCredit();
         if(done!=null && done.candidate==null && done.current(shortcuts.getAll(),routes().getAll()))
@@ -1512,6 +1516,7 @@ public final class Console extends Activity {
                 workflow.clear();entry.removeCallbacks(expireWorkflow);
                 line("Workflow closed. Start again.",DIM);
             }
+            if(shell.forgetReference()) {line("Selection review closed. Start again.",DIM);controls();}
             if(shell.dismissExpert())line("Expert suggestion closed. Ask again.",DIM);
             if(exchange.waiting() || exchange.reviewing() || !exchange.next().isEmpty())
                 line("Review closed. Ask again to continue.",DIM);
