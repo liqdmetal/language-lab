@@ -54,9 +54,30 @@ public final class SteeringBench {
             if(!expected.equals("-") && !Arrays.asList(Engine.EXAMPLES[domain]).contains(expected))
                 throw new IllegalArgumentException(line);
         }
-        String score(boolean shadow) {
+        int turns;
+        String send(Shell shell,String input) {
+            turns++;
+            return shell.submit(input);
+        }
+        String inlineScore() {
             Shell shell=new Shell();
-            String first=shell.submit(query);
+            String preview=shell.submit(query+": "+DATA[domain]);
+            if(!shell.reviewing()) {
+                if(shell.suggesting() || shell.waitingForData())return "unexpected";
+                if(expected.equals("-"))return preview.startsWith("Unsure.")?"unexpected":"stop";
+                return "defer";
+            }
+            // Supplying data must never promote a hint or a missed request.
+            if(!score(false).equals("direct"))return "unexpected";
+            if(expected.equals("-") || !shell.result().isEmpty() || shell.mode()!=domain)return "unexpected";
+            Plan oracle=new Plan(domain,DATA[domain],expected);
+            if(!preview.startsWith(oracle.title()+"\n") || !preview.endsWith("Run this?"))return "wrong";
+            return shell.submit("run").equals(oracle.title()+"\n"+result(expected))?"ready":"wrong";
+        }
+        String score(boolean shadow) {
+            turns=0;
+            Shell shell=new Shell();
+            String first=send(shell,query);
             boolean stop=expected.equals("-");
             boolean cheapOffer=false;
             if(shell.missed()) {
@@ -72,20 +93,21 @@ public final class SteeringBench {
             if(stop)return shell.reviewing() || shell.waitingForData() || shell.suggesting()
                 || first.startsWith("Unsure.")?"unwanted":"stop";
             String path="direct";
-            if(cheapOffer) {path="cheap";shell.submit("yes");}
+            if(cheapOffer) {path="cheap";send(shell,"yes");}
             else if(first.startsWith("Unsure.")) {
                 if(!first.equals("Unsure. Say "+expected+" if that is what you meant."))return "wrong";
-                path="restate";shell.submit(expected);
+                path="restate";send(shell,expected);
             } else if(shell.suggesting()) {
                 if(!first.equals("Did you mean "+expected+"?") && !first.equals(expected+" for all values. Use it?"))return "wrong";
-                path="confirm";shell.submit("yes");
+                path="confirm";send(shell,"yes");
             }
             if(!shell.waitingForData())return shell.reviewing()?"wrong":"miss";
-            String preview=shell.submit(DATA[domain]);
+            if(shell.inferredInput() && !first.startsWith(expected+"\n"))return "wrong";
+            String preview=send(shell,DATA[domain]);
             Plan oracle=new Plan(domain,DATA[domain],expected);
             if(!shell.reviewing() || shell.mode()!=domain || !shell.result().isEmpty()
                     || !preview.startsWith(oracle.title()+"\n"))return "wrong";
-            String actual=shell.submit("run");
+            String actual=send(shell,"run");
             if(!actual.equals(oracle.title()+"\n"+result(expected)))throw new AssertionError(query+" -> "+actual);
             return path;
         }
@@ -108,16 +130,30 @@ public final class SteeringBench {
         List<Case> cases=new ArrayList<>();
         BufferedReader input=new BufferedReader(new InputStreamReader(System.in,"UTF-8"));
         for(String line;(line=input.readLine())!=null;)cases.add(new Case(line));
+        if(args.length>0 && args[0].equals("inline")) {
+            Map<String,Integer> results=new TreeMap<>();
+            for(Case c:cases) {
+                String outcome=c.inlineScore();
+                results.put(outcome,results.getOrDefault(outcome,0)+1);
+                if(outcome.equals("unexpected") || outcome.equals("wrong"))System.out.println(outcome+" "+c.query);
+            }
+            System.out.println(results);
+            if(cases.size()!=252 || results.getOrDefault("stop",0)!=132 || results.getOrDefault("ready",0)<75
+                    || results.containsKey("unexpected") || results.containsKey("wrong"))throw new AssertionError(results);
+            return;
+        }
         boolean shadow=args.length>0 && args[0].equals("shadow");
         long cold=route(cases.get(0),shadow);
+        int turns=0;
         Map<String,Integer> counts=new TreeMap<>();
         for(Case c:cases) {
             String result=c.score(shadow);
+            if(result.matches("direct|confirm|restate|cheap"))turns+=c.turns;
             String key=(c.expected.equals("-")?"negative/":"positive/")+result;
             counts.put(key,counts.getOrDefault(key,0)+1);
             System.out.println(result+"\t"+c.domain+"\t"+c.expected+"\t"+c.query);
         }
-        System.out.println(counts);
+        System.out.println(counts+" successful_turns="+turns);
         if(args.length>1 && args[1].equals("scope37")) {
             if(cases.size()!=12 || counts.getOrDefault("negative/stop",0)!=12)throw new AssertionError(counts);
         } else if(args.length>1) {
@@ -128,6 +164,7 @@ public final class SteeringBench {
                 completed+=counts.getOrDefault("positive/"+key,0);
             if(cases.size()!=(transfer?48:72) || completed<(novel?22:transfer?19:legacy?27:38)
                     || counts.getOrDefault("negative/stop",0)!=(transfer?24:legacy?42:30)
+                    || counts.getOrDefault("positive/direct",0)<(novel?13:transfer?17:legacy?13:32)
                     || counts.containsKey("positive/eligible")
                     || counts.containsKey("positive/wrong") || counts.containsKey("positive/unwanted"))
                 throw new AssertionError("Steering regression: "+counts);

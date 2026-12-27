@@ -4,6 +4,12 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.38
+
+Strong local matches now name the operation and ask for fresh data in one reply. Try **Check the quantity of words**, paste a selection and tap **Run** after reviewing it. Tap **Cancel** at the input prompt to stop. If you already have the data, try **Combine my household bills: 10 12** and review the two values before tapping **Run**. This computes a total without accessing accounts or making payments.
+
+Weak matches still require the command by name. An inferred request expires after two minutes. Learned shortcuts and optional model suggestions keep their own approval rules.
+
 ## Version 0.37
 
 After earlier routes miss, the [concept voter](Concepts.java) can recognize equivalent wording using [groups of related terms and the ensemble training examples](concepts.py). Try **Check the quantity of words**. Confirm a suggestion and supply fresh data. Weaker matches ask for the command by name, as in **What is the separation between extremes** followed by **Range**. A yes cannot approve that hint. Requests with unsupported filters such as **Tally nonempty rows with dates** should stop.

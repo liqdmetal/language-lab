@@ -1,5 +1,15 @@
 # Pixel steering scorecard
 
+## Version 0.38 on Pixel 9 Pro
+
+On the same four synthetic suites, 106 of 120 supported tasks completed and 14 missed. All 120 unsupported requests and 12 additional scope checks stopped. The harness counts each user submission through Run on successful tasks only. It excludes retries after misses, speech recognition, UI latency and human delay.
+
+* 0.37 required 417 turns (3.93 per success), reconstructed from 7 direct requests at three turns and 99 confirmations or restatements at four turns.
+* 0.38 measured 349 turns (3.29 per success). 75 went straight to data entry and 31 required restatement. No separate yes was necessary. Median first-turn routing was 816 microseconds, p95 2634 microseconds over 2400 warm samples.
+* A separate inline test appends a colon and the same fixture to each request. 75 of 120 reached review immediately and returned the correct result on Run. The other 45 deferred. All 132 negatives stopped. The build rejects any inline promotion of a weak or missed request.
+
+Run the standard build for host checks. On device, concatenate steering.tsv, transfer36.tsv, ensemble_holdout.tsv, scope_rejections.tsv and novel37.tsv in that order for the base run. Append scope37.tsv for the inline run and pass inline as the sole SteeringBench argument.
+
 ## Version 0.37 on Pixel 9 Pro
 
 The new [harness](SteeringBench.java) supplies fixed synthetic selections and checks the actual result after simulated approval against explicit expected values for 20 actions. Each supported request starts with a fresh Shell. A cooperative test user confirms only matching offers and explicitly repeats correct hints. These figures exclude speech, Android activity routing, user delay, and live data. They measure constrained tool use, not general reasoning.

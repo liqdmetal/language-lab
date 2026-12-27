@@ -32,6 +32,7 @@ final class Shell {
         Router done=completedRoute;completedRoute=null;return done;
     }
     private boolean freshRoute() {
+        if(freshInput && (now<routeTime || now-routeTime>=120000))return false;
         if(pendingRoute==null)return true;
         if(now<routeTime || now-routeTime>=120000 || !pendingRoute.current(nicknames,routing))return false;
         if(pendingRoute.candidate!=null)return true;
@@ -46,6 +47,28 @@ final class Shell {
         clear();return "Shortcut changed or expired. Ask again.";
     }
     void nicknames(Map<String,?> prefs) {nicknames=prefs;}
+    boolean inferredInput() {return freshInput && waiting!=0;}
+    private String inputPrompt() {
+        return requested+"\n"+ASK[waiting]+" Or say cancel.";
+    }
+    // A high-confidence local read can ask for data immediately. It cannot
+    // reuse a previous selection, execute, or earn credit merely by asking.
+    private String askFresh(String action,String inline) {
+        for(int d=1;d<MODES.length;d++) {
+            if(!Arrays.asList(Engine.EXAMPLES[d]).contains(action))continue;
+            requested=action;waiting=d;freshInput=true;
+            proposed="";expertOffer=false;missed=false;
+            if(inline!=null && !inline.isEmpty())return freshReview(inline);
+            return inputPrompt();
+        }
+        return staleRoute();
+    }
+    private String freshReview(String raw) {
+        String value=waiting==1?numbers(raw):raw;
+        if(value==null) return ASK[waiting]+" Or say cancel.";
+        try {return review(waiting,requested,value);}
+        catch(IllegalArgumentException bad) {return bad.getMessage()+" Or say cancel.";}
+    }
     boolean waitingForData() {return waiting!=0;}
     String result() {return result;}
     int mode() {return current;}
@@ -62,6 +85,7 @@ final class Shell {
         return action+" for all values. Use it?";
     }
     boolean dismissExpert() {
+        if(inferredInput()) {clear();return true;}
         if(!expertOffer)return false;
         proposed="";expertOffer=false;freshInput=false;track(null,"");return true;
     }
@@ -107,14 +131,17 @@ final class Shell {
         Plan p=plan; plan=null;
         String answer=p.approve(current,data,requested);
         result=p.multiple()?answer:p.title()+"\n"+answer;
-        completedRoute=learnedOffer!=null?null:pendingRoute;track(null,"");
+        completedRoute=learnedOffer!=null?null:pendingRoute;track(null,"");freshInput=false;
         return result;
     }
 
     String submit(String input) {
         String answer=submitBase(input);
-        if(!missed || input.length()>96)return answer;
-        String q=Engine.key(input).replaceFirst("[?.]$","");
+        if(!missed)return answer;
+        int colon=input.indexOf(':');
+        String command=colon<0?input:input.substring(0,colon);
+        if(command.length()>96)return answer;
+        String q=Engine.key(command).replaceFirst("[?.]$","");
         String action=Phrasing.match(q);
         if(action==null) {
             String vote=Concepts.vote(q);
@@ -126,16 +153,10 @@ final class Shell {
             }
         }
         if(action.equals("Sum") || action.equals("Average") || action.equals("Maximum")) {
-            String offer=proposeExpert(q,action);
-            if(!suggesting())return answer;
-            answer=offer;
-        } else {
-            proposed=action;expertOffer=true;
-            track(null,"");
-            answer="Did you mean "+action+"?";
-        }
-        missed=false;freshInput=true;
-        return answer;
+            if(!ExpertCli.agrees(q,action))return answer;
+            track(Router.candidate(q,action,nicknames,routing,true),q);
+        } else track(null,"");
+        return askFresh(action,colon<0?null:input.substring(colon+1).trim());
     }
     // The independent 4B gate checks the original router without re-entering this fallback.
     String submitBase(String input) {
@@ -151,24 +172,23 @@ final class Shell {
         if(q.equals("clear") || q.equals("/clear")) return clear();
         if(q.equals("cancel") || q.equals("no")) {track(null,"");plan=null;waiting=0;proposed="";freshInput=false;return "Cancelled.";}
         if(q.equals("help")||q.equals("/help")) {
-            track(null,"");plan=null;waiting=0;proposed="";
+            track(null,"");plan=null;waiting=0;proposed="";freshInput=false;
             return "Try these commands\n\nmission help\nplanning help\nworkflow help\nexpert help\nrouting help\nsuggest something\nenable suggestions\nlearning help\nsuggestion help\nproject help\nwhere did I leave off\ncheck my spending this month\ncompare it with last month\nremind me Friday to review it\nfocus help\nhands free\nadd task call supplier due today takes 10 minutes\nwhat fits in 20 minutes\nbrief me\ntask help\nadd twelve and eight\naverage 10 20 30\nsum and median: 4 6 8\ncount words in a short note\ndays between 2028-02-28 and 2028-03-13\ncount links: link button link\n\nteach morning check means average\ntimer five minutes\nremind me tomorrow at 3 pm to call the shop\nevent 2028-05-12 14:30 Team meeting\nsave result\n\nremember numbers groceries as 12 8 4\nsum using groceries then save result\nmemories\nrecall groceries\nforget memory groceries\nmemory help\nschedule help\ndue\ni meant average\n\nFollow up on the same data, or type clear. Open Tools for imports and saved routines.";
         }
         if(plan!=null && (q.equals("run")||q.equals("confirm")||q.equals("yes"))) return run();
         plan=null;result="";
         if(!proposed.isEmpty() && (q.equals("yes")||q.equals("use suggestion"))) {
             if(!freshRoute())return staleRoute();
-            if(freshInput || learnedOffer!=null && learnedOffer.second!=null) {current=0;data="";}
+            if(learnedOffer!=null && learnedOffer.second!=null) {current=0;data="";}
             raw=proposed; q=Engine.key(raw);
         } else if(waiting==0)track(null,"");
-        proposed="";freshInput=false;
+        proposed="";
         if(waiting!=0) {
             if(!freshRoute())return staleRoute();
-            String value=waiting==1?numbers(raw):raw;
-            if(value==null) return ASK[waiting]+" Or say cancel.";
-            try {return review(waiting,requested,value);}
-            catch(IllegalArgumentException bad) {return bad.getMessage()+" Or say cancel.";}
+            if(freshInput && q.matches("yes|use suggestion|run|confirm"))return inputPrompt();
+            return freshReview(raw);
         }
+        freshInput=false;
         if(q.matches("(?:what is )?[0-9]+(?:[.][0-9]{1,2})?(?: *[+] *[0-9]+(?:[.][0-9]{1,2})?){1,11}"))
             q="sum "+q.replaceFirst("^what is ","").replaceAll(" *[+] *"," ");
         String inline=null;
@@ -246,10 +266,10 @@ final class Shell {
                 strong=Ensemble.index(i,q,ExpertData.STRONG)==index;
                 proposed=Engine.EXAMPLES[i][index];
             }
-            if(!proposed.isEmpty() && inline==null) {
+            if(!proposed.isEmpty()) {
                 if(strong) {
                     track(Router.candidate(q,proposed,nicknames,routing),q);
-                    return "Did you mean "+proposed+"?";
+                    return askFresh(proposed,inline);
                 }
                 String candidate=proposed;proposed="";
                 return "Unsure. Say "+candidate+" if that is what you meant.";

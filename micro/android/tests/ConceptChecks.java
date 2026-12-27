@@ -28,7 +28,7 @@ public final class ConceptChecks {
         s.clear();
         s.submit("count words in old selection");s.submit("run");
         String q="check the quantity of words";
-        s.submit(q);check(s.suggesting() && !s.missed(),"confirm");
+        s.submit(q);check(s.inferredInput() && !s.missed(),"combined prompt");
         s.submit("yes");check(s.waitingForData() && !s.reviewing(),"fresh selection");
         s.submit("one two");check(s.reviewing() && s.result().isEmpty(),"separate review");
         check(s.submit("run").equals("Words\n2"),"value");

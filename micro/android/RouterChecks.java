@@ -56,7 +56,7 @@ public final class RouterChecks {
         Shell s=new Shell();
         Map<String,Object> prefs=new HashMap<>();prefs.put(Router.ENABLED,true);s.routing(prefs,0);
         String q="length of this interval in days";
-        check(s.submit(q).contains("Did you mean"));s.submit("yes");s.submit(DATA[5]);
+        check(s.submit(q).startsWith("Days between") && s.inferredInput());s.submit(DATA[5]);
         check(s.takeCredit()==null);s.submit("run");
         Router candidate=s.takeCredit();
         check(candidate.candidate!=null && candidate.phrase.equals(q) && candidate.command.equals("Days between"));

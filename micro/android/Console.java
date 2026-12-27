@@ -1060,7 +1060,7 @@ public final class Console extends Activity {
         boolean empty=entry.length()==0;
         quiet.setText(automaticCard?"Quiet today":"Later");
         quiet.setVisibility((automaticCard || offered!=null && wake==null) && empty?View.VISIBLE:View.GONE);
-        send.setText(empty?(shortcut!=null?shortcutTitle:shell.reviewing()?"Run":shell.suggesting()?"Use":"Help"):"Enter");
+        send.setText(empty?(shortcut!=null?shortcutTitle:shell.reviewing()?"Run":shell.suggesting()?"Use":shell.inferredInput()?"Cancel":"Help"):"Enter");
         context.setVisibility(dueCount>0 || !shell.context().equals("No active data")?View.VISIBLE:View.GONE);
         context.setClickable(dueCount>0);
         context.setTextColor(dueCount>0?GREEN:DIM);
@@ -1294,7 +1294,7 @@ public final class Console extends Activity {
         stopExpert();
         if(raw.length()>32768){line("Input is too long. Use Tools for files.",DIM);return;}
         if(!raw.isEmpty() && raw.trim().isEmpty()) return;
-        if(raw.isEmpty()) raw=shell.reviewing()?"run":shell.suggesting()?"yes":"help";
+        if(raw.isEmpty()) raw=shell.reviewing()?"run":shell.suggesting()?"yes":shell.inferredInput()?"cancel":"help";
         generation++;
         entry.setText("");
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(entry.getWindowToken(),0);
@@ -1344,7 +1344,7 @@ public final class Console extends Activity {
         }
         if(!shell.waitingForData() && Staff.handles(query)) {staff(raw,query,null,null,card);return;}
         if(!shell.waitingForData() && schedule(Schedule.normalize(query)))return;
-        if(!shell.waitingForData() && query.startsWith("i meant ")) {
+        if((!shell.waitingForData() || shell.inferredInput()) && query.startsWith("i meant ")) {
             shell.submit("cancel");controls();
             try {ownerReview(Owner.correct(previous,query,shortcuts.getAll()));}
             catch(IllegalArgumentException e) {reply(e.getMessage());}
@@ -1372,7 +1372,7 @@ public final class Console extends Activity {
             routes().edit().putInt(done.key,done.credit()).apply();
         if(running && !shell.result().isEmpty())
             exchange.completed(shell.mode(),java.time.LocalDate.now(),SystemClock.elapsedRealtime());
-        if((shell.missed() || answer.startsWith("Unsure.") || shell.suggesting())
+        if((shell.missed() || answer.startsWith("Unsure.") || shell.suggesting() || !wasWaiting && shell.inferredInput())
                 && Engine.teachable(query))correction=query;
         if(!wasWaiting && shell.missed() && expertPrefs().getBoolean("on",false)
                 && ExpertCli.supported(query)) {escalate(query);return;}
