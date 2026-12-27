@@ -142,9 +142,9 @@ final class Workflow {
     }
     private String missionCommand(String q,LocalDate today,long now) {
         if(q.equals("mission help"))return Mission.HELP;
-        if(q.equals("missions"))return Mission.list(missions);
+        if(q.equals("missions"))return new MissionBoard(missions,today,0).list();
         if(q.equals("resume mission")) {
-            Mission next=Mission.next(missions);
+            Mission next=new MissionBoard(missions,today,0).first();
             if(next==null)return "No unfinished missions. Try missions.";
             q="resume mission "+next.name;
         }
@@ -179,7 +179,7 @@ final class Workflow {
     }
     private void checkpoint(LocalDate today,long now) {
         if(mission==null)return;
-        Mission next=new Mission(mission.name,ids(),index,today);
+        Mission next=new Mission(mission.name,ids(),index,today,mission.due,mission.minutes);
         missionChange=new Mission.Change(next.name,next,mission.encode(),today,now);
         mission=next;
     }

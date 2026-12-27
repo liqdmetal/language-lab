@@ -165,6 +165,10 @@ public final class Console extends Activity {
         String note=adjusted?"\n\nAdjusted for pace or time worked.":"";
         if(!deferred.isEmpty())note+="\n\nNo longer fits\n"+String.join("\n",deferred);
         String text=prefix+plan.report()+note;
+        if(planGroup.isEmpty() && (p.active==null || p.expired) && missionAdvice(view.today)) {
+            MissionBoard board=missionBoard(view.today,budget);
+            if(board.first()!=null)text+="\n\nAlternative mission, instead of this task plan\n"+board.top();
+        }
         String action=null;
         if(p.active!=null && !p.expired)
             action=p.running?"pause":previousPlan.contains(p.active.id)?"resume":"timer status";
@@ -292,9 +296,13 @@ public final class Console extends Activity {
                 String first=view.open.isEmpty()?null:Integer.toString(view.open.get(0).id);
                 if(first!=null && (next || view.open.size()==1 && prompts.isEmpty()))
                     suggestion=new FollowUp(view.open.get(0),view.today,SystemClock.elapsedRealtime(),0);
-                answer(next?"Suggested next task":"Daily briefing",view.brief(prompts,next),
-                    view.brief(Collections.emptyList(),true),first==null?null:"Done #"+first,
-                    first==null?null:()->staff("done "+first,"done "+first));
+                MissionBoard board=!next && missionAdvice(view.today)?missionBoard(view.today,0):null;
+                boolean missions=board!=null && board.first()!=null;
+                String report=view.brief(prompts,next)+(missions?"\n\n"+board.brief():"");
+                String spoken=view.brief(Collections.emptyList(),true)+(missions?" "+board.counts():"");
+                answer(next?"Suggested next task":"Daily briefing",report,spoken,
+                    first!=null?"Done #"+first:missions?"Resume":null,
+                    first!=null?()->staff("done "+first,"done "+first):missions?missionResume(board,true):null);
                 if(!next) {
                     for(Schedule s:Prompts.all(this))if(s.briefing() && s.due!=0)Prompts.reviewed(this,s.name);
                     refreshDue();
@@ -507,9 +515,78 @@ public final class Console extends Activity {
         answer("Suggestion paused",text,text,"Next",()->submit("suggest something"));
     }
     private SharedPreferences assistance() {return getSharedPreferences("suggestions",MODE_PRIVATE);}
+    private SharedPreferences missionStore() {return getSharedPreferences("missions",MODE_PRIVATE);}
+    private boolean missionAdvice(java.time.LocalDate day) {
+        return MissionBoard.automatic(assistance().getAll(),day);
+    }
+    private MissionBoard missionBoard(java.time.LocalDate today,int budget) {
+        return new MissionBoard(missionStore().getAll(),today,budget);
+    }
+    private Runnable missionResume(MissionBoard board,boolean automatic) {
+        long shown=SystemClock.elapsedRealtime();
+        return ()->{
+            java.time.LocalDate today=java.time.LocalDate.now();
+            if((automatic && !missionAdvice(today)) || !board.current(missionStore().getAll(),today,SystemClock.elapsedRealtime()-shown)) {
+                reply("Suggestion changed or expired. Try mission briefing.");return;
+            }
+            submit("resume mission "+board.first().name);
+        };
+    }
+    private void coordinate(String q) {
+        shell.clear();exchange.clear();suggestion=null;offered=null;justSaved=null;
+        java.time.LocalDate today=java.time.LocalDate.now();
+        SharedPreferences store=missionStore();
+        if(q.equals("disable mission suggestions")) {
+            assistance().edit().remove(MissionBoard.ENABLED).apply();
+            reply("Mission suggestions off. Your missions are unchanged.");return;
+        }
+        if(q.equals("enable mission suggestions")) {
+            line("Mission suggestions",DIM);
+            reviewPrompt(new AlertDialog.Builder(this).setTitle("Include missions?")
+                .setMessage("Show mission names and next steps on open, in daily briefings and as alternatives in time plans. Automatic cards stay silent. Quiet today pauses these suggestions. No new alerts.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,i)->{
+                    assistance().edit().putBoolean(MissionBoard.ENABLED,true).apply();
+                    homeScreen();
+                }));
+            return;
+        }
+        try {
+            if(q.startsWith("set ") || q.startsWith("estimate ")) {
+                MissionBoard.Edit edit=new MissionBoard.Edit(q,store.getAll(),today,SystemClock.elapsedRealtime());
+                line("Mission details",DIM);
+                reviewPrompt(new AlertDialog.Builder(this).setTitle("Update mission?").setMessage(edit.preview)
+                    .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,i)->{
+                        if(!edit.valid(store.getAll(),java.time.LocalDate.now(),SystemClock.elapsedRealtime())) {
+                            reply("Mission changed or review expired.");return;
+                        }
+                        store.edit().putString(edit.after.name,edit.after.encode()).apply();
+                        reply("Updated. "+edit.preview);
+                    }));
+                return;
+            }
+            int minutes=q.startsWith("missions for ")?TimePlan.minutes(q.substring(13)):q.equals("stalled missions")?-1:0;
+            MissionBoard board=missionBoard(today,minutes);
+            answer(minutes>0?"Options for "+minutes+" min":minutes<0?"Stalled missions":"Mission briefing",
+                board.list(),board.spoken(),board.first()==null?null:"Resume",
+                board.first()==null?null:missionResume(board,false));
+        } catch(IllegalArgumentException bad) {reply(bad.getMessage());}
+    }
     private void homeScreen() {
         if(Suggestion.enabled(assistance().getAll(),java.time.LocalDate.now()) && offer(true,0))return;
         suggestion=null;lastReply="";
+        java.time.LocalDate today=java.time.LocalDate.now();
+        if(missionAdvice(today)) {
+            MissionBoard board=missionBoard(today,0);
+            if(board.proactive()) {
+                Pace pace=currentPace();
+                if(pace.active==null || pace.expired) {
+                    show("Mission to review",board.top(),INK);
+                    home=automaticCard=true;
+                    shortcutTitle="Resume";shortcut=missionResume(board,true);
+                    controls();return;
+                }
+            }
+        }
         show("Try saying I have 20 minutes","What can I help with?",INK);
         home=true;
     }
@@ -562,7 +639,7 @@ public final class Console extends Activity {
                     homeScreen();
                 }));
         } else if(q.equals("disable suggestions")) {
-            settings.edit().clear().apply();reply("Home suggestions off.");
+            settings.edit().remove(Suggestion.ENABLED).apply();reply("Task suggestions off.");
         } else if(q.equals("quiet today")) {
             settings.edit().putString(Suggestion.QUIET,java.time.LocalDate.now().toString()).apply();
             reply("Home suggestions paused for today. Reminders are unchanged.");
@@ -991,7 +1068,7 @@ public final class Console extends Activity {
         SharedPreferences choices=planPreferences();
         Map<String,?> ranks=choices.getAll();
         workflow.preferences(ranks);
-        SharedPreferences missions=getSharedPreferences("missions",MODE_PRIVATE);
+        SharedPreferences missions=missionStore();
         workflow.missions(missions.getAll());
         String text=workflow.submit(raw,store.getAll(),SystemClock.elapsedRealtime());
         Mission.Change update=workflow.takeMissionChange();
@@ -1068,6 +1145,9 @@ public final class Console extends Activity {
         lastReply="";
         String previous=correction;correction="";
         String query=Engine.key(raw).replaceFirst("[?.]$","");
+        if(!workflow.active() && !shell.waitingForData() && !exchange.waiting() && MissionBoard.handles(query)) {
+            coordinate(query);return;
+        }
         if(!workflow.active() && !shell.waitingForData() && !exchange.waiting() && PlanChoices.handles(query)) {
             planSetting(query);return;
         }
