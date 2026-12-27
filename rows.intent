@@ -1,0 +1,12 @@
+module rows version "1.0.0";
+
+function valid(first: Int, count: Int) returns Int
+    ensures result >= 0
+    ensures result <= 1
+{
+    if first < 1 { return 0; }
+    if first > 1048576 { return 0; }
+    if count < 1 { return 0; }
+    if count > 1048577 - first { return 0; }
+    return 1;
+}

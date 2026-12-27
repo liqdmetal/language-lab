@@ -1,0 +1,8 @@
+namespace rows
+
+pub fn valid(first: u64, count: u64) -> u64 {
+    if first == 0 || first > 1048576 || count == 0 {
+        return 0
+    }
+    if count > 1048577 - first { 0 } else { 1 }
+}

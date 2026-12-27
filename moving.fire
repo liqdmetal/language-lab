@@ -1,0 +1,14 @@
+// Moving scan limit, adapted as an independent test of Fire issue 192.
+// A zero extends the budget. The cursor and budget wrap at 64 bits.
+partial def walk(data: Bytes, pos: u64, budget: u64) : u64 :=
+  if pos > budget then pos else
+  let offset := Bit.shr(pos, 3);
+  let value := if offset >= byteLen(data) then 1 else Bit.and(Bit.shr(byteGet(data, offset), Bit.and(pos, 7)), 1);
+  if value = 0 then walk(data, Bit.add(pos, 1), Bit.add(budget, 1))
+  else walk(data, Bit.add(pos, 1), budget)
+
+def main(): u64 uses [Io] := {
+  let data := byteBuf(3);
+  push(data, 0); push(data, 0); push(data, 7);
+  print(f"{walk(data[0..len(data)], 0, Bit.sub(0, 2))}\n")
+}
