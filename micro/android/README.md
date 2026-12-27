@@ -2,6 +2,21 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts and POST_NOTIFICATIONS for optional phone alerts. It has no network client, telemetry or model download. The launcher opens a command prompt. It never reads other applications or sends taps.
 
+## Version 0.14
+
+**Brief me** opens the daily briefing. It counts open, overdue, carried-over and completed work, shows the first three open tasks with reasons, and includes up to three other Pocket Lab prompts awaiting review. **What's next** focuses on the top task. The briefing reads only tasks and reminders you entered here. It cannot see your inbox, contacts or external calendar.
+
+Try these at the prompt or with Voice.
+
+- **Add task call supplier due tomorrow** or **add urgent task check invoice due Friday**. Review the title and date, then confirm. A weekday means the next occurrence including today. You can also use YYYY-MM-DD or skip the deadline.
+- **Tasks** lists open tasks. **Completed tasks** shows finished items. Use the stable number shown beside a task. For task 1 try **done 1**, **reopen 1**, **move task 1 to Monday**, **prioritize 1**, **unprioritize 1** or **delete task 1**. Each change needs a tap. Reviews expire after two minutes or when the date or list changes.
+- **Schedule morning briefing daily at 8 am** or **schedule morning briefing on Monday** sets an optional review prompt. **Unschedule morning briefing** removes it. The prompt follows the alert settings below. Open it from **due**. Viewing the briefing acknowledges its prompt, leaving other reminders and tasks alone.
+- **Task help** shows examples. With Speak enabled, **Read next** sends the suggested task to Android speech only when tapped.
+
+[Task ordering](Staff.java) is deterministic. Overdue items come first, then items due today, other urgent work, tomorrow's tasks and the remaining list. Within a group, urgent items precede ordinary ones, followed by earlier deadlines and lower task numbers. Tasks with no date sort last within their group. Titles are treated as text, even if they look like commands.
+
+Tasks are stored in private preferences with no additional encryption. Keep up to 100 tasks including completed items. **Clear** resets the conversation and leaves tasks intact. The app omits task titles from console history and background notifications. Your keyboard or speech provider can still receive what you enter.
+
 ## Version 0.13
 
 Start with **schedule help**. Prompts stay in the app by default. Type **enable alerts**, confirm, and allow notifications if Android asks. **Disable alerts** returns to in-app prompts. A phone notification says only that a reminder is ready for review. Tap the due count or type **due** to see the names. Opening the list does not run anything.

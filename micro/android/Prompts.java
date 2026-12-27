@@ -41,7 +41,7 @@ public final class Prompts extends BroadcastReceiver {
     static void edited(Context c,String key,boolean deleted) {
         SharedPreferences.Editor edit=prefs(c).edit();
         for(Schedule s:all(c)) {
-            if(s.personal())continue;
+            if(s.personal() || s.briefing())continue;
             if(s.name.equals(key) || (deleted && s.source.equals(key)))edit.remove(Schedule.PREFIX+s.name);
             else if(s.source.equals(key)) {
                 s.changed(key,System.currentTimeMillis());

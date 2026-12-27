@@ -6,6 +6,7 @@ import java.util.regex.*;
 
 /** One wall-clock or input-change trigger per routine. Never computes a result. */
 final class Schedule {
+    static final String BRIEF="morning briefing";
     static final String DEFAULT="default", PREFIX="schedule/";
     static final long LIFE=12*60*60*1000L;
     private static final String DAYS="monday|tuesday|wednesday|thursday|friday|saturday|sunday";
@@ -40,12 +41,13 @@ final class Schedule {
         Matcher m=SET.matcher(q);
         if(!m.matches())throw new IllegalArgumentException("Try schedule weekly daily at 9 am.");
         String name=m.group(1),when=m.group(2);
-        Memory target=Memory.parse("run routine "+name,data);
+        String source=name.equals(BRIEF)?"@brief":Memory.parse("run routine "+name,data).name;
         int day=when.equals("daily")?0:when.equals("on change")?8:
             DayOfWeek.valueOf(when.substring(3).toUpperCase(Locale.ROOT)).getValue();
         if(day==8 && m.group(3)!=null)throw new IllegalArgumentException("Choose a time or on change.");
         LocalTime time=clock(m.group(3)==null?preferred:m.group(3));
-        return new Schedule(name,target.name,day,time,now,0);
+        if(day==8 && name.equals(BRIEF))throw new IllegalArgumentException("Choose daily or a weekday for your briefing.");
+        return new Schedule(name,source,day,time,now,0);
     }
     static String normalize(String q) {
         return q.replaceFirst("^(?:actually,? )?i prefer reminders at ","prefer reminders at ");
@@ -57,6 +59,7 @@ final class Schedule {
             DayOfWeek.valueOf(replacement.toUpperCase(Locale.ROOT)).getValue(),time,now,0);
         return new Schedule(name,source,day,clock(replacement),now,0);
     }
+    boolean briefing() {return source.equals("@brief");}
     boolean personal() {return source.isEmpty();}
     String describe() {
         if(day==8)return name+" when "+source+" changes";
@@ -69,7 +72,7 @@ final class Schedule {
             LocalTime.parse(fields[2]),Long.parseLong(fields[3]),Long.parseLong(fields[4]));
     }
     boolean valid(Map<String,?> data) {
-        if(personal())return true;
+        if(personal() || briefing())return true;
         Object routine=data.get(name);
         return routine instanceof String && ((String)routine).startsWith("routine\n") && data.containsKey(source);
     }

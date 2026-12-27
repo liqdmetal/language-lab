@@ -42,6 +42,52 @@ public final class Console extends Activity {
         pendingMemory.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         pendingMemory.show();
     }
+    private void staff(String raw,String query) {
+        if(speech!=null)speech.stop();
+        shell.clear();lastReply="";correction="";justSaved=null;refreshDue();
+        line("> tasks",GREEN);
+        SharedPreferences tasks=getSharedPreferences("tasks",MODE_PRIVATE);
+        Staff view=new Staff(tasks.getAll(),java.time.LocalDate.now(),android.os.SystemClock.elapsedRealtime());
+        try {
+            if(query.equals("task help")) {line(Staff.HELP,INK);return;}
+            if(query.equals("tasks") || query.equals("completed tasks")) {
+                boolean completed=query.equals("completed tasks");
+                reviewPrompt(new AlertDialog.Builder(this).setTitle(completed?"Completed tasks":"Open tasks")
+                    .setMessage(view.list(completed)).setPositiveButton("Close",null));
+                return;
+            }
+            if(query.matches("brief me|morning briefing|briefing|what's next|what is next|what should i do next")) {
+                boolean next=query.endsWith("next");
+                List<String> prompts=new ArrayList<>();
+                for(Schedule s:Prompts.all(this))if(s.due!=0 && !s.briefing())prompts.add(s.name);
+                AlertDialog.Builder report=new AlertDialog.Builder(this)
+                    .setTitle(next?"Suggested next task":"Daily briefing")
+                    .setMessage(view.brief(prompts,next)).setNegativeButton("Close",null);
+                if(!view.open.isEmpty()) {
+                    int first=view.open.get(0).id;
+                    report.setPositiveButton("Done #"+first,(d,i)->staff("done "+first,"done "+first));
+                }
+                if(spoken && ready)report.setNeutralButton("Read next",(d,i)->say(view.brief(Collections.emptyList(),true)));
+                reviewPrompt(report);
+                if(!next) {
+                    for(Schedule s:Prompts.all(this))if(s.briefing() && s.due!=0)Prompts.reviewed(this,s.name);
+                    refreshDue();
+                }
+                return;
+            }
+            view.draft(raw);
+            reviewPrompt(new AlertDialog.Builder(this).setTitle("Task review").setMessage(view.preview)
+                .setNegativeButton("Cancel",null).setPositiveButton(view.value==null?"Delete":"Confirm",(d,i)->{
+                    try {
+                        view.approve(tasks.getAll(),java.time.LocalDate.now(),android.os.SystemClock.elapsedRealtime());
+                        SharedPreferences.Editor edit=tasks.edit().putInt("next",view.next);
+                        if(view.value==null)edit.remove(view.key);else edit.putString(view.key,view.value);
+                        edit.apply();
+                        reply(view.value==null?"Task deleted.":"Task "+view.key.substring(2)+" saved.");
+                    } catch(IllegalArgumentException stale) {line(stale.getMessage(),DIM);}
+                }));
+        } catch(IllegalArgumentException bad) {line(bad.getMessage(),DIM);}
+    }
     private void due() {
         refreshDue();
         List<String> names=new ArrayList<>();
@@ -53,7 +99,12 @@ public final class Console extends Activity {
                 correction="";justSaved=null;
                 refreshDue();
                 for(Schedule s:Prompts.all(this))if(s.name.equals(name) && s.due!=0) {
-                    if(s.personal()) {
+                    if(s.briefing()) {
+                        if(entry.length()>0 || shell.reviewing() || shell.waitingForData()) {
+                            line("Finish or cancel your current request first.",DIM);return;
+                        }
+                        staff("brief me","brief me");
+                    } else if(s.personal()) {
                         askChange("Mark this reminder done?\n"+name,()->Prompts.reviewed(this,name));
                     } else {
                         if(entry.length()>0 || shell.reviewing() || shell.waitingForData()) {
@@ -115,7 +166,7 @@ public final class Console extends Activity {
             } else if(q.startsWith("unschedule ")) {
                 String name=q.substring(11);
                 if(!Prompts.prefs(this).contains(Schedule.PREFIX+name))throw new IllegalArgumentException("No such schedule.");
-                askChange("Stop prompts for "+name+"? The routine stays saved.",()->{
+                askChange("Stop prompts for "+name+"?",()->{
                     Prompts.remove(this,name);reply("Schedule removed.");
                 });
             } else if(q.equals("schedule help") || q.equals("schedule")) {
@@ -128,7 +179,7 @@ public final class Console extends Activity {
                 } else s=Schedule.parse(q,memories.getAll(),Prompts.preferred(this),System.currentTimeMillis());
                 boolean replace=Prompts.prefs(this).contains(Schedule.PREFIX+s.name);
                 if(!replace && Prompts.all(this).size()>=32)throw new IllegalArgumentException("Remove a schedule first. Limit 32.");
-                for(Schedule existing:Prompts.all(this))if(existing.name.equals(s.name) && existing.personal()!=s.personal())
+                for(Schedule existing:Prompts.all(this))if(existing.name.equals(s.name) && (existing.personal()!=s.personal() || existing.briefing()!=s.briefing()))
                     throw new IllegalArgumentException("Unschedule the existing prompt with that name first.");
                 askChange((replace?"Replace the existing schedule?":"Add a prompt?")+"\n"+s.describe()
                     +"\n"+(Prompts.enabled(this)?"Phone alerts may be delayed.":"In-app only. Type enable alerts for notifications.")
@@ -270,6 +321,7 @@ public final class Console extends Activity {
         entry.clearFocus();
         String previous=correction;correction="";
         String query=Engine.key(raw).replaceFirst("[?.]$","");
+        if(!shell.waitingForData() && Staff.handles(query)) {staff(raw,query);return;}
         if(!shell.waitingForData() && schedule(Schedule.normalize(query)))return;
         if(!shell.waitingForData() && query.startsWith("i meant ")) {
             shell.submit("cancel");controls();
@@ -440,7 +492,7 @@ public final class Console extends Activity {
         });
         root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
         line("What can I help with?",INK);
-        line("> add twelve and eight\n> count words in a short note\n> help",DIM);
+        line("> add task call supplier due today\n> brief me\n> help",DIM);
         controls();
         if(state==null && Prompts.OPEN.equals(getIntent().getAction()))due();
     }
