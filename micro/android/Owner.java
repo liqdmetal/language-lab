@@ -45,6 +45,11 @@ final class Owner {
         if(i<0 || i>=Engine.EXAMPLES[d].length-(d==6?1:0))return null;
         return Engine.EXAMPLES[d][i];
     }
+    static Owner correct(String previous,String q,Map<String,?> prefs) {
+        if(previous.isEmpty() || !Engine.teachable(previous) || !q.startsWith("i meant "))
+            throw new IllegalArgumentException("Correct a short unmatched phrase immediately, or use teach.");
+        return parse("teach "+previous+" means "+q.substring(8),prefs,"");
+    }
     static Owner parse(String raw,Map<String,?> prefs,String result) {
         String q=Engine.key(raw).replaceFirst("[?.]$","");
         if(q.equals("save result")) {
@@ -84,7 +89,7 @@ final class Owner {
         m=Pattern.compile("teach ([a-z ]+?) (?:means|=) ([a-z ]+)").matcher(q);
         if(!m.matches())throw new IllegalArgumentException("Try teach morning check means average");
         String phrase=m.group(1);
-        if(!Engine.teachable(phrase) || phrase.matches("(help|run|yes|no|confirm|use suggestion|add|add up|clear|cancel|timer|event|teach|forget|save)( .*)?"))
+        if(!Engine.teachable(phrase) || phrase.matches("(help|run|yes|no|confirm|use suggestion|add|add up|clear|cancel|timer|event|teach|forget|save|remember|recall|memories|schedule|schedules|unschedule|due|prefer|i meant)( .*)?"))
             throw new IllegalArgumentException("Choose a new nickname of 2 to 40 letters and spaces.");
         for(int d=1;d<=6;d++)if(Engine.predict(d,phrase)!=0)throw new IllegalArgumentException("That command already exists.");
         String old=lookup(prefs,phrase);

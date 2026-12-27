@@ -1,6 +1,21 @@
 # Pocket Lab
 
-Native Android debug application, API 26 and above. The only manifest permission is SET_ALARM for Clock timers. It has no network client, telemetry or model download. The launcher opens a command prompt. It never reads other applications or sends taps.
+Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts and POST_NOTIFICATIONS for optional phone alerts. It has no network client, telemetry or model download. The launcher opens a command prompt. It never reads other applications or sends taps.
+
+## Version 0.13
+
+Start with **schedule help**. Prompts stay in the app by default. Type **enable alerts**, confirm, and allow notifications if Android asks. **Disable alerts** returns to in-app prompts. A phone notification says only that a reminder is ready for review. Tap the due count or type **due** to see the names. Opening the list does not run anything.
+
+- **Remind me every day at 7 am to stretch** creates a recurring personal reminder. Choose it when due and mark it done. **Unschedule stretch** stops future reminders.
+- **I prefer reminders at 8 am** changes the default for new schedules. **Remind me every Monday to water plants** uses that time. The initial default is 09:00 local time. A confirmed change leaves existing times alone.
+- Immediately after saving a timed prompt, **no, make that 8:30 am** changes its time or **no, make that Friday instead** changes its weekday. Each replacement requires confirmation.
+- For a routine named weekly from the example below, try **schedule weekly on Monday at 9 am**, **schedule weekly daily**, or **schedule weekly on change**. The last option prompts when its named input changes in Pocket Lab. Review the latest data, run the routine and approve any handoff separately.
+- **Schedules** lists prompts. **Unschedule weekly** keeps the saved routine. Replacing a routine or deleting it or its input removes the associated schedule. There is one schedule per name and a limit of 32. Personal reminder names use up to 48 English letters, digits and spaces.
+- After a short unmatched phrase such as **morning check**, try **I meant average**. Confirm to save the phrase as a shortcut. This corrects a local lookup without retraining the model. **Forget morning check** removes it.
+
+[Schedule](Schedule.java) uses local wall time. The first occurrence wins during a repeated hour. Spring clock gaps shift the time forward. [Prompts](Prompts.java) uses one inexact alarm when phone alerts are enabled, with a requested 15-minute window. Android may delay it further. These reminders are unsuitable for time-critical tasks. In-app checks run on resume and once per minute while open. Due items expire after 12 hours. The receiver restores scheduling after reboot, app updates and clock changes. Reopen the app after a force stop.
+
+Schedules live in private preferences and survive **clear**. They are not encrypted separately. Use **unschedule** to remove a prompt. The app never runs a routine, speaks, or sends results from the background. An external speech provider may receive spoken commands.
 
 ## Version 0.12
 

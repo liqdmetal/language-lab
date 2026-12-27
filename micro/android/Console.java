@@ -27,6 +27,118 @@ public final class Console extends Activity {
     private SharedPreferences shortcuts,memories;
     private AlertDialog pendingMemory;
     private Memory exportSource;
+    private int dueCount;
+    private String correction="";
+    private Schedule justSaved;
+    private final Runnable tick=new Runnable() {
+        public void run() {refreshDue();context.postDelayed(this,60000);}
+    };
+    private void refreshDue() {
+        dueCount=Prompts.refresh(this);
+        controls();
+    }
+    private void reviewPrompt(AlertDialog.Builder builder) {
+        pendingMemory=builder.create();
+        pendingMemory.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        pendingMemory.show();
+    }
+    private void due() {
+        refreshDue();
+        List<String> names=new ArrayList<>();
+        for(Schedule s:Prompts.all(this))if(s.due!=0)names.add(s.name);
+        if(names.isEmpty()) {line("Nothing due right now.",DIM);return;}
+        reviewPrompt(new AlertDialog.Builder(this).setTitle("Ready for review")
+            .setItems(names.toArray(new String[0]),(d,i)->{
+                String name=names.get(i);
+                correction="";justSaved=null;
+                refreshDue();
+                for(Schedule s:Prompts.all(this))if(s.name.equals(name) && s.due!=0) {
+                    if(s.personal()) {
+                        askChange("Mark this reminder done?\n"+name,()->Prompts.reviewed(this,name));
+                    } else {
+                        if(entry.length()>0 || shell.reviewing() || shell.waitingForData()) {
+                            line("Finish or cancel your current request first.",DIM);return;
+                        }
+                        memory("run routine "+name);
+                    }
+                    return;
+                }
+                line("This prompt is no longer due.",DIM);
+            }).setNegativeButton("Close",null));
+    }
+    private void askChange(String message,Runnable change) {
+        reviewPrompt(new AlertDialog.Builder(this).setTitle("Routine prompts").setMessage(message)
+            .setNegativeButton("Cancel",null).setPositiveButton("Confirm",(d,i)->{
+                change.run();refreshDue();
+            }));
+    }
+    private void alerts(boolean enable) {
+        Prompts.prefs(this).edit().putBoolean("alerts",enable).apply();
+        if(enable && android.os.Build.VERSION.SDK_INT>=33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},13);return;
+        }
+        alertStatus();
+    }
+    private void alertStatus() {
+        refreshDue();
+        line(Prompts.enabled(this)?"Phone alerts on. Android may delay delivery.":"In-app prompts only. Type due to check.",DIM);
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==13) {
+            if(results.length==0 || results[0]!=0)Prompts.prefs(this).edit().remove("alerts").apply();
+            alertStatus();
+        }
+    }
+    private boolean schedule(String q) {
+        Schedule prior=justSaved;justSaved=null;
+        if(!q.matches("(?:schedule|schedules|unschedule|due|prefer reminders at|enable alerts|disable alerts|remind me every|remind me daily|no,? make that)(?: .*)?"))return false;
+        shell.clear();lastReply="";refreshDue();
+        if(speech!=null)speech.stop();
+        line("> prompts",GREEN);
+        try {
+            if(q.equals("due"))due();
+            else if(q.equals("schedules")) {
+                StringBuilder list=new StringBuilder("Default time "+Prompts.preferred(this)
+                    +(Prompts.enabled(this)?"\nPhone alerts enabled":"\nIn-app only. Try enable alerts."));
+                for(Schedule s:Prompts.all(this))list.append("\n\n").append(s.describe()).append(s.due!=0?" (due)":"");
+                reviewPrompt(new AlertDialog.Builder(this).setTitle("Schedules").setMessage(list).setPositiveButton("Close",null));
+            } else if(q.equals("enable alerts") || q.equals("disable alerts")) {
+                boolean enable=q.startsWith("enable");
+                askChange(enable?"Allow generic phone notifications for routine reviews? Android may delay delivery. No routine will run automatically.":"Keep prompts inside Pocket Lab only?",()->alerts(enable));
+            } else if(q.startsWith("prefer reminders at ")) {
+                String time=Schedule.clock(q.substring("prefer reminders at ".length())).toString();
+                askChange("Use "+time+" for new schedules without a time? Existing times stay unchanged.",()->{
+                    Prompts.prefs(this).edit().putString(Schedule.DEFAULT,time).apply();reply("Default time saved.");
+                });
+            } else if(q.startsWith("unschedule ")) {
+                String name=q.substring(11);
+                if(!Prompts.prefs(this).contains(Schedule.PREFIX+name))throw new IllegalArgumentException("No such schedule.");
+                askChange("Stop prompts for "+name+"? The routine stays saved.",()->{
+                    Prompts.remove(this,name);reply("Schedule removed.");
+                });
+            } else if(q.equals("schedule help") || q.equals("schedule")) {
+                line("remind me every day at 7 am to stretch\nremind me every monday to water plants\nno, make that Friday instead\n\nFor a saved routine named weekly\nschedule weekly daily at 9 am\nschedule weekly on monday at 14:30\nschedule weekly on change\nprefer reminders at 8 am\nschedules\ndue\nunschedule weekly\nenable alerts\ndisable alerts",INK);
+            } else {
+                Schedule s;
+                if(q.startsWith("no")) {
+                    if(prior==null)throw new IllegalArgumentException("Correct a schedule immediately after saving it.");
+                    s=prior.correct(q,System.currentTimeMillis());
+                } else s=Schedule.parse(q,memories.getAll(),Prompts.preferred(this),System.currentTimeMillis());
+                boolean replace=Prompts.prefs(this).contains(Schedule.PREFIX+s.name);
+                if(!replace && Prompts.all(this).size()>=32)throw new IllegalArgumentException("Remove a schedule first. Limit 32.");
+                for(Schedule existing:Prompts.all(this))if(existing.name.equals(s.name) && existing.personal()!=s.personal())
+                    throw new IllegalArgumentException("Unschedule the existing prompt with that name first.");
+                askChange((replace?"Replace the existing schedule?":"Add a prompt?")+"\n"+s.describe()
+                    +"\n"+(Prompts.enabled(this)?"Phone alerts may be delayed.":"In-app only. Type enable alerts for notifications.")
+                    +"\nEvery run needs review.",()->{
+                        s.last=System.currentTimeMillis();Prompts.save(this,s);justSaved=s;reply("Schedule saved. Type due to check.");
+                    });
+            }
+        } catch(IllegalArgumentException e) {line(e.getMessage(),DIM);}
+        return true;
+    }
     private void memory(String raw) {
         shell.clear();
         lastReply="";
@@ -52,6 +164,8 @@ public final class Console extends Activity {
             if(m.kind==Memory.Kind.RUN) {
                 String answer=m.compute(memories.getAll());
                 Owner next=m.next();
+                if(!m.routineName.isEmpty())Prompts.reviewed(this,m.routineName);
+                refreshDue();
                 line(answer,INK);
                 if(next==null) {lastReply=answer;say(answer);}
                 else ownerReview(next,m);
@@ -63,7 +177,10 @@ public final class Console extends Activity {
                 edit.remove(m.name);
                 history.removeAllViews();
             } else edit.putString(m.name,m.value);
+            boolean changed=!Objects.equals(memories.getString(m.name,null),m.value);
             edit.apply();
+            if(changed)Prompts.edited(this,m.name,m.kind==Memory.Kind.DELETE);
+            refreshDue();
             reply(m.kind==Memory.Kind.DELETE?"Memory forgotten.":"Memory saved on this device.");
         } catch(IllegalArgumentException e) {line(e.getMessage(),DIM);}
     }
@@ -139,7 +256,9 @@ public final class Console extends Activity {
     private void controls() {
         boolean empty=entry.length()==0;
         send.setText(empty?(shell.reviewing()?"Run":shell.suggesting()?"Use":"Help"):"Enter");
-        context.setText(shell.context());
+        context.setClickable(dueCount>0);
+        context.setTextColor(dueCount>0?GREEN:DIM);
+        context.setText(dueCount>0?dueCount+" due - tap to review":shell.context());
     }
     private void submit(String raw) {
         if(raw.length()>32768){line("Input is too long. Use Tools for files.",DIM);return;}
@@ -149,6 +268,15 @@ public final class Console extends Activity {
         entry.setText("");
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(entry.getWindowToken(),0);
         entry.clearFocus();
+        String previous=correction;correction="";
+        String query=Engine.key(raw).replaceFirst("[?.]$","");
+        if(!shell.waitingForData() && schedule(Schedule.normalize(query)))return;
+        if(!shell.waitingForData() && query.startsWith("i meant ")) {
+            shell.submit("cancel");controls();
+            try {ownerReview(Owner.correct(previous,query,shortcuts.getAll()));}
+            catch(IllegalArgumentException e) {reply(e.getMessage());}
+            return;
+        }
         if(!shell.waitingForData() && Memory.handles(Engine.key(raw).replaceFirst("[?.]$",""))) {
             memory(raw);return;
         }
@@ -162,7 +290,10 @@ public final class Console extends Activity {
                 if(action!=null) {shell.submit("cancel");ownerReview(action);return;}
             } catch(IllegalArgumentException e) {shell.submit("cancel");reply(e.getMessage());return;}
         }
-        reply(shell.submit(raw));
+        String answer=shell.submit(raw);
+        if((answer.startsWith("I couldn't match") || answer.startsWith("Unsure.") || shell.suggesting())
+                && Engine.teachable(query))correction=query;
+        reply(answer);
     }
     private void say(String s) {
         if(!spoken || !ready || s.isEmpty() || isFinishing() || isDestroyed())return;
@@ -249,6 +380,13 @@ public final class Console extends Activity {
         }
         submit(words.get(0));
     }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if(Prompts.OPEN.equals(intent.getAction()) && (pendingMemory==null || !pendingMemory.isShowing()) && entry.length()==0
+                && !shell.reviewing() && !shell.waitingForData())due();
+    }
+    @Override protected void onResume() {super.onResume();tick.run();}
+    @Override protected void onPause() {context.removeCallbacks(tick);super.onPause();}
     @Override protected void onStop() {
         if(pendingMemory!=null) {pendingMemory.dismiss();pendingMemory=null;}
         if(speech!=null)speech.stop();
@@ -278,6 +416,7 @@ public final class Console extends Activity {
         history.setPadding(0,dp(15),0,dp(16));scroll.addView(history);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         context=text("",DIM,12);context.setPadding(0,dp(6),0,dp(8));root.addView(context);
+        context.setOnClickListener(v->{if(dueCount>0)due();});
         LinearLayout prompt=new LinearLayout(this);prompt.setGravity(Gravity.CENTER_VERTICAL);
         cell(prompt,text(">",GREEN,22),0);
         entry=new EditText(this);entry.setTextColor(INK);entry.setTextSize(16);entry.setTypeface(Typeface.MONOSPACE);
@@ -303,5 +442,6 @@ public final class Console extends Activity {
         line("What can I help with?",INK);
         line("> add twelve and eight\n> count words in a short note\n> help",DIM);
         controls();
+        if(state==null && Prompts.OPEN.equals(getIntent().getAction()))due();
     }
 }

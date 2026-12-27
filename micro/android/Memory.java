@@ -22,6 +22,7 @@ final class Memory {
     final String name,value,preview;
     private final Map<String,?> snapshot;
     private final Flow flow;
+    String routineName="";
     private boolean consumed,prepared,transferred;
     private String approved;
     private final long opened=System.nanoTime();
@@ -145,6 +146,8 @@ final class Memory {
             throw new IllegalArgumentException("Try remember numbers groceries as 12 8 4.");
         }
         Flow f=new Flow(q,prefs);
-        return new Memory(Kind.RUN,f.key,"",(routine.isEmpty()?"":routine+"\n")+f.preview(),prefs,f);
+        Memory run=new Memory(Kind.RUN,f.key,"",(routine.isEmpty()?"":routine+"\n")+f.preview(),prefs,f);
+        run.routineName=routine;
+        return run;
     }
 }
