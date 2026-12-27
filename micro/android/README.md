@@ -2,6 +2,29 @@
 
 Native Android debug application, API 26 and above. The only manifest permission is SET_ALARM for Clock timers. It has no network client, telemetry or model download. The launcher opens a command prompt. It never reads other applications or sends taps.
 
+## Version 0.12
+
+Try this sequence at the prompt. Review each save, then tap **Run** on the routine preview.
+
+```text
+remember numbers groceries as 12 8 4
+remember routine weekly as sum and average using groceries then remind me tomorrow at 3 pm
+run routine weekly
+```
+
+The result is 24 total and 8 average. A separate confirmation offers a calendar draft with just the labeled results as its title. Choose an alert and save in Calendar. The name weekly does not schedule background work. Each run resolves tomorrow in the device time zone and reads the latest saved numbers. Replace them with **save 42 as groceries** or another **remember numbers** command.
+
+- **sum using groceries then save result** offers the Android file picker after calculation. Review the exact text before exporting. A file provider may sync it online.
+- **remember note errands as Buy apples** and **count words using errands** treat saved text as data. Only word and nonblank line counts are available on saved notes.
+- **remember dates trip as 2028-05-01 2028-05-12** and **days between using trip** reuse a date pair.
+- **memory help**, **memories**, **recall groceries** and **forget memory groceries** show examples, list names, display one entry and remove one entry. Forget a routine separately. If its source is absent, it stops.
+
+[Personal memory](Memory.java) is opt-in, stored in private Android preferences without additional app encryption. Avoid secrets. Voice input may reach your speech provider. Memory prompts are omitted from scrollback and their contents are shown in a protected dialog. Results and handoff previews appear in the conversation and may be spoken when enabled. **Clear** removes conversation state, leaving saved entries intact. Memory commands reset the active selection. Up to 32 entries share one namespace. Use one to four English words, at most 32 characters. Values are limited to 512 characters and numeric lists to 12 items.
+
+A saved routine references one named input, up to four compatible reads and at most one optional file or calendar handoff. Routines cannot call one another. A changed memory snapshot or a review older than two minutes blocks approval. Leaving the app dismisses pending memory dialogs. Returning from the file picker rechecks freshness before writing. A provider may already have created an empty file.
+
+The build includes [workflow checks](MemoryChecks.java) and [12 additional unsupported requests](tests/scope_rejections.tsv) supplied by Freebuff. The earlier 60-phrase evaluation is described below.
+
 ## Version 0.11
 
 Use these commands by voice or keyboard. External actions and nickname changes require a separate **Continue** tap. No model can generate a handoff. Typed or recognized commands go through [Owner](Owner.java), independently of the read-only Quod rules.

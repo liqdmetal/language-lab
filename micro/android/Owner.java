@@ -14,6 +14,10 @@ final class Owner {
     private Owner(Kind k,String key,String title,int value,long start) {
         this.kind=k;this.key=key;this.title=title;this.value=value;this.start=start;
     }
+    static Owner reminder(Owner draft,String title) {
+        if(draft.kind!=Kind.EVENT)throw new IllegalArgumentException("Review the reminder time.");
+        return new Owner(Kind.EVENT,"",title,0,draft.start);
+    }
     String preview() {
         switch(kind) {
             case TIMER:return "Open Clock for a "+value+" minute timer? Clock may start it immediately.";

@@ -17,9 +17,11 @@ java -cp "$out/classes" lab.pocket.ExtraChecks
 java -cp "$out/classes" lab.pocket.ReportChecks
 java -cp "$out/classes" lab.pocket.PlanChecks
 java -cp "$out/classes" lab.pocket.ShellChecks
+java -cp "$out/classes" lab.pocket.MemoryChecks
 mkdir -p "$out/eval"
 javac --release 8 -cp "$out/classes" -d "$out/eval" "$dir/tests/EvalExperts.java"
-java -cp "$out/classes:$out/eval" lab.pocket.EvalExperts <"$dir/tests/ensemble_holdout.tsv" >"$out/eval/results.tsv"
+cat "$dir/tests/ensemble_holdout.tsv" "$dir/tests/scope_rejections.tsv" >"$out/eval/cases.tsv"
+java -cp "$out/classes:$out/eval" lab.pocket.EvalExperts <"$out/eval/cases.tsv" >"$out/eval/results.tsv"
 tail -6 "$out/eval/results.tsv"
 java -cp "$D8_JAR" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" "$out/classes/lab/pocket/"*.class
 aapt2 compile --dir "$dir/res" -o "$out/resources.zip"

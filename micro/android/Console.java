@@ -24,7 +24,49 @@ public final class Console extends Activity {
     private boolean spoken,ready,voiceConsent;
     private int generation,voiceGeneration=-1;
     private String lastReply="",export="";
-    private SharedPreferences shortcuts;
+    private SharedPreferences shortcuts,memories;
+    private AlertDialog pendingMemory;
+    private Memory exportSource;
+    private void memory(String raw) {
+        shell.clear();
+        lastReply="";
+        controls();
+        if(speech!=null)speech.stop();
+        line("> memory",GREEN);
+        try {
+            Memory m=Memory.parse(raw,memories.getAll());
+            AlertDialog.Builder review=new AlertDialog.Builder(this).setTitle("Personal memory")
+                .setMessage(m.preview);
+            if(m.kind==Memory.Kind.VIEW)review.setPositiveButton("Close",null);
+            else review.setNegativeButton("Cancel",null)
+                .setPositiveButton(m.kind==Memory.Kind.RUN?"Run":m.kind==Memory.Kind.DELETE?"Forget":"Save",
+                    (d,i)->approveMemory(m));
+            AlertDialog dialog=review.create();
+            dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            pendingMemory=dialog;
+            dialog.show();
+        } catch(IllegalArgumentException e) {line(e.getMessage(),DIM);}
+    }
+    private void approveMemory(Memory m) {
+        try {
+            if(m.kind==Memory.Kind.RUN) {
+                String answer=m.compute(memories.getAll());
+                Owner next=m.next();
+                line(answer,INK);
+                if(next==null) {lastReply=answer;say(answer);}
+                else ownerReview(next,m);
+                return;
+            }
+            m.check(memories.getAll());
+            SharedPreferences.Editor edit=memories.edit();
+            if(m.kind==Memory.Kind.DELETE) {
+                edit.remove(m.name);
+                history.removeAllViews();
+            } else edit.putString(m.name,m.value);
+            edit.apply();
+            reply(m.kind==Memory.Kind.DELETE?"Memory forgotten.":"Memory saved on this device.");
+        } catch(IllegalArgumentException e) {line(e.getMessage(),DIM);}
+    }
     private void handoff(Owner action) {
         Intent i;
         switch(action.kind) {
@@ -52,11 +94,19 @@ public final class Console extends Activity {
     private void reply(String message) {
         lastReply=message;line(message,INK);controls();say(message);
     }
-    private void ownerReview(Owner action) {
+    private void ownerReview(Owner action) {ownerReview(action,null);}
+    private void ownerReview(Owner action,Memory source) {
         String message=action.preview();
         reply(message);
-        new AlertDialog.Builder(this).setMessage(message)
-            .setNegativeButton("Cancel",null).setPositiveButton("Continue",(d,i)->handoff(action)).show();
+        AlertDialog dialog=new AlertDialog.Builder(this).setMessage(message)
+            .setNegativeButton("Cancel",null).setPositiveButton("Continue",(d,i)->{
+                if(source!=null)try {source.transfer(memories.getAll());}
+                catch(IllegalArgumentException e) {line(e.getMessage(),DIM);return;}
+                exportSource=action.kind==Owner.Kind.FILE?source:null;
+                handoff(action);
+            }).create();
+        if(source!=null)pendingMemory=dialog;
+        dialog.show();
     }
 
     private int dp(int n) {return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -99,6 +149,9 @@ public final class Console extends Activity {
         entry.setText("");
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(entry.getWindowToken(),0);
         entry.clearFocus();
+        if(!shell.waitingForData() && Memory.handles(Engine.key(raw).replaceFirst("[?.]$",""))) {
+            memory(raw);return;
+        }
         if(raw.trim().matches("(?i)/?clear[?.]?")) history.removeAllViews();
         else line("> "+(raw.length()>200?raw.substring(0,200)+"…":raw),GREEN);
         Map<String,?> prefs=shortcuts.getAll();
@@ -172,6 +225,9 @@ public final class Console extends Activity {
         super.onActivityResult(code,result,data);
         if(code==2) {
             String value=export;export="";
+            Memory source=exportSource;exportSource=null;
+            if(source!=null)try {source.fresh(memories.getAll());}
+            catch(IllegalArgumentException e) {line(e.getMessage(),DIM);return;}
             if(result!=RESULT_OK || data==null || data.getData()==null || value.isEmpty()
                     || !"content".equals(data.getData().getScheme())) {reply("Export cancelled.");return;}
             android.net.Uri uri=data.getData();
@@ -193,13 +249,18 @@ public final class Console extends Activity {
         }
         submit(words.get(0));
     }
-    @Override protected void onStop() {if(speech!=null)speech.stop();super.onStop();}
+    @Override protected void onStop() {
+        if(pendingMemory!=null) {pendingMemory.dismiss();pendingMemory=null;}
+        if(speech!=null)speech.stop();
+        super.onStop();
+    }
     @Override protected void onDestroy() {
         if(speech!=null) {speech.shutdown();speech=null;}
         super.onDestroy();
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        memories=getSharedPreferences("personal",MODE_PRIVATE);
         shortcuts=getSharedPreferences("Main",MODE_PRIVATE);
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
