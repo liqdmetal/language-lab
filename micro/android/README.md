@@ -4,6 +4,12 @@ Native Android debug application, API 26 and above. The manifest requests SET_AL
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
+## Version 0.42
+
+The text, date and spending experts have 124 additional labeled examples. Try **List dates at weekly intervals**, **Which weekday does the deadline land on?** or **Total my spending per group**. Supply fresh data and review the requested operation before tapping Run.
+
+The optional Dory runner now separates finishing a request from cancelling a job. Repeated tests can reuse a job while each request still launches its own native CPU process. The Android activity continues to make a new job for each escalation.
+
 ## Version 0.41
 
 Try **typical grocery purchases**. Pocket asks whether you mean Average or Median before considering the optional local expert. A missed request must match a whole-selection math pattern before the app can start Dory. The model must still agree with the operation. Accepting its suggestion asks for fresh numbers even after an earlier calculation. Review the values before Run.
@@ -389,7 +395,7 @@ Use these commands by voice or keyboard. External actions and nickname changes r
 
 ### When to clarify
 
-[Calibration](calibrate.py) groups identical token features across all six modes. Each group is held out together in six deterministic five-fold partitions. Both classifiers must agree in just one domain. The smaller normalized score gap sets the strength of a matching vote. The build picks the lowest positive integer margin above every observed error. Version 0.41 uses 16. A domain needs five distinct qualifying feature sets to rely on the margin alone. Below this engineering floor a strong concept vote or whole-request rule must corroborate the ensemble for direct input. Weaker hints require naming the action. These tiers are decision rules, not probability estimates.
+[Calibration](calibrate.py) groups identical token features across all six modes. Each group is held out together in six deterministic five-fold partitions. Both classifiers must agree in just one domain. The smaller normalized score gap sets the strength of a matching vote. The build picks a separate margin for each domain above its observed errors with a floor of 16. Only groups with at least two content words qualify. A domain needs five distinct qualifying feature sets to rely on the margin alone. Below this engineering floor a strong concept vote or whole-request rule must corroborate the ensemble for direct input. Weaker hints require naming the action. These tiers are decision rules, not probability estimates.
 
 In the 60-phrase regression, 11 supported requests reached review without restating the action, 13 more reached review after the harness repeated the exact suggested name, six missed and all 30 negatives stopped. The harness supplies data and accepts matching suggestions. It does not simulate speech transcription errors.
 

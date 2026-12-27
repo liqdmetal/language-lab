@@ -33,6 +33,8 @@ def grouped_predictions(groups, seed):
             train = [r for r in rows if tuple(features(r[0], False)) not in held]
             models.append((domain, labels, fit(train, labels, False), fit(train, labels, True)))
         for key in keys[fold::5]:
+            if len(key) < 2:
+                continue  # Ensemble.informative requires two distinct content words.
             choices = []
             grams = features(" ".join(key), True)
             for domain, labels, words, chars in models:
@@ -59,18 +61,23 @@ def evidence():
 def calibrate(samples=None):
     if samples is None:
         samples = evidence()
-    cutoff = 1 + max((m for _, _, m, ok in samples if not ok), default=0)
-    support = [len({k for k, d, m, ok in samples if d == str(i) and m >= cutoff})
-               for i in range(1, 7)]
+    # A new hard negative in one domain must not demote unrelated experts.
+    # Keep the previous calibrated margin as a floor.
+    cutoffs, support = [], []
+    for domain in map(str, range(1, 7)):
+        votes = [(k, m, ok) for k, d, m, ok in samples if d == domain]
+        cutoff = 1 + max([15] + [m for _, m, ok in votes if not ok])
+        cutoffs.append(cutoff)
+        support.append(len({k for k, m, _ in votes if m >= cutoff}))
     if not any(n >= 5 for n in support):
         raise ValueError("No domain has enough grouped evidence for direct routing")
-    return cutoff, support
+    return cutoffs, support
 
 
 if __name__ == "__main__":
     samples = evidence()
-    cutoff, support = calibrate(samples)
-    print("joint margin", cutoff, "distinct qualifying keys by domain", support)
+    cutoffs, support = calibrate(samples)
+    print("domain margins", cutoffs, "distinct qualifying keys by domain", support)
     for strong in (False, True):
-        rows = [ok for _, _, m, ok in samples if (m >= cutoff) == strong]
+        rows = [ok for _, d, m, ok in samples if (m >= cutoffs[int(d)-1]) == strong]
         print("strong" if strong else "weak", sum(rows), "correct of", len(rows), "repeated predictions")

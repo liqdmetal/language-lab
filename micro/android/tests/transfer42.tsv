@@ -1,0 +1,24 @@
+4	Count words	tally the words in this note
+4	Duplicate lines	which text rows repeat
+4	Count nonblank lines	get the nonempty row tally
+4	Extract dates	pull calendar dates from the document
+5	Days between	what is the interval between dates in days
+5	Weekdays	give me the total number of weekdays
+5	Due day	which weekday does the deadline land on
+5	Weekly dates	list dates at weekly intervals
+6	Recurring	which bills keep coming back
+6	Category totals	sum costs per group
+6	Recurring	spot matching payments each month
+6	Category totals	group my payments by category
+4	-	how many repeated words are there
+4	-	tally blank lines in this document
+4	-	list dates in the last section
+4	-	find only lines that repeat three times
+5	-	count the days in a month
+5	-	count every other weekday
+5	-	days between dates in minutes
+5	-	notify me on the due date
+6	-	group charges by payment method
+6	-	total only the missing categories
+6	-	cancel the repeating payments
+6	-	show spending by day of week

@@ -23,8 +23,8 @@ final class Phrasing {
         Pattern.compile("(?:cheapest|least expensive) (?:grocery |household |travel )?(?:purchase|item|cost|price)(?: here)?"),
         Pattern.compile("(?:button (?:count|tally)|count every button on this page|how many (?:push )?buttons (?:appear|are there)(?: here)?)"),
         Pattern.compile("(?:extract (?:the )?dates(?: here)?|pull (?:calendar )?dates out|pull (?:the )?dates from (?:my|this) note)"),
-        Pattern.compile("(?:weekday of the end date|what day of the week is the deadline)"),
-        Pattern.compile("dates (?:every week|seven days apart)")
+        Pattern.compile("(?:weekday of the end date|what day of the week is the deadline|(?:what|which) weekday does (?:the|my) (?:deadline|end date) (?:land|fall) on)"),
+        Pattern.compile("(?:list )?dates (?:every week|seven days apart|at weekly intervals)")
     };
     private static final String[] COMMAND={"Count words","Count nonblank lines","Duplicate lines",
         "Category totals","Recurring","Weekdays","Days between","Count links","Count enabled controls","Count disabled controls",

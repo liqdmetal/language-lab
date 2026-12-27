@@ -1,5 +1,19 @@
 # Pixel steering scorecard
 
+## Version 0.42 on Pixel 9 Pro
+
+Text, date and spending training grew from 72 to 196 rows including negatives. The six domain margins in order are 16, 16, 16, 16, 17 and 30. Distinct qualifying keys were 9, 13, 13, 34, 21 and 10. The grouped folds ignore single-content-word keys. The 258 correct strong predictions are repeated calibration observations used to choose thresholds. They do not measure independent accuracy. Compressed weights grew from 5985 to 6797 bytes. Standard and optional debug APK sizes remained 229846 and 2798187 bytes.
+
+* On [focus42](focus42.tsv) the previous host build completed 15/22 with 4 direct routes. The final host and Pixel builds completed 22/22 with 8 direct and 14 explicit restatements. Both stopped all 18 negatives. Four supported requests have token sets shared with training. These are developer-written regression cases.
+* On [transfer42](transfer42.tsv), which excludes training token sets, the first Pixel pass completed 9/12 and stopped 11/12. A repeated-word request elicited an unwanted suggestion. After a scope guard and date grammar updates the final run completed 11/12 (5 direct) and stopped all 12. The remaining miss was "spot matching payments each month". This set now informs development too.
+* On the existing suites 118/120 completed, including 107 direct, 9 restatements and 2 choices. All 132 negatives stopped. Warm first-turn median was 640 microseconds and p95 1926 microseconds over 2400 samples, excluding speech and model startup.
+
+Use **base focus42** or **base transfer42** with the matching TSV on stdin. The standard host build also runs **tests/runner.py** with a stub subprocess and sparse model length fixture. For live testing run **confidence LIB_DIR MODEL_AND_CACHE_DIR repeat** using the verified Dory model described below. Each round alternates Sum and Maximum, checks the result after simulated review and tests that explicit cancellation prevents further launches.
+
+The final Pixel run completed all four sequential calls in 5167, 5273, 5263 and 5366 ms, then correctly rejected a restart after cancellation. This tests two distinct queries, not long-duration reliability.
+
+The earlier exit 137 was preceded by an uncaught InterruptedException at LocalExpert.run line 56 in both Android crash records. Cleanup previously called cancel even after success, so the next call on the same job failed before launching a second native process. This was a job reuse failure in the harness. The Android activity already creates one job per escalation.
+
 ## Version 0.41 on Pixel 9 Pro
 
 Run **python -m micro.android.calibrate** from the repository root. The grouped folds produced 112 correct strong votes from 46 distinct feature sets and 305 correct weak votes out of 356. Repeated folds share examples and the cutoff was selected on these same predictions. These figures describe threshold selection only. Strong support by mode was 13 numbers, 15 web, 16 phone, 0 text, 2 dates and 0 spending. The five-pattern floor is a conservative design choice. Calibration simulates the integer voters, excluding application grammar and permissions.

@@ -11,7 +11,7 @@ final class LocalExpert {
         +"It can suggest Sum, Average or Maximum. Review before use. Tap Cancel to stop.";
     private static final String HASH="ba476fb88f856d329ce98786e26b6574b2c556864f9651132d46a0589b74272c";
     private final File runner,model,cache;
-    private volatile Process process;
+    private Process process;
     private volatile boolean cancelled;
     LocalExpert(File lib,File files,File cache) {
         runner=new File(lib,"libpocket-expert.so");
@@ -53,25 +53,40 @@ final class LocalExpert {
     }
     String run(String query) throws Exception {
         if(!installed() || !ExpertCli.escalatable(query))return "STOP";
-        if(cancelled)throw new InterruptedException();
         ProcessBuilder pb=new ProcessBuilder(runner.getAbsolutePath(),model.getAbsolutePath());
         pb.directory(cache).redirectError(new File("/dev/null"));
+        final Process child;
+        synchronized(this) {
+            if(cancelled)throw new InterruptedException();
+            if(process!=null)throw new IllegalStateException("Expert already running");
+            process=child=pb.start();
+        }
         try {
-            process=pb.start();
-            process.getOutputStream().write(query.getBytes("US-ASCII"));
-            process.getOutputStream().close();
-            if(cancelled || !process.waitFor(35,TimeUnit.SECONDS))throw new InterruptedException();
-
-            try(InputStream in=process.getInputStream()) {
+            try(OutputStream input=child.getOutputStream()) {
+                input.write(query.getBytes("US-ASCII"));
+            }
+            if(!child.waitFor(35,TimeUnit.SECONDS))throw new TimeoutException("Expert timed out");
+            if(cancelled)throw new InterruptedException();
+            try(InputStream in=child.getInputStream()) {
                 byte[] buf=new byte[16];int n=0;
                 while(n<buf.length) {
                     int size=in.read(buf,n,buf.length-n);
                     if(size<0)break;
                     n+=size;
                 }
-                if(process.exitValue()!=0)throw new IOException("Exit "+process.exitValue());
+                if(child.exitValue()!=0)throw new IOException("Exit "+child.exitValue());
                 return n==buf.length?"STOP":ExpertCli.hint(query,label(new String(buf,0,n,"UTF-8")));
             }
-        } finally {cancel();}
+        } finally {
+            // Only an explicit cancel retires the job. Reap each subprocess independently.
+            try {
+                if(child.isAlive()) {
+                    child.destroyForcibly();
+                    child.waitFor(2,TimeUnit.SECONDS);
+                }
+            } finally {
+                synchronized(this) {process=null;}
+            }
+        }
     }
 }

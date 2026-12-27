@@ -88,9 +88,12 @@ def train():
                 blob.extend(bytes([len(token)]) + token.encode("ascii") + bytes(v & 255 for v in row))
         blobs.append(bytes(blob))
     training = {q for _, q in seen}
-    for suite in ("ensemble_holdout", "scope_rejections", "steering", "transfer36", "novel37"):
+    keys = {tuple(features(q, False)) for q in training}
+    for suite in ("ensemble_holdout", "scope_rejections", "steering", "transfer36", "novel37", "scope37", "focus42", "transfer42"):
         for line in (HERE / "tests" / (suite + ".tsv")).read_text().splitlines():
             query = " ".join(line.split("\t")[2].lower().split())
+            if suite == "transfer42" and tuple(features(query, False)) in keys:
+                raise ValueError("Transfer feature set also used for training: " + query)
             if query in training:
                 raise ValueError("Evaluation phrase also used for training: " + query)
     return seen,blobs
@@ -99,14 +102,14 @@ def train():
 def render():
     from .calibrate import calibrate
     from .concepts import emit
-    cutoff, support = calibrate()
+    cutoffs, support = calibrate()
     seen,blobs=train()
     digest=hashlib.sha256(b"".join(blobs)).hexdigest()
     print("package lab.pocket;\nfinal class ExpertData {")
     print('    static final String STOP = "' + STOP + '";')
     print('    static final String SHA = "' + digest + '";')
     print("    static final int ROWS = "+str(len(seen))+";")
-    print("    static final int STRONG = "+str(cutoff)+";")
+    print("    static final int[] STRONG = {0,"+",".join(map(str, cutoffs))+"};")
     print("    static final int[] SUPPORT = {0,"+",".join(map(str, support))+"};")
     emit(training_groups())
     print("    static final String[] MODELS = {")

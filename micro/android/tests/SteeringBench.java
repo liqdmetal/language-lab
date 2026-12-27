@@ -259,7 +259,7 @@ public final class SteeringBench {
         Map<String,Integer> counts=new TreeMap<>();
         for(String[] row:cases) {
             Shell s=new Shell();
-            if(live!=null && (!row[0].equals("expert") || !row[2].equals(target)))continue;
+            if(live!=null && (!row[0].equals("expert") || !target.equals("both") && !row[2].equals(target)))continue;
             String q=row[1],answer=s.submit(q);
             String path=s.shouldEscalate(q)?"expert":s.clarifying()?"ask":s.waitingForData()?"direct":
                 answer.startsWith("Unsure.")?"repeat":"stop";
@@ -286,7 +286,14 @@ public final class SteeringBench {
             }
             counts.put(path,counts.getOrDefault(path,0)+1);
         }
-        if(live!=null)require(counts.getOrDefault("expert",0)==1,"expected one live case");
+        if(live!=null)require(counts.getOrDefault("expert",0)==(target.equals("both")?2:1),"missing live case");
+        for(String unit:new String[]{"seconds","minutes","hours","weekends","holidays"}) {
+            Shell guard=new Shell();
+            String query="days between dates in "+unit;
+            String reply=guard.submit(query);
+            require(!guard.awaitingInput() && !guard.reviewing() && !guard.suggesting()
+                && !guard.shouldEscalate(query) && !reply.startsWith("Unsure."),query);
+        }
         Shell prior=approved(1);
         String q="combine all of my grocery purchases";
         prior.submit(q);require(prior.shouldEscalate(q),"previous context");
@@ -310,8 +317,18 @@ public final class SteeringBench {
     }
     public static void main(String[] args) throws Exception {
         if(args.length>0 && args[0].equals("confidence")) {
-            if(args.length!=1 && args.length!=4)throw new IllegalArgumentException("confidence [libDir modelAndCacheDir Sum|Maximum]");
-            confidence(args.length==1?null:new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2])),args.length==1?"":args[3]);
+            if(args.length!=1 && args.length!=4)throw new IllegalArgumentException("confidence [libDir modelAndCacheDir Sum|Maximum|repeat]");
+            LocalExpert job=args.length==1?null:new LocalExpert(new File(args[1]),new File(args[2]),new File(args[2]));
+            if(job!=null && args[3].equals("repeat")) {
+                for(int round=0;round<2;round++)confidence(job,"both");
+                job.cancel();
+                try {
+                    job.run("combine all of my grocery purchases");
+                    throw new AssertionError("cancelled job restarted");
+                } catch(InterruptedException expected) {
+                    System.out.println("PASS four sequential runs and explicit cancellation");
+                }
+            } else confidence(job,args.length==1?"":args[3]);
             return;
         }
         if(args.length>0 && args[0].equals("clarify")) {clarify();return;}
@@ -345,6 +362,16 @@ public final class SteeringBench {
         System.out.println(counts+" successful_turns="+turns);
         if(args.length>1 && args[1].equals("scope37")) {
             if(cases.size()!=12 || counts.getOrDefault("negative/stop",0)!=12)throw new AssertionError(counts);
+        } else if(args.length>1 && args[1].equals("transfer42")) {
+            int direct=counts.getOrDefault("positive/direct",0);
+            require(cases.size()==24 && counts.getOrDefault("negative/stop",0)==12 && direct>=5
+                && direct+counts.getOrDefault("positive/restate",0)>=11
+                && !counts.containsKey("positive/wrong") && !counts.containsKey("positive/eligible")
+                && !counts.containsKey("positive/unwanted"),counts.toString());
+        } else if(args.length>1 && args[1].equals("focus42")) {
+            int direct=counts.getOrDefault("positive/direct",0);
+            require(cases.size()==40 && counts.getOrDefault("negative/stop",0)==18 && direct>=8
+                && direct+counts.getOrDefault("positive/restate",0)==22,counts.toString());
         } else if(args.length>1) {
             boolean novel=args[1].equals("novel37");
             boolean transfer=args[1].equals("transfer36") || novel, legacy=args[1].equals("legacy");

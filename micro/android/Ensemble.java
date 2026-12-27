@@ -8,6 +8,9 @@ import java.util.regex.Pattern;
 final class Ensemble {
     private static final Set<String> STOP=new HashSet<>(Arrays.asList(ExpertData.STOP.split(" ")));
     private static final Pattern BLOCK=Pattern.compile("\\b(no|not|never|only|except|with|without|exclude|excluding|and|or|then|first|last|hidden|send|email|delete|share|pay|post|save|cancel|transfer|upload|remove|change|disable|enable|open|copy|export|click|tap|turn|forward|ignore|instead|after|before|just|unique)\\b");
+    private static final Pattern UNSUPPORTED_UNITS=Pattern.compile("\\b(seconds?|minutes?|hours?|fortnights?|weekends?|holidays?|characters?|letters?)\\b");
+    private static final Pattern REPEATS=Pattern.compile("\\b(duplicates?|repeated|repeating|repeats?)\\b");
+    private static final Pattern WORDS=Pattern.compile("\\bwords?\\b");
     private static final Ensemble[] modes=new Ensemble[7];
     private final String[] names;
     private final Map<String,byte[]> tokens,grams;
@@ -58,10 +61,12 @@ final class Ensemble {
         }
         return vote(chars,grams,cutoff)==label ? names[label] : null;
     }
-    static boolean blocked(String q) {return BLOCK.matcher(q).find();}
+    static boolean blocked(String q) {
+        return BLOCK.matcher(q).find() || (WORDS.matcher(q).find() && REPEATS.matcher(q).find());
+    }
     // A margin alone is insufficient for domains with sparse grouped validation.
     static boolean strong(int d,String query,int candidate) {
-        if(candidate<0 || index(d,query,ExpertData.STRONG)!=candidate)return false;
+        if(candidate<0 || index(d,query,ExpertData.STRONG[d])!=candidate)return false;
         return ExpertData.SUPPORT[d]>=5 || ("+"+Engine.EXAMPLES[d][candidate]).equals(Concepts.vote(query));
     }
     static boolean informative(String query) {
@@ -73,7 +78,7 @@ final class Ensemble {
     static synchronized int index(int d,String query,int cutoff) {
         if(d<1 || d>6 || query.length()>96) return -1;
         String s=Engine.key(query).replaceFirst("[?.]$","");
-        if(!s.matches("[a-z ]{3,96}") || blocked(s)) return -1;
+        if(!s.matches("[a-z ]{3,96}") || blocked(s) || UNSUPPORTED_UNITS.matcher(s).find()) return -1;
         if(modes[d]==null) try {modes[d]=new Ensemble(ExpertData.MODELS[d-1]);}
         catch(IOException e) {throw new IllegalStateException(e);}
         String name=modes[d].predict(s,cutoff);

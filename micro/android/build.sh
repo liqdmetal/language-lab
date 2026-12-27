@@ -48,6 +48,11 @@ java -cp "$out/classes:$out/eval" lab.pocket.ConceptChecks
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench context
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench clarify
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench confidence
+python3 "$dir/tests/runner.py"
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base focus42 <"$dir/tests/focus42.tsv" >"$out/eval/focus42.log"
+tail -3 "$out/eval/focus42.log"
+java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base transfer42 <"$dir/tests/transfer42.tsv" >"$out/eval/transfer42.log"
+tail -3 "$out/eval/transfer42.log"
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base scope37 <"$dir/tests/scope37.tsv" >"$out/eval/scope37.log"
 tail -3 "$out/eval/scope37.log"
 java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench base novel37 <"$dir/tests/novel37.tsv" >"$out/eval/novel37.log"

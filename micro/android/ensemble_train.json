@@ -112,28 +112,60 @@
       "how many words are here",
       "word total",
       "tally words",
-      "number of words in text"
+      "number of words in text",
+      "count words in this document",
+      "total words in note",
+      "word tally here",
+      "text word count",
+      "how many words in the text",
+      "tally document words",
+      "word total in text",
+      "number of words in note"
     ],
     "Count nonblank lines": [
       "count filled lines",
       "how many nonempty rows",
       "number of nonblank lines",
       "tally lines with text",
-      "filled line count"
+      "filled line count",
+      "count nonblank rows",
+      "tally nonempty lines",
+      "number of filled rows",
+      "count the nonempty rows",
+      "how many filled lines",
+      "tally nonblank lines",
+      "nonempty line count",
+      "nonblank row count"
     ],
     "Duplicate lines": [
       "repeated rows",
       "show duplicate lines",
       "which rows occur twice",
       "find repeated lines",
-      "list duplicates"
+      "list duplicates",
+      "list repeated rows",
+      "show rows that repeat",
+      "find duplicate text lines",
+      "duplicate rows in document",
+      "which lines repeat",
+      "repeated lines in text",
+      "find duplicate rows",
+      "list repeated lines"
     ],
     "Extract dates": [
       "extract all dates",
       "find calendar dates",
       "pull dates from text",
       "list dates in the document",
-      "show date strings"
+      "show date strings",
+      "list calendar dates",
+      "extract dates in text",
+      "pull dates from document",
+      "find dates in note",
+      "extract date strings",
+      "show dates in text",
+      "list dates from note",
+      "find calendar dates in document"
     ],
     "-": [
       "number of lines",
@@ -141,7 +173,16 @@
       "read the note",
       "what does this say",
       "count characters",
-      "summarize text"
+      "summarize text",
+      "count the letters",
+      "date format",
+      "read my document",
+      "find duplicate words",
+      "how many lines",
+      "count blank lines",
+      "sort the dates",
+      "show my text",
+      "count rows in text"
     ]
   },
   "5": {
@@ -151,28 +192,60 @@
       "duration in days",
       "length in calendar days",
       "days separating start and end",
-      "how long until deadline"
+      "how long until deadline",
+      "days between start and end",
+      "calculate days between dates",
+      "calendar days between dates",
+      "gap in days between dates",
+      "number of days separating dates",
+      "days that separate dates",
+      "how many days separate start and end",
+      "calculate interval in days"
     ],
     "Weekdays": [
       "how many weekdays",
       "monday to friday count",
       "tally weekdays",
       "count days monday to friday",
-      "number of weekdays"
+      "number of weekdays",
+      "total weekdays",
+      "count monday to friday days",
+      "number of monday to friday days",
+      "weekday count",
+      "weekday total between dates",
+      "tally monday to friday days",
+      "how many weekdays between dates",
+      "calculate weekday count"
     ],
     "Due day": [
       "day of week for deadline",
       "which weekday is it due",
       "what day is the end date",
       "weekday of deadline",
-      "due day"
+      "due day",
+      "weekday for the deadline",
+      "which weekday is the end date",
+      "deadline day of week",
+      "name the due weekday",
+      "which day is the deadline",
+      "what weekday is it due",
+      "day of week for end date",
+      "weekday the deadline falls on"
     ],
     "Weekly dates": [
       "show weekly dates",
       "weekly schedule",
       "list weekly intervals",
       "dates every seven days",
-      "make weekly list"
+      "make weekly list",
+      "list weekly dates",
+      "dates one week apart",
+      "show dates a week apart",
+      "weekly dates between dates",
+      "list dates every seven days",
+      "weekly intervals between dates",
+      "which dates are a week apart",
+      "dates in weekly intervals"
     ],
     "-": [
       "show dates",
@@ -180,7 +253,16 @@
       "change the time",
       "show calendar",
       "what is due",
-      "days next year"
+      "days next year",
+      "show day",
+      "list days",
+      "what week is it",
+      "calendar week",
+      "change deadline",
+      "calculate hours",
+      "count weekends",
+      "how many weeks",
+      "days this month"
     ]
   },
   "6": {
@@ -190,7 +272,22 @@
       "grouped costs",
       "tally each category",
       "break down expenses per category",
-      "spending for each group"
+      "spending for each group",
+      "add up costs by category",
+      "spending per category",
+      "total purchases per group",
+      "which category totals",
+      "totals for each group",
+      "sum payments by category",
+      "totals by category",
+      "tally costs per category",
+      "show totals for each category",
+      "add up spending by group",
+      "total costs by category",
+      "total purchases for each category",
+      "amount per category",
+      "category spending totals",
+      "expenses per group"
     ],
     "Recurring": [
       "spot recurring expenses",
@@ -198,7 +295,22 @@
       "matching monthly charges",
       "look for repeated payments",
       "charges that keep coming back",
-      "repeating costs"
+      "repeating costs",
+      "find recurring bills",
+      "repeating expenses",
+      "which costs keep coming back",
+      "payments that keep repeating",
+      "list recurring charges",
+      "which bills repeat",
+      "find repeated monthly charges",
+      "show recurring payments",
+      "repeated monthly expenses",
+      "payments that recur",
+      "find repeating bills",
+      "which charges recur",
+      "which payments keep coming back",
+      "show repeating charges",
+      "find matching monthly payments"
     ],
     "-": [
       "how much money",
@@ -207,7 +319,19 @@
       "my spending",
       "show categories",
       "bills to pay",
-      "what did i buy"
+      "what did i buy",
+      "show my costs",
+      "list expenses",
+      "show spending",
+      "add a category",
+      "show charges",
+      "pay bills",
+      "which group",
+      "my purchases",
+      "list spending groups",
+      "show monthly costs",
+      "add payment",
+      "how many payments"
     ]
   }
 }
