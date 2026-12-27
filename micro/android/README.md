@@ -2,6 +2,17 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts and RECORD_AUDIO for optional foreground wake recognition. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never reads other applications or sends taps.
 
+## Version 0.21
+
+**Enable learning** asks for confirmation. It works independently of automatic home suggestions. Ask **suggest something** to try it.
+
+- A confirmed start of the suggested task counts as a start. Canceling, ignoring a suggestion or choosing Quiet today has no effect on learned preferences.
+- **Later** or **not now** sets the suggestion aside for 15 minutes. **Skip this** sets it aside for five. Tap **Next** for another suggestion. These pauses work even with learning off, expire at app restart and never change deadlines or reminders.
+- **My habits** shows local counts for each part of the day (before noon, noon to 6 pm, evening) and estimated work length (up to 10, 11-30, over 30 minutes). Tasks without estimates contribute no counts. After three responses in a bucket, starts raise its score, while skips and postponements lower it. Counts halve at 24 responses to adapt to changing preferences.
+- Learned scores only break ties between tasks with matching deadlines and urgency. Active timers, project scope and time limits still take precedence. A suggestion influenced by the scores says **Based on your choices**.
+
+Only aggregate counts and the opt-in flag are saved in learning preferences. Temporary task IDs for pauses stay in memory. **Reset learning** clears counts and temporary pauses. **Disable learning** also turns learning off. Both require confirmation. Neither changes measured pace, tasks or the home-screen setting.
+
 ## Version 0.20
 
 Ask **suggest something** for one task or **suggest something for 15 minutes** to start a new time window. A time limit excludes tasks without a usable estimate and accounts for your measured pace. Asking without a duration uses the current plan window and project scope, if any.

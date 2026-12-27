@@ -6,9 +6,10 @@ import java.util.Map;
 /** One local recommendation. Never schedules an alarm or changes a task. */
 final class Suggestion {
     static final String HELP="suggest something\nsuggest something for 15 minutes\n"
-        +"enable suggestions\nquiet today\ndisable suggestions\n\n"
+        +"enable suggestions\nlearning help\nquiet today\ndisable suggestions\n\n"
         +"Automatic suggestions appear only on the home screen. Asking directly still works on quiet days.";
     static final String ENABLED="enabled", QUIET="quietDay";
+    private static final Habits OFF=new Habits(java.util.Collections.emptyMap(),java.util.Collections.emptyMap(),0);
     final Staff.Task task;
     final String heading,body,label,command;
     private Suggestion(Staff.Task task,String heading,String body,String label,String command) {
@@ -21,15 +22,21 @@ final class Suggestion {
         return Boolean.TRUE.equals(settings.get(ENABLED)) && !today.toString().equals(settings.get(QUIET));
     }
     boolean validForReview(Pace original,Pace fresh,long deadline,String group,String lastProject,boolean automatic) {
+        return validForReview(original,fresh,deadline,group,lastProject,automatic,OFF);
+    }
+    boolean validForReview(Pace original,Pace fresh,long deadline,String group,String lastProject,boolean automatic,Habits habits) {
         long age=fresh.now-original.now;
         if(age<0 || age>=120000 || !fresh.list.today.equals(original.list.today)
                 || deadline!=0 && fresh.now>=deadline)return false;
         // Keep the displayed minute through the tap. The confirmation uses the real deadline.
         long checkAt=deadline==0?0:deadline+age%60000;
-        Suggestion current=pick(fresh,checkAt,group,lastProject,automatic);
+        Suggestion current=pick(fresh,checkAt,group,lastProject,automatic,habits);
         return current!=null && command.equals(current.command) && task.encode().equals(current.task.encode());
     }
     static Suggestion pick(Pace pace,long deadline,String group,String lastProject,boolean automatic) {
+        return pick(pace,deadline,group,lastProject,automatic,OFF);
+    }
+    static Suggestion pick(Pace pace,long deadline,String group,String lastProject,boolean automatic,Habits habits) {
         Staff staff=pace.list;
         int left=deadline==0?Integer.MAX_VALUE:Pace.remaining(deadline,pace.now);
         if(pace.active!=null && !pace.expired) {
@@ -46,17 +53,22 @@ final class Suggestion {
         }
         if(left==0)return null;
         Staff.Task best=null;
+        int bestScore=0;
+        boolean personalized=false;
         for(Staff.Task t:staff.open) {
-            if(!group.isEmpty() && !group.equals(t.group))continue;
+            if(habits.hidden(t.id,pace.now) || !group.isEmpty() && !group.equals(t.group))continue;
             int work=pace.remainingWork(t);
             if(deadline!=0 && (work<=0 || work>left))continue;
             boolean recent=!lastProject.isEmpty() && t.group.equals(lastProject);
             if(automatic && deadline==0 && t.rank(staff.today)==4 && !recent
                     && !t.created.isBefore(staff.today))continue;
-            // Keep Staff's urgency and deadline ordering. Break otherwise equal ties by project.
-            if(best==null)best=t;
-            else if(recent && !best.group.equals(lastProject) && best.urgent==t.urgent
-                    && java.util.Objects.equals(best.due,t.due))best=t;
+            // Staff already orders deadlines and urgency. Compare only exact ties.
+            if(best!=null && (best.urgent!=t.urgent || !java.util.Objects.equals(best.due,t.due)))continue;
+            int score=habits.score(work);
+            if(best!=null && score!=bestScore)personalized=true;
+            if(best==null || score>bestScore || score==bestScore && recent && !best.group.equals(lastProject)) {
+                best=t;bestScore=score;
+            }
         }
         if(best==null)return null;
         String reason;
@@ -71,6 +83,7 @@ final class Suggestion {
         int work=pace.remainingWork(best);
         String details=work==0?"No estimate yet":work+" min"+(work==best.minutes?"":" at your pace");
         if(deadline!=0)details+=" of "+left+" min available";
+        if(personalized)reason+=" - Based on your choices";
         return new Suggestion(best,reason,"#"+best.id+"  "+best.title+
             (best.group.isEmpty()?"":" ["+best.group+"]")+"\n"+details,"Start #"+best.id,"start task "+best.id);
     }

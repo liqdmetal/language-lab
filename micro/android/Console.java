@@ -174,7 +174,7 @@ public final class Console extends Activity {
             (p.running?"Pause":cmd.equals("resume")?"Resume":"Status")+" #"+p.active.id,
             cmd==null?null:()->staff(cmd,cmd));
     }
-    private void focus(String q,Staff view,SharedPreferences tasks) {
+    private void focus(String q,Staff view,SharedPreferences tasks,Offered card) {
         Pace p=pace(view,tasks);
         if(q.equals("focus help")) {
             line("start task 1\npause\nresume\nfinish\nstop timing\ntimer status\nfinished task 1 in 12 minutes\nmy pace\nreset pace\nreplan",INK);
@@ -217,7 +217,10 @@ public final class Console extends Activity {
                 preview+="\nThis may run past your time window.";
             apply=()->{
                 Pace fresh=pace(view,tasks);
+                boolean accepted=begin && card!=null && card.choice.task.id==t.id && card.valid();
                 tasks.edit().putString(Pace.TIMER,fresh.timer(fresh.task(Integer.toString(t.id)),run)).apply();
+                if(accepted)
+                    card.record(Habits.Response.START);
             };
         } else {
             boolean timed=!manual.matches();
@@ -252,8 +255,8 @@ public final class Console extends Activity {
                 } catch(IllegalArgumentException bad) {line(bad.getMessage(),DIM);}
             }));
     }
-    private void staff(String raw,String query) {staff(raw,query,null,null);}
-    private void staff(String raw,String query,FollowUp last,FollowUp.Request request) {
+    private void staff(String raw,String query) {staff(raw,query,null,null,null);}
+    private void staff(String raw,String query,FollowUp last,FollowUp.Request request,Offered card) {
         suggestion=null;
         if(speech!=null)speech.stop();
         shell.clear();lastReply="";correction="";justSaved=null;refreshDue();
@@ -265,7 +268,7 @@ public final class Console extends Activity {
                 raw=query=FollowUp.resolve(request,last,view,SystemClock.elapsedRealtime());
                 if(query.isEmpty()) {quicker(last,view,tasks,"");return;}
             }
-            if(Pace.handles(query)) {focus(query,view,tasks);return;}
+            if(Pace.handles(query)) {focus(query,view,tasks,card);return;}
             if(TimePlan.handles(query)) {
                 java.time.ZonedDateTime now=java.time.ZonedDateTime.now();
                 int budget=TimePlan.budget(query,now);
@@ -445,6 +448,61 @@ public final class Console extends Activity {
         } catch(IllegalArgumentException e) {line(e.getMessage(),DIM);}
         return true;
     }
+    private final Map<Integer,Long> deferred=new HashMap<>();
+    private Offered offered;
+    private SharedPreferences learning() {return getSharedPreferences("learning",MODE_PRIVATE);}
+    private Habits habits() {
+        long now=SystemClock.elapsedRealtime();
+        deferred.values().removeIf(until->until<=now);
+        return new Habits(learning().getAll(),deferred,java.time.LocalTime.now().getHour());
+    }
+    private final class Offered {
+        final Pace shown;
+        final Suggestion choice;
+        final boolean automatic;
+        final String key;
+        Offered(Pace p,Suggestion s,boolean automatic,Habits model) {
+            shown=p;choice=s;this.automatic=automatic;
+            key=model.key(p.remainingWork(s.task));
+        }
+        boolean valid() {
+            return choice.validForReview(shown,currentPace(),deadline,planGroup,lastProject(),automatic,habits());
+        }
+        void record(Habits.Response response) {
+            Habits current=habits();
+            if(key!=null && current.enabled)
+                learning().edit().putInt(key,current.updated(key,response)).apply();
+        }
+    }
+    private void feedback(String q,Offered card) {
+        shell.clear();exchange.clear();justSaved=null;
+        if(q.equals("learning help")) {line(Habits.HELP,INK);return;}
+        if(q.equals("my habits")) {line(habits().summary(),INK);return;}
+        if(q.endsWith(" learning")) {
+            boolean enable=q.equals("enable learning"),reset=q.equals("reset learning");
+            line("Suggestion learning",DIM);
+            reviewPrompt(new AlertDialog.Builder(this)
+                .setTitle(enable?"Learn from suggestions?":reset?"Erase learned counts?":"Turn off learning and erase counts?")
+                .setMessage(enable?"Store local counts of confirmed starts, later and skip by time of day and estimated length. No task names or history. Only equally urgent tasks with the same deadline can change order.":
+                    "Also clears temporary skips. Tasks, measured pace and home suggestion settings stay unchanged.")
+                .setNegativeButton("Cancel",null).setPositiveButton(enable?"Enable":"Erase",(d,i)->{
+                    boolean on=enable || reset && habits().enabled;
+                    SharedPreferences.Editor edit=learning().edit();
+                    if(!enable) {edit.clear();deferred.clear();}
+                    if(on)edit.putBoolean(Habits.ENABLED,true);
+                    edit.apply();
+                    reply(enable?"Learning on. Try suggest something.":on?"Counts erased. Learning on.":"Counts erased. Learning off.");
+                }));
+            return;
+        }
+        if(card==null || !card.valid()) {reply("Ask for a fresh task suggestion first.");return;}
+        boolean later=!q.startsWith("skip");
+        int minutes=later?15:5;
+        deferred.put(card.choice.task.id,SystemClock.elapsedRealtime()+minutes*60000L);
+        card.record(later?Habits.Response.LATER:Habits.Response.SKIP);
+        String text="Set aside #"+card.choice.task.id+" for "+minutes+" min. Deadline unchanged.";
+        answer("Suggestion paused",text,text,"Next",()->submit("suggest something"));
+    }
     private SharedPreferences assistance() {return getSharedPreferences("suggestions",MODE_PRIVATE);}
     private void homeScreen() {
         if(Suggestion.enabled(assistance().getAll(),java.time.LocalDate.now()) && offer(true,0))return;
@@ -464,19 +522,21 @@ public final class Console extends Activity {
     private boolean offer(boolean automatic,int minutes) {
         Pace p=currentPace();
         if(minutes>0) {resetWindow();deadline=p.now+minutes*60000L;}
-        Suggestion choice=Suggestion.pick(p,deadline,planGroup,lastProject(),automatic);
+        Habits model=habits();
+        Suggestion choice=Suggestion.pick(p,deadline,planGroup,lastProject(),automatic,model);
         if(choice==null) {
-            if(!automatic)reply(deadline==0?"No open task to suggest.":Pace.remaining(deadline,p.now)==0?
+            if(!automatic)reply(deadline==0?"No other task to suggest right now.":Pace.remaining(deadline,p.now)==0?
                 "Time window ended. Try suggest something for 15 minutes.":"No estimated task fits this window.");
             return false;
         }
         show(choice.heading,choice.body,INK);
+        Offered card=new Offered(p,choice,automatic,model);
+        if(choice.command.startsWith("start task "))offered=card;
         home=automaticCard=automatic;
         suggestion=new FollowUp(choice.task,p.list.today,p.now,deadline,planGroup);
         shortcutTitle=choice.label;
         shortcut=()->{
-            Pace fresh=currentPace();
-            if(!choice.validForReview(p,fresh,deadline,planGroup,lastProject(),automatic)) {
+            if(!card.valid()) {
                 suggestion=null;reply("Suggestion changed or expired. Ask for a new one.");return;
             }
             submit(choice.command);
@@ -682,6 +742,7 @@ public final class Console extends Activity {
     }
     private void show(String heading,String body,int color) {
         home=automaticCard=false;
+        if(wake==null)offered=null;
         focusScreen=false;
         history.removeCallbacks(liveClock);
         shortcut=null;shortcutTitle=null;
@@ -701,7 +762,8 @@ public final class Console extends Activity {
     }
     private void controls() {
         boolean empty=entry.length()==0;
-        quiet.setVisibility(automaticCard && empty?View.VISIBLE:View.GONE);
+        quiet.setText(automaticCard?"Quiet today":"Later");
+        quiet.setVisibility((automaticCard || offered!=null && wake==null) && empty?View.VISIBLE:View.GONE);
         send.setText(empty?(shortcut!=null?shortcutTitle:shell.reviewing()?"Run":shell.suggesting()?"Use":"Help"):"Enter");
         context.setVisibility(dueCount>0 || !shell.context().equals("No active data")?View.VISIBLE:View.GONE);
         context.setClickable(dueCount>0);
@@ -775,16 +837,18 @@ public final class Console extends Activity {
         String previous=correction;correction="";
         String query=Engine.key(raw).replaceFirst("[?.]$","");
         if(!shell.waitingForData() && query.equals("hands free")) {handsFree();return;}
+        Offered card=offered;offered=null;
         FollowUp last=suggestion;
         suggestion=null;
         if(!shell.waitingForData()) {
             if(crossExpert(raw,query))return;
+            if(Habits.handles(query)) {feedback(query,card);return;}
             if(Suggestion.handles(query)) {assist(query);return;}
             if(Project.handles(query)) {project(raw,query,null);return;}
             FollowUp.Request request=FollowUp.parse(query);
-            if(request!=null) {staff(raw,query,last,request);return;}
+            if(request!=null) {staff(raw,query,last,request,card);return;}
         }
-        if(!shell.waitingForData() && Staff.handles(query)) {staff(raw,query);return;}
+        if(!shell.waitingForData() && Staff.handles(query)) {staff(raw,query,null,null,card);return;}
         if(!shell.waitingForData() && schedule(Schedule.normalize(query)))return;
         if(!shell.waitingForData() && query.startsWith("i meant ")) {
             shell.submit("cancel");controls();
@@ -971,7 +1035,7 @@ public final class Console extends Activity {
             if(entry.length()==0 && shortcut!=null)shortcut.run();
             else submit(entry.getText().toString());
         });
-        quiet=button("Quiet today",false,v->submit("quiet today"));
+        quiet=button("Quiet today",false,v->submit(automaticCard?"quiet today":"later"));
         quiet.setVisibility(View.GONE);cell(prompt,quiet,0);
         cell(prompt,send,0);root.addView(prompt);
         entry.setOnFocusChangeListener((v,focused)->{if(focused)stopWake();});
