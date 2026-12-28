@@ -27,7 +27,7 @@ public final class Console extends Activity {
     private String shortcutTitle;
     private Wake wake;
     private boolean wakePending,resumed;
-    private boolean singleVoice;
+    private boolean singleVoice,voiceTurn;
     private void stopWake() {
         wakePending=false;
         voiceGeneration=-1;
@@ -37,13 +37,18 @@ public final class Console extends Activity {
             controls();
         }
     }
-    void wakePrompt() {line("Listening for your command...",GREEN);}
+    private void wakePrompt(boolean armed) {
+        line(armed?"Listening for your command...":"Listening. Say Hey Pocket, then your command.",GREEN);
+    }
     void wakeEnded(String message,String command) {
         boolean current=voiceGeneration==generation;
         stopWake();
         if(message==null && !current) {line("Request changed. Try again.",DIM);return;}
         if(message!=null)line(message,DIM);
-        else if(resumed && hasWindowFocus() && entry.length()==0)submit(command);
+        else if(resumed && hasWindowFocus() && entry.length()==0) {
+            voiceTurn=true;
+            try {submit(command);} finally {voiceTurn=false;}
+        }
     }
     private void startWake() {
         if(!hasWindowFocus() || !wakePending)return;
@@ -53,7 +58,7 @@ public final class Console extends Activity {
         if(!resumed || generation!=voiceGeneration) {stopWake();return;}
         wake=new Wake(this,singleVoice,this::wakePrompt,this::wakeEnded);
         if(singleVoice)talk.setText("Stop");else wakeToggle.setText("Stop");
-        line(singleVoice?"Listening for one command.":"Listening. Say Hey Pocket, then your command.",GREEN);
+        line("Starting DarkDroid...",DIM);
         wake.start();
     }
     @Override public void onWindowFocusChanged(boolean focused) {
@@ -1480,6 +1485,9 @@ public final class Console extends Activity {
         } else if(done!=null && done.canLearn()) {
             long shown=SystemClock.elapsedRealtime();
             answer("Result",answer,answer,"Learn pattern",()->learnPattern(done,shown));
+        } else if(voiceTurn && shell.missed()) {
+            // Keep the misheard words on this screen only, out of logs and spoken output.
+            answer("Heard: "+raw,answer,answer,null,null);
         } else reply(answer);
     }
     private void say(String s) {
@@ -1525,7 +1533,7 @@ public final class Console extends Activity {
     }
     private void listen() {
         stopExpert();
-        if(wake!=null || wakePending) {stopWake();return;}
+        if(wake!=null || wakePending) {wakeEnded("Listening stopped.",null);return;}
         if(speech!=null)speech.stop();
         if(entry.length()>0) {line("Send or clear your typed command first.",DIM);return;}
         consent(true);

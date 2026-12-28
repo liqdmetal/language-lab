@@ -1,8 +1,12 @@
 package lab.pocket;
 
 import android.content.Intent;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.ServiceConnection;
 import android.app.Activity;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import android.os.*;
 import android.speech.*;
 import java.util.*;
@@ -12,10 +16,24 @@ import java.util.regex.*;
 final class Wake implements RecognitionListener {
     private final Activity host;
     private final BiConsumer<String,String> done;
-    private final Runnable prompt;
+    private final Consumer<Boolean> prompt;
     private final boolean single;
     private final Handler main=new Handler(Looper.getMainLooper());
     private SpeechRecognizer recognizer;
+    // The framework brokers SpeechRecognizer through system_server. A direct
+    // foreground binding lets DarkDroid see this caller for its permission
+    // check. Only SpeechRecognizer starts audio capture.
+    private boolean bound;
+    private final ServiceConnection connection=new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name,IBinder service) {
+            if(bound && recognizer==null)connect();
+        }
+        @Override public void onServiceDisconnected(ComponentName name) {
+            if(bound)end("Voice service disconnected.");
+        }
+        @Override public void onNullBinding(ComponentName name) {onServiceDisconnected(name);}
+        @Override public void onBindingDied(ComponentName name) {onServiceDisconnected(name);}
+    };
     private boolean armed;
     private int attempts;
     private static final Pattern PREFIX=Pattern.compile("(?i)^hey pocket[,.!?]*(?:\\s+(.+))?$");
@@ -24,7 +42,7 @@ final class Wake implements RecognitionListener {
         Matcher m=PREFIX.matcher(text.trim());
         return !m.matches()?null:m.group(1)==null?"":m.group(1).trim();
     }
-    Wake(Activity host,boolean single,Runnable prompt,BiConsumer<String,String> done) {
+    Wake(Activity host,boolean single,Consumer<Boolean> prompt,BiConsumer<String,String> done) {
         this.host=host;this.single=single;this.prompt=prompt;this.done=done;
         armed=single;
     }
@@ -32,9 +50,20 @@ final class Wake implements RecognitionListener {
         try {
             if(!LocalVoice.input(host)) {end("Offline DarkDroid voice unavailable. Type instead.");return;}
             if(!LocalVoice.microphone(host)) {end("DarkDroid needs microphone access. Enable it in its app settings or type instead.");return;}
+            Intent local=new Intent(RecognitionService.SERVICE_INTERFACE).setComponent(LocalVoice.MIC);
+            // While this activity is visible the approved service also needs
+            // foreground eligibility for its own while-in-use mic permission.
+            int flags=Context.BIND_AUTO_CREATE;
+            if(Build.VERSION.SDK_INT>=30)flags|=Context.BIND_INCLUDE_CAPABILITIES;
+            bound=host.bindService(local,connection,flags);
+            if(!bound) {end("DarkDroid is unavailable. Type instead.");return;}
+            main.postDelayed(()->end("Listening ended."),single?30000:120000);
+        } catch(RuntimeException error) {end("Speech service unavailable. Type instead.");}
+    }
+    private void connect() {
+        try {
             recognizer=SpeechRecognizer.createSpeechRecognizer(host,LocalVoice.MIC);
             recognizer.setRecognitionListener(this);
-            main.postDelayed(()->end("Listening ended."),single?30000:120000);
             begin();
         } catch(RuntimeException error) {end("Speech service unavailable. Type instead.");}
     }
@@ -51,6 +80,7 @@ final class Wake implements RecognitionListener {
         main.removeCallbacksAndMessages(null);
         SpeechRecognizer r=recognizer;recognizer=null;
         if(r!=null) {r.cancel();r.destroy();}
+        if(bound) {bound=false;host.unbindService(connection);}
     }
     private void end(String message) {stop();done.accept(message,null);}
     @Override public void onResults(Bundle result) {
@@ -62,7 +92,7 @@ final class Wake implements RecognitionListener {
             stop();done.accept(null,text);return;
         }
         if(single) {end("No short command heard. Try again or type.");return;}
-        if(text!=null && text.isEmpty()) {armed=true;prompt.run();}
+        if(text!=null && text.isEmpty()) {armed=true;}
         main.postDelayed(this::begin,350);
     }
     @Override public void onError(int code) {
@@ -74,7 +104,9 @@ final class Wake implements RecognitionListener {
             main.postDelayed(this::begin,500);
         else end("I couldn't hear a command. Tap Talk to try again.");
     }
-    @Override public void onReadyForSpeech(Bundle b) {}
+    @Override public void onReadyForSpeech(Bundle b) {
+        if(recognizer!=null)prompt.accept(armed);
+    }
     @Override public void onBeginningOfSpeech() {}
     @Override public void onRmsChanged(float rms) {}
     @Override public void onBufferReceived(byte[] data) {}

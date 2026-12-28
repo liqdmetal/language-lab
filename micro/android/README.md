@@ -2,10 +2,13 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts, RECORD_AUDIO for optional foreground voice commands and READ_CALENDAR for optional availability checks. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never sends taps or reads other apps' screens.
 
-## Local speech (0.48)
+## Local speech (0.49)
 
 Talk, Hey Pocket and Tools dictation use only the DarkDroid VoiceService.
-Both apps need microphone permission. Talk and dictation listen once for up
+Both apps need microphone permission. During a foreground listening session,
+Pocket Lab binds directly to DarkDroid so it can verify the caller and use its
+while-in-use microphone permission. Wait for **Listening** before speaking.
+Tap **Stop** to release the session. Say **No** to decline a pending proposal. Talk and dictation listen once for up
 to 30 seconds. Leaving the screen cancels capture. The recognizer receives
 audio. Pocket Lab never opens a generic speech activity.
 
@@ -18,6 +21,17 @@ available. No system settings are changed.
 
 These checks apply to Pocket Lab's speech paths. Your keyboard, document
 picker and any app you choose for an approved handoff have their own policies.
+
+### Pixel 9 Pro voice smoke test
+
+A separate computer speaker played synthetic English commands into the phone
+microphone. With **Speak** enabled, **Talk** captured "ten plus twenty" and
+displayed both operands for review. A second **Talk** captured "confirm" and
+displayed 30. Android logged GrapheneOS speech success for both replies.
+"Hey Pocket, twenty plus ten" also reached review. A spoken "no" cancelled
+a proposal. Some short utterances were misrecognized, including "cancel".
+Check the review screen. The phone's own speaker was unreliable as a test
+source. These checks establish a working path, not recognition accuracy.
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 

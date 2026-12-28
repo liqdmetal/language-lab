@@ -18,6 +18,9 @@ assert all_code.count("ACTION_RECOGNIZE_SPEECH") == 1
 assert "recognizer.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)" in sources["Wake.java"]
 assert all_code.count("createSpeechRecognizer(") == 1
 assert "createSpeechRecognizer(host,LocalVoice.MIC)" in sources["Wake.java"]
+assert "setComponent(LocalVoice.MIC)" in sources["Wake.java"]
+assert "Context.BIND_INCLUDE_CAPABILITIES" in sources["Wake.java"]
+assert "host.unbindService(connection)" in sources["Wake.java"]
 assert "createOnDeviceSpeechRecognizer" not in all_code
 assert all_code.count("new TextToSpeech(") == 1
 assert "}),LocalVoice.OUTPUT);" in sources["Console.java"]
