@@ -3,6 +3,7 @@
 set -eu
 : "${ANDROID_JAR:?path to API 36 android.jar}" "${D8_JAR:?path to d8.jar}" "${SIGNER_JAR:?path to apksigner.jar}"
 dir=micro/android
+python3 "$dir/tests/local_voice.py"
 out=$dir/out
 mkdir -p "$out/classes" "$out/dex"
 quod build "$dir/document.quod" --output-file "$out/document.py"
@@ -84,7 +85,16 @@ java -cp "$out/classes:$out/eval" lab.pocket.SteeringBench production <"$out/eva
 tail -2 "$out/eval/legacy.log"
 java -cp "$D8_JAR" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" "$out/classes/lab/pocket/"*.class
 aapt2 compile --dir "$dir/res" -o "$out/resources.zip"
-aapt2 link -o "$out/base.apk" --manifest "$dir/AndroidManifest.xml" -I "$ANDROID_JAR" "$out/resources.zip"
+manifest=$dir/AndroidManifest.xml
+# Optional separate application ID for local testing without replacing an install.
+if [ "${POCKET_SIDE_BY_SIDE:-0}" = 1 ]; then
+    sed -e 's/package="lab.pocket"/package="lab.pocket.local"/' \
+        -e 's/android:name="\./android:name="lab.pocket./g' \
+        -e 's/android:label="Pocket Lab"/android:label="Pocket Lab Local"/' \
+        "$manifest" >"$out/AndroidManifest.xml"
+    manifest=$out/AndroidManifest.xml
+fi
+aapt2 link -o "$out/base.apk" --manifest "$manifest" -I "$ANDROID_JAR" "$out/resources.zip"
 python3 - "$out" <<'PY'
 from pathlib import Path
 import os, sys, zipfile

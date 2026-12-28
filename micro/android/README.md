@@ -1,6 +1,23 @@
 # Pocket Lab
 
-Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts, RECORD_AUDIO for optional foreground wake recognition and READ_CALENDAR for optional availability checks. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never sends taps or reads other apps' screens.
+Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts, RECORD_AUDIO for optional foreground voice commands and READ_CALENDAR for optional availability checks. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never sends taps or reads other apps' screens.
+
+## Local speech (0.48)
+
+Talk, Hey Pocket and Tools dictation use only the DarkDroid VoiceService.
+Both apps need microphone permission. Talk and dictation listen once for up
+to 30 seconds. Leaving the screen cancels capture. The recognizer receives
+audio. Pocket Lab never opens a generic speech activity.
+
+Speak requires the GrapheneOS system speech service and an installed offline
+English voice. Android can fall back to a different engine, so Speak stays
+off whenever another engine is visible. Changing the default alone may leave
+multiple engines visible. Both services are checked for declared or granted
+internet access. Missing or ineligible providers leave typing and text replies
+available. No system settings are changed.
+
+These checks apply to Pocket Lab's speech paths. Your keyboard, document
+picker and any app you choose for an approved handoff have their own policies.
 
 [Pixel steering scorecard and reproduction steps](tests/STEERING.md)
 
@@ -355,7 +372,7 @@ The reference lives in memory for two minutes. An unrelated command, a changed t
 
 ## Version 0.16
 
-Tap **Talk** and say **I have twenty minutes**. Turn on **Speak** for spoken answers. Alternatively, tap **Hey Pocket**, review the provider and consent, then say **Hey Pocket, I have twenty minutes**. Listening ends after one command, two minutes, eight attempts or leaving the screen. The selected speech provider may process audio online even before the phrase. Use the keyboard for private requests.
+Tap **Talk** and say **I have twenty minutes**. Turn on **Speak** for spoken answers. Alternatively, tap **Hey Pocket**, review the provider and consent, then say **Hey Pocket, I have twenty minutes**. Listening ends after one command, two minutes, eight attempts or leaving the screen. DarkDroid receives nearby audio during listening, including before the phrase.
 
 1. Try **add task check draft takes 15 minutes in group reviews** and confirm.
 2. Tap **Start** on a plan or say **start task 1** with the correct number. **Timer status**, **pause**, **resume**, **finish** and **stop timing** manage one stopwatch. Finish needs at least one minute. Alternatively use **finished task 1 in 25 minutes**.
@@ -462,7 +479,7 @@ On one Pixel, Dory suggested Maximum for "please find the highest number in this
 
 Type **add twelve and eight**, check the selected values and tap **Run**. Try **average** to reuse them. **Help** lists examples. **Cancel** drops a pending request. **Clear** also removes console history and the current selection. Each new answer replaces the previous one. **Tools** opens the separate editor for imports, teaching, reports and routines.
 
-Tap **Talk** to give one command to the installed Android recognizer. Offline recognition is preferred but the provider may use the network. Check the plan, then tap **Talk** again and say **confirm**, or tap **Run**. **Speak off** opens an opt-in for spoken replies using an installed offline English voice. The Android speech engine receives reply text. The console has no always-on listener, general shell access or automatic control over other apps.
+Tap **Talk** to give one command to DarkDroid. Check the plan, then tap **Talk** again and say **confirm**, or tap **Run**. **Speak off** opens an opt-in for spoken replies using an installed offline English voice. GrapheneOS Speech Services receives reply text. The console has no always-on listener, general shell access or automatic control over other apps.
 
 ### How a draft is chosen
 
@@ -489,7 +506,7 @@ Type **Sum, average and median** in Numbers or **Count words then extract dates*
 
 Use **Save steps** before approval to keep one routine per mode. The app stores canonical commands only. After changing the input, tap **My routine**, then **Review**. Approval is always separate. **Forget** removes the saved routine. The Teach menu manages single-action nicknames separately.
 
-**Voice** asks before opening an installed speech provider. The app requests offline recognition, but the provider may use a network. Use typing for sensitive requests. In Tools, dictation fills the request field and cannot approve it.
+**Voice** asks before starting local DarkDroid recognition. Use typing for sensitive requests. In Tools, dictation fills the request field and cannot approve it.
 
 ## Search a note, plan dates and check expenses
 
@@ -555,6 +572,12 @@ python3 micro/android/tests/phrases.py
 ```
 
 Run `python3 micro/android/tests/files.py` after the build with openpyxl installed to verify 11 generated XLSX fixtures. This compiles the test helper outside the APK.
+
+For a local test alongside an existing install, set `POCKET_SIDE_BY_SIDE=1`.
+This builds **Pocket Lab Local** with the package ID `lab.pocket.local`.
+It has separate storage, permissions and model imports. It cannot change the
+speech behavior of a previously installed version. Keep the signing key outside
+the repository to update the same local install later.
 
 The script runs the Java engine checks, builds and verifies out/PocketLab.apk. Use the same signing key to update an existing debug installation. The signed binary and keystore are excluded from Git.
 

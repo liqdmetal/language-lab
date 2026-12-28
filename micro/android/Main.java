@@ -34,6 +34,8 @@ public final class Main extends Activity {
     private Plan pending;
     private TextView routine;
     private int voiceRevision=-1;
+    private Wake dictation;
+    private boolean pendingVoice;
     private long touchStart;
     private int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     private GradientDrawable box(int color,int radius,int border) {
@@ -194,17 +196,49 @@ public final class Main extends Activity {
     }
     private void voice() {
         dismissKeyboard();
+        if(dictation!=null) {stopDictation();return;}
+        if(!LocalVoice.input(this)) {toast("Offline DarkDroid voice unavailable. Type instead.");return;}
+        if(!LocalVoice.microphone(this)) {toast("Allow microphone access for DarkDroid in its app settings or type instead.");return;}
         new AlertDialog.Builder(this).setTitle("Dictate a request?")
-            .setMessage("Your speech app handles the audio and may use the network. Only the returned words fill this field. Review before approving.")
+            .setMessage("DarkDroid processes one request on this phone. Review the text before approving.")
             .setNegativeButton("Cancel",null).setPositiveButton("Dictate",(dialog,index)->{
-                Intent intent=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                intent.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
-                voiceRevision=revision;
-                try {startActivityForResult(intent,10);}
-                catch(ActivityNotFoundException missing) {toast("No speech app available. Type a request.");}
+                if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0)
+                    requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},16);
+                else queueVoice();
             }).show();
+    }
+    private void queueVoice() {
+        pendingVoice=true;
+        voiceRevision=revision;
+        query.post(this::startDictation);
+    }
+    private void startDictation() {
+        if(!pendingVoice || !hasWindowFocus())return;
+        pendingVoice=false;
+        if(revision!=voiceRevision || isDestroyed() || isFinishing())return;
+        dictation=new Wake(this,true,()->{},(message,text)->{
+            dictation=null;
+            if(message!=null)toast(message);
+            else if(hasWindowFocus() && revision==voiceRevision)query.setText(text);
+        });
+        toast("Listening for one request.");
+        dictation.start();
+    }
+    private void stopDictation() {
+        pendingVoice=false;
+        if(dictation!=null) {dictation.stop();dictation=null;}
+    }
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if(focused)startDictation();else if(dictation!=null)stopDictation();
+    }
+    @Override protected void onPause() {stopDictation();super.onPause();}
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==16) {
+            if(results.length>0 && results[0]==0)queueVoice();
+            else toast("Microphone access declined. Type instead.");
+        }
     }
     private void pick() {
         if(importing) return;
@@ -222,14 +256,6 @@ public final class Main extends Activity {
     }
     @Override protected void onActivityResult(int code,int outcome,Intent reply) {
         super.onActivityResult(code,outcome,reply);
-        if(code==10) {
-            if(outcome!=RESULT_OK || reply==null || voiceRevision!=revision) return;
-            java.util.ArrayList<String> results=reply.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
-            if(results!=null && !results.isEmpty() && results.get(0)!=null && results.get(0).length()<=256)
-                query.setText(results.get(0));
-            else toast("Try a shorter request.");
-            return;
-        }
         if((code!=7 && code!=8 && code!=9) || outcome!=RESULT_OK || reply==null || reply.getData()==null) return;
         Uri uri=reply.getData();
         if(!"content".equals(uri.getScheme())) {toast("Choose a local document.");return;}

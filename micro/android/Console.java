@@ -5,7 +5,6 @@ import android.content.*;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.speech.RecognizerIntent;
 import android.os.SystemClock;
 import java.util.regex.Matcher;
 import android.speech.tts.TextToSpeech;
@@ -28,28 +27,34 @@ public final class Console extends Activity {
     private String shortcutTitle;
     private Wake wake;
     private boolean wakePending,resumed;
-    private ComponentName provider;
+    private boolean singleVoice;
     private void stopWake() {
         wakePending=false;
+        voiceGeneration=-1;
         if(wake!=null) {
             wake.stop();wake=null;
-            wakeToggle.setText("Hey Pocket");
+            wakeToggle.setText("Hey Pocket");talk.setText("Talk");
             controls();
         }
     }
     void wakePrompt() {line("Listening for your command...",GREEN);}
     void wakeEnded(String message,String command) {
+        boolean current=voiceGeneration==generation;
         stopWake();
+        if(message==null && !current) {line("Request changed. Try again.",DIM);return;}
         if(message!=null)line(message,DIM);
-        else if(hasWindowFocus() && entry.length()==0)submit(command);
+        else if(resumed && hasWindowFocus() && entry.length()==0)submit(command);
     }
     private void startWake() {
-        if(!hasWindowFocus() || !wakePending || entry.length()!=0)return;
+        if(!hasWindowFocus() || !wakePending)return;
+        if(entry.length()!=0) {stopWake();return;}
         wakePending=false;
         if(speech!=null)speech.stop();
-        wake=new Wake(this);wakeToggle.setText("Stop");
-        line("Listening. Say Hey Pocket, then your command.",GREEN);
-        wake.start(provider);
+        if(!resumed || generation!=voiceGeneration) {stopWake();return;}
+        wake=new Wake(this,singleVoice,this::wakePrompt,this::wakeEnded);
+        if(singleVoice)talk.setText("Stop");else wakeToggle.setText("Stop");
+        line(singleVoice?"Listening for one command.":"Listening. Say Hey Pocket, then your command.",GREEN);
+        wake.start();
     }
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
@@ -61,31 +66,26 @@ public final class Console extends Activity {
         if(wake!=null) {wakeEnded("Listening stopped.",null);return;}
         if(entry.length()!=0) {line("Send or clear your typed command first.",DIM);return;}
         if(speech!=null)speech.stop();
-        if(android.os.Build.VERSION.SDK_INT>=31 && android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
-            consent(null);return;
-        }
-        List<android.content.pm.ResolveInfo> apps=getPackageManager().queryIntentServices(
-            new Intent(android.speech.RecognitionService.SERVICE_INTERFACE),0);
-        List<ComponentName> services=new ArrayList<>();
-        for(android.content.pm.ResolveInfo info:apps)if(info.serviceInfo.exported && info.serviceInfo.enabled)
-            services.add(new ComponentName(info.serviceInfo.packageName,info.serviceInfo.name));
-        if(services.isEmpty()) {line("No recognition provider available. Tap Talk or type instead.",DIM);return;}
-        String[] choices=new String[services.size()];
-        for(int i=0;i<choices.length;i++)choices[i]=services.get(i).getPackageName();
-        new AlertDialog.Builder(this).setTitle("Choose a speech provider")
-            .setItems(choices,(d,i)->consent(services.get(i))).setNegativeButton("Cancel",null).show();
+        consent(false);
     }
-    private void consent(ComponentName service) {
-        provider=service;
-        String privacy=service==null?"On-device recognition. ":service.getPackageName()+
-            " receives nearby audio even before the phrase and may use the network. ";
-        new AlertDialog.Builder(this).setTitle("Listen for Hey Pocket?")
-            .setMessage(privacy+"Anyone nearby can speak. One foreground command only. Stops after eight attempts, two minutes or leaving. Say Hey Pocket, brief me.")
+    private void consent(boolean single) {
+        if(!LocalVoice.input(this)) {line("Offline DarkDroid voice unavailable. Type instead.",DIM);return;}
+        if(!LocalVoice.microphone(this)) {line("Allow microphone access for DarkDroid in its app settings, or type instead.",DIM);return;}
+        if(single && voiceConsent) {armVoice(true);return;}
+        new AlertDialog.Builder(this).setTitle(single?"Use offline voice commands?":"Listen for Hey Pocket?")
+            .setMessage(single?"DarkDroid processes one command on this phone. Tap Talk again to confirm a proposed action."
+                :"DarkDroid hears nearby audio before the phrase. Anyone nearby can speak. Listening stops after one command, eight attempts, two minutes or leaving.")
             .setNegativeButton("Cancel",null).setPositiveButton("Listen",(d,i)->{
-                if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0)
-                    requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},16);
-                else {wakePending=true;entry.post(this::startWake);}
+                if(single)voiceConsent=true;
+                armVoice(single);
             }).show();
+    }
+    private void armVoice(boolean single) {
+        singleVoice=single;
+        voiceGeneration=generation;
+        if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0)
+            requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},16);
+        else {wakePending=true;entry.post(this::startWake);}
     }
     private TextToSpeech speech;
     private boolean spoken,ready,voiceConsent;
@@ -408,8 +408,8 @@ public final class Console extends Activity {
             return;
         }
         if(code==16) {
-            if(results.length>0 && results[0]==0) {wakePending=true;entry.post(this::startWake);}
-            else line("Microphone access declined. Tap Talk or type instead.",DIM);
+            if(results.length>0 && results[0]==0) armVoice(singleVoice);
+            else {stopWake();line("Microphone access declined. Type instead.",DIM);}
         }
         if(code==13) {
             if(results.length==0 || results[0]!=0)Prompts.prefs(this).edit().remove("alerts").apply();
@@ -1484,6 +1484,7 @@ public final class Console extends Activity {
     }
     private void say(String s) {
         if(!resumed || wake!=null || !spoken || !ready || s.isEmpty() || isFinishing() || isDestroyed())return;
+        if(!LocalVoice.output(this)) {speechFailed();return;}
         String output=s.length()>420?"The result is long. Review it on screen.":s;
         if(speech.speak(output,TextToSpeech.QUEUE_FLUSH,null,"reply")==TextToSpeech.ERROR)
             speechFailed();
@@ -1492,15 +1493,16 @@ public final class Console extends Activity {
         ready=spoken=false;
         replyToggle.setText("Speak off");
         if(speech!=null) {speech.shutdown();speech=null;}
-        line("No offline English voice available. Check Android text-to-speech settings.",DIM);
+        line("Speak needs GrapheneOS as the only available speech engine and an offline English voice. Replies stay on screen.",DIM);
     }
     private void enableSpeech() {
+        if(!LocalVoice.output(this)) {speechFailed();return;}
         spoken=true;replyToggle.setText("Speak on");
         if(ready) {say(lastReply.isEmpty()?"Spoken replies on.":lastReply);return;}
         if(speech!=null)return;
         speech=new TextToSpeech(this,status->runOnUiThread(()->{
             if(isDestroyed() || speech==null)return;
-            if(status!=TextToSpeech.SUCCESS || speech.getVoices()==null) {speechFailed();return;}
+            if(!LocalVoice.output(this) || status!=TextToSpeech.SUCCESS || speech.getVoices()==null) {speechFailed();return;}
             for(android.speech.tts.Voice v:speech.getVoices()) {
                 if(v.getLocale().getLanguage().equals("en") && !v.isNetworkConnectionRequired()
                         && (v.getFeatures()==null || !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))
@@ -1509,38 +1511,24 @@ public final class Console extends Activity {
                 }
             }
             speechFailed();
-        }));
+        }),LocalVoice.OUTPUT);
     }
     private void toggleSpeech() {
         if(spoken) {
             if(speech!=null)speech.stop();
             spoken=false;replyToggle.setText("Speak off");return;
         }
+        if(!LocalVoice.output(this)) {speechFailed();return;}
         new AlertDialog.Builder(this).setTitle("Read replies aloud?")
-            .setMessage("Spoken replies may include private task names and results. Your Android speech engine receives the text. Pocket Lab selects an offline English voice for this session.")
+            .setMessage("Spoken replies may include private task names and results. GrapheneOS Speech Services reads the text with an offline English voice.")
             .setPositiveButton("Enable",(d,i)->enableSpeech()).setNegativeButton("Cancel",null).show();
     }
     private void listen() {
         stopExpert();
-        stopWake();
+        if(wake!=null || wakePending) {stopWake();return;}
         if(speech!=null)speech.stop();
         if(entry.length()>0) {line("Send or clear your typed command first.",DIM);return;}
-        if(!voiceConsent) {
-            new AlertDialog.Builder(this).setTitle("Use voice commands?")
-                .setMessage("Your speech app may use the network. Speak a request, then tap Talk again and say confirm to run it. To hear replies, turn on Speak.")
-                .setPositiveButton("Continue",(d,i)->{voiceConsent=true;listen();})
-                .setNegativeButton("Cancel",null).show();
-            return;
-        }
-        home=false; // Keep the visible reference stable while the speech provider is in front.
-        voiceGeneration=generation;
-        Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US")
-            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT,(shell.reviewing() || exchange.reviewing() || workflow.reviewing())?"Confirm or cancel":"Speak your command");
-        try {startActivityForResult(i,1);}
-        catch(ActivityNotFoundException | SecurityException e) {voiceGeneration=-1;line("Speech recognition unavailable. Type a command below.",DIM);}
+        consent(true);
     }
     @Override protected void onActivityResult(int code,int result,Intent data) {
         super.onActivityResult(code,result,data);
@@ -1580,16 +1568,6 @@ public final class Console extends Activity {
                 runOnUiThread(()->{if(!isDestroyed())line("Result saved.",DIM);});
             }).start();return;
         }
-        if(code!=1)return;
-        int requested=voiceGeneration;
-        voiceGeneration=-1;
-        if(result!=RESULT_OK || data==null || requested!=generation)return;
-        ArrayList<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if(words==null||words.isEmpty()||words.get(0)==null||words.get(0).trim().isEmpty()||words.get(0).length()>256) {
-            line("I didn't catch that. Try a shorter command.",DIM);return;
-        }
-        String recognized=words.get(0);
-        entry.post(()->{if(resumed && !isDestroyed() && generation==requested)submit(recognized);});
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -1604,18 +1582,16 @@ public final class Console extends Activity {
         stopExpert();stopWake();context.removeCallbacks(tick);history.removeCallbacks(liveClock);super.onPause();
     }
     @Override protected void onStop() {
-        if(voiceGeneration<0) {
-            suggestion=null;
-            if(workflow.active()) {
-                workflow.clear();entry.removeCallbacks(expireWorkflow);
-                line("Workflow closed. Start again.",DIM);
-            }
-            if(shell.forgetReference()) {line("Selection review closed. Start again.",DIM);controls();}
-            if(shell.dismissExpert())line("Expert suggestion closed. Ask again.",DIM);
-            if(exchange.waiting() || exchange.reviewing() || !exchange.next().isEmpty())
-                line("Review closed. Ask again to continue.",DIM);
-            exchange.clear();
+        suggestion=null;
+        if(workflow.active()) {
+            workflow.clear();entry.removeCallbacks(expireWorkflow);
+            line("Workflow closed. Start again.",DIM);
         }
+        if(shell.forgetReference()) {line("Selection review closed. Start again.",DIM);controls();}
+        if(shell.dismissExpert())line("Expert suggestion closed. Ask again.",DIM);
+        if(exchange.waiting() || exchange.reviewing() || !exchange.next().isEmpty())
+            line("Review closed. Ask again to continue.",DIM);
+        exchange.clear();
         if(pendingMemory!=null) {pendingMemory.dismiss();pendingMemory=null;}
         if(speech!=null)speech.stop();
         super.onStop();
