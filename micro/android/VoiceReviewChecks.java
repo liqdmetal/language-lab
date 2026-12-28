@@ -8,7 +8,7 @@ public final class VoiceReviewChecks {
         VoiceReview review=new VoiceReview();
         for(String text:new String[]{"No"," No thanks! ","Cancel.","Cancel that","please cancel","Never mind","Do not confirm","Don't run","stop","do not do it"})
             expect("cancel",review.decide(text));
-        for(String text:new String[]{"can some","so","yes?","confirm?","run again","no, confirm","don't cancel","yes but wait","reconfirm","confirm cancel","run workflow test","",null})
+        for(String text:new String[]{"can some","so","counsel","stock","dear","know","yes?","confirm?","run again","no, confirm","don't cancel","yes but wait","reconfirm","confirm cancel","run workflow test","",null})
             expect(null,review.decide(text));
         expect("confirm",review.decide("Confirm."));
         expect("yes",review.decide(" YES! "));

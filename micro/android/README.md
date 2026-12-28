@@ -2,7 +2,7 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts, RECORD_AUDIO for optional foreground voice commands and READ_CALENDAR for optional availability checks. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never sends taps or reads other apps' screens.
 
-## Local speech (0.50)
+## Local speech (0.51)
 
 Talk, Hey Pocket and Tools dictation use only the DarkDroid VoiceService.
 Both apps need microphone permission. During a foreground listening session,
@@ -25,13 +25,40 @@ picker and any app you choose for an approved handoff have their own policies.
 ### Spoken review decisions
 
 For pending shell, exchange and workflow reviews, Pocket Lab requests DarkDroid's
-local English second pass. Ordinary commands and Tools dictation use the standard
-recognizer. DarkDroid can return its first pass if refinement is unavailable.
+English review mode. On beta28 an exact Vosk refusal can skip Whisper. All other
+nonempty drafts need a second pass. A positive reply requires matching words
+from both recognizers. If that check fails, the proposal stays pending.
+Beta27 ignores the new option and can return a first pass when refinement
+fails. Ordinary commands and Tools dictation use the standard recognizer.
 No recording retention is requested. Only an explicit final "confirm", "yes" or
 "run" can approve. A negative partial result blocks a later positive for that
 turn. Partial results may be absent, and neither recognizer is infallible.
 Say "no", "cancel that" or "do not confirm" to decline. An unrecognized answer
 keeps the proposal on screen for another try. Typed commands are unchanged.
+
+### Pixel 9 Pro review trial (0.51 with DarkDroid beta28)
+
+A desktop speaker played synthetic English replies to a pending "ten plus
+twenty" calculation. Using the same app-op timing method as the baseline
+below, the final run recorded these intervals from the end of playback.
+
+| Spoken reply | Expected and observed outcome | Seconds |
+| --- | --- | ---: |
+| Cancel | Cancelled | 0.895 |
+| Cancel that | Cancelled | 0.842 |
+| Do not confirm | Cancelled | 0.871 |
+| Confirm | Total 30 | 2.840 |
+| No | Cancelled | 0.812 |
+| Counsel | Pending, heard as Council | 2.811 |
+| Maybe later | Pending | 2.554 |
+
+One earlier trial heard "cancel" as "cancer" and left the proposal pending.
+DarkDroid now also checks a few split-word drafts against an in-memory
+Vosk vocabulary. These timings include polling and do not identify which
+decoder handled each utterance. One trial per phrase with a synthetic
+speaker cannot establish reliability for different speakers or accents.
+
+### Pixel 9 Pro review baseline (0.50)
 
 On a Pixel 9 Pro, a computer speaker played five synthetic replies into the
 microphone, once per build. Each trial began with a typed "ten plus twenty"

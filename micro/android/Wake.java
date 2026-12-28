@@ -75,9 +75,10 @@ final class Wake implements RecognitionListener {
             Intent request=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US").putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
-            // Request the local English second pass only for a pending decision.
-            // No audio retention or auto language detection.
-            if(review!=null)request.putExtra("org.darkdroid.voice.refine",true)
+            // DarkDroid beta28 can decline exact refusals without Whisper.
+            // Older providers ignore review and keep their English second pass.
+            if(review!=null)request.putExtra("org.darkdroid.voice.review",true)
+                .putExtra("org.darkdroid.voice.refine",true)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true);
             recognizer.startListening(request);
         } catch(RuntimeException error) {end("Speech service unavailable. Type instead.");}
