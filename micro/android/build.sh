@@ -42,6 +42,7 @@ java -cp "$out/classes" lab.pocket.AgendaChecks
 java -cp "$out/classes" lab.pocket.AvailabilityChecks
 java -cp "$out/classes" lab.pocket.ProtectionChecks
 java -cp "$out/classes" lab.pocket.WorkStyleChecks
+java -cp "$out/classes" lab.pocket.VoiceReviewChecks
 mkdir -p "$out/eval"
 javac --release 8 -cp "$out/classes" -d "$out/eval" "$dir/tests/EvalExperts.java" "$dir/tests/SteeringBench.java" "$dir/tests/PhrasingChecks.java" "$dir/tests/ConceptChecks.java"
 java -cp "$out/classes:$out/eval" lab.pocket.PhrasingChecks

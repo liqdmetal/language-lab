@@ -216,7 +216,7 @@ public final class Main extends Activity {
         if(!pendingVoice || !hasWindowFocus())return;
         pendingVoice=false;
         if(revision!=voiceRevision || isDestroyed() || isFinishing())return;
-        dictation=new Wake(this,true,armed->toast("Listening for one request."),(message,text)->{
+        dictation=new Wake(this,true,null,armed->toast("Listening for one request."),(message,text)->{
             dictation=null;
             if(message!=null)toast(message);
             else if(hasWindowFocus() && revision==voiceRevision)query.setText(text);

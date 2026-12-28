@@ -2,7 +2,7 @@
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts, RECORD_AUDIO for optional foreground voice commands and READ_CALENDAR for optional availability checks. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never sends taps or reads other apps' screens.
 
-## Local speech (0.49)
+## Local speech (0.50)
 
 Talk, Hey Pocket and Tools dictation use only the DarkDroid VoiceService.
 Both apps need microphone permission. During a foreground listening session,
@@ -22,7 +22,32 @@ available. No system settings are changed.
 These checks apply to Pocket Lab's speech paths. Your keyboard, document
 picker and any app you choose for an approved handoff have their own policies.
 
-### Pixel 9 Pro voice smoke test
+### Spoken review decisions
+
+For pending shell, exchange and workflow reviews, Pocket Lab requests DarkDroid's
+local English second pass. Ordinary commands and Tools dictation use the standard
+recognizer. DarkDroid can return its first pass if refinement is unavailable.
+No recording retention is requested. Only an explicit final "confirm", "yes" or
+"run" can approve. A negative partial result blocks a later positive for that
+turn. Partial results may be absent, and neither recognizer is infallible.
+Say "no", "cancel that" or "do not confirm" to decline. An unrecognized answer
+keeps the proposal on screen for another try. Typed commands are unchanged.
+
+On a Pixel 9 Pro, a computer speaker played five synthetic replies into the
+microphone, once per build. Each trial began with a typed "ten plus twenty"
+and a fresh review. On 0.49 only "confirm" and "no" gave the intended outcome.
+"Cancel" was heard as "can some". "Cancel that" and "do not confirm" were
+transcribed correctly but unhandled. On 0.50 all five produced the intended
+outcome. An additional "maybe later" left the proposal pending.
+
+The median interval from the end of computer playback until Android's microphone
+app-op stopped reporting active was about 0.88 seconds on 0.49 and 2.89 seconds
+on 0.50. This includes polling and service overhead. It does not measure audio
+capture duration or time to a spoken response. The small test checks decisions,
+not general transcription accuracy. Run VoiceReviewChecks for deterministic
+negation, conflicting partials and retry tests.
+
+### Pixel 9 Pro voice smoke test (0.49)
 
 A separate computer speaker played synthetic English commands into the phone
 microphone. With **Speak** enabled, **Talk** captured "ten plus twenty" and

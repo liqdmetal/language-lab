@@ -18,6 +18,7 @@ final class Wake implements RecognitionListener {
     private final BiConsumer<String,String> done;
     private final Consumer<Boolean> prompt;
     private final boolean single;
+    private final VoiceReview review;
     private final Handler main=new Handler(Looper.getMainLooper());
     private SpeechRecognizer recognizer;
     // The framework brokers SpeechRecognizer through system_server. A direct
@@ -42,8 +43,8 @@ final class Wake implements RecognitionListener {
         Matcher m=PREFIX.matcher(text.trim());
         return !m.matches()?null:m.group(1)==null?"":m.group(1).trim();
     }
-    Wake(Activity host,boolean single,Consumer<Boolean> prompt,BiConsumer<String,String> done) {
-        this.host=host;this.single=single;this.prompt=prompt;this.done=done;
+    Wake(Activity host,boolean single,VoiceReview review,Consumer<Boolean> prompt,BiConsumer<String,String> done) {
+        this.host=host;this.single=single;this.review=review;this.prompt=prompt;this.done=done;
         armed=single;
     }
     void start() {
@@ -71,9 +72,14 @@ final class Wake implements RecognitionListener {
         if(recognizer==null)return;
         if(!LocalVoice.input(host) || !LocalVoice.microphone(host) || ++attempts>8 || !host.hasWindowFocus()) {end("Hands-free session ended.");return;}
         try {
-            recognizer.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            Intent request=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US").putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true));
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US").putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
+            // Request the local English second pass only for a pending decision.
+            // No audio retention or auto language detection.
+            if(review!=null)request.putExtra("org.darkdroid.voice.refine",true)
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true);
+            recognizer.startListening(request);
         } catch(RuntimeException error) {end("Speech service unavailable. Type instead.");}
     }
     void stop() {
@@ -111,6 +117,10 @@ final class Wake implements RecognitionListener {
     @Override public void onRmsChanged(float rms) {}
     @Override public void onBufferReceived(byte[] data) {}
     @Override public void onEndOfSpeech() {}
-    @Override public void onPartialResults(Bundle b) {}
+    @Override public void onPartialResults(Bundle b) {
+        if(recognizer==null || review==null || b==null)return;
+        ArrayList<String> words=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        if(words!=null && !words.isEmpty())review.partial(words.get(0));
+    }
     @Override public void onEvent(int code,Bundle b) {}
 }

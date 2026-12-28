@@ -15,7 +15,10 @@ assert not manifest.findall("queries/intent")
 sources = {p.name: p.read_text(encoding="utf-8") for p in root.glob("*.java")}
 all_code = "".join(sources.values())
 assert all_code.count("ACTION_RECOGNIZE_SPEECH") == 1
-assert "recognizer.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)" in sources["Wake.java"]
+assert "Intent request=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)" in sources["Wake.java"]
+assert "recognizer.startListening(request)" in sources["Wake.java"]
+assert 'if(review!=null)request.putExtra("org.darkdroid.voice.refine",true)' in sources["Wake.java"]
+assert "org.darkdroid.voice.keep" not in all_code
 assert all_code.count("createSpeechRecognizer(") == 1
 assert "createSpeechRecognizer(host,LocalVoice.MIC)" in sources["Wake.java"]
 assert "setComponent(LocalVoice.MIC)" in sources["Wake.java"]

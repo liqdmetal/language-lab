@@ -28,7 +28,22 @@ public final class Console extends Activity {
     private Wake wake;
     private boolean wakePending,resumed;
     private boolean singleVoice,voiceTurn;
+    private VoiceReview voiceReview;
+    private TextView voiceStatus;
+    private boolean pendingDecision() {
+        return shell.reviewing() || exchange.reviewing() || workflow.reviewing();
+    }
+    private void voiceMessage(String message,int color) {
+        if(!pendingDecision()) {line(message,color);return;}
+        // Keep the actual proposal visible until the user accepts or declines.
+        if(voiceStatus!=null)history.removeView(voiceStatus);
+        voiceStatus=text(message,color,17);
+        voiceStatus.setPadding(0,0,0,dp(12));
+        history.addView(voiceStatus,0);
+        scroll.scrollTo(0,0);
+    }
     private void stopWake() {
+        voiceReview=null;
         wakePending=false;
         voiceGeneration=-1;
         if(wake!=null) {
@@ -38,14 +53,25 @@ public final class Console extends Activity {
         }
     }
     private void wakePrompt(boolean armed) {
-        line(armed?"Listening for your command...":"Listening. Say Hey Pocket, then your command.",GREEN);
+        voiceMessage(armed?"Listening for your command...":"Listening. Say Hey Pocket, then your command.",GREEN);
     }
     void wakeEnded(String message,String command) {
-        boolean current=voiceGeneration==generation;
+        VoiceReview review=voiceReview;
+        boolean current=voiceGeneration==generation && (review!=null)==pendingDecision();
         stopWake();
         if(message==null && !current) {line("Request changed. Try again.",DIM);return;}
-        if(message!=null)line(message,DIM);
+        if(message!=null)voiceMessage(message,DIM);
         else if(resumed && hasWindowFocus() && entry.length()==0) {
+            if(review!=null) {
+                String decision=review.decide(command);
+                if(decision==null) {
+                    String retry="Nothing ran. Say confirm or no.";
+                    voiceMessage("Heard: "+command+"\n"+retry,DIM);
+                    say(retry);
+                    return;
+                }
+                command=decision;
+            }
             voiceTurn=true;
             try {submit(command);} finally {voiceTurn=false;}
         }
@@ -56,9 +82,10 @@ public final class Console extends Activity {
         wakePending=false;
         if(speech!=null)speech.stop();
         if(!resumed || generation!=voiceGeneration) {stopWake();return;}
-        wake=new Wake(this,singleVoice,this::wakePrompt,this::wakeEnded);
+        voiceReview=pendingDecision()?new VoiceReview():null;
+        wake=new Wake(this,singleVoice,voiceReview,this::wakePrompt,this::wakeEnded);
         if(singleVoice)talk.setText("Stop");else wakeToggle.setText("Stop");
-        line("Starting DarkDroid...",DIM);
+        voiceMessage("Starting DarkDroid...",DIM);
         wake.start();
     }
     @Override public void onWindowFocusChanged(boolean focused) {
@@ -1114,6 +1141,7 @@ public final class Console extends Activity {
         focusScreen=false;
         history.removeCallbacks(liveClock);
         shortcut=null;shortcutTitle=null;
+        voiceStatus=null;
         history.removeAllViews();
         if(!heading.isEmpty()) {
             TextView title=text(heading,GREEN,16);
