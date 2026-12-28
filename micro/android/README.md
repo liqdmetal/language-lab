@@ -1,10 +1,13 @@
-# Pocket Lab
+# DarkPocket toolset
 
 Native Android debug application, API 26 and above. The manifest requests SET_ALARM for Clock timers, RECEIVE_BOOT_COMPLETED to restore prompts, POST_NOTIFICATIONS for optional phone alerts, RECORD_AUDIO for optional foreground voice commands and READ_CALENDAR for optional availability checks. It has no network client, telemetry or model download. The launcher shows a single full-screen reply with Talk and a text field. It never sends taps or reads other apps' screens.
 
-## Local speech (0.51)
+## Local speech (0.52)
 
-Talk, Hey Pocket and Tools dictation use only the DarkDroid VoiceService.
+DarkPocket is the launcher. DarkPocket Voice is its companion recognizer.
+The original Android package names are preserved for in-place updates.
+Tap **Hey Pocket** and say "Hey DarkPocket" or "Hey Pocket" followed by a command.
+Talk, Hey Pocket and Tools dictation use only the local DarkDroid VoiceService.
 Both apps need microphone permission. During a foreground listening session,
 Pocket Lab binds directly to DarkDroid so it can verify the caller and use its
 while-in-use microphone permission. Wait for **Listening** before speaking.
@@ -640,7 +643,7 @@ python3 micro/android/tests/phrases.py
 Run `python3 micro/android/tests/files.py` after the build with openpyxl installed to verify 11 generated XLSX fixtures. This compiles the test helper outside the APK.
 
 For a local test alongside an existing install, set `POCKET_SIDE_BY_SIDE=1`.
-This builds **Pocket Lab Local** with the package ID `lab.pocket.local`.
+This builds **DarkPocket** with the package ID `lab.pocket.local`.
 It has separate storage, permissions and model imports. It cannot change the
 speech behavior of a previously installed version. Keep the signing key outside
 the repository to update the same local install later.

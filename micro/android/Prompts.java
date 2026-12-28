@@ -76,7 +76,7 @@ public final class Prompts extends BroadcastReceiver {
             PendingIntent open=PendingIntent.getActivity(c,ID,new Intent(c,Console.class).setAction(OPEN)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE);
             Notification n=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_popup_reminder)
-                .setContentTitle("Pocket Lab").setContentText("A reminder is ready for review.")
+                .setContentTitle("DarkPocket").setContentText("A reminder is ready for review.")
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open)
                 .setTimeoutAfter(latest+Schedule.LIFE-now).setAutoCancel(true).build();
             try {nm.notify(ID,n);edit.putLong("posted",latest);}

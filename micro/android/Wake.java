@@ -22,7 +22,7 @@ final class Wake implements RecognitionListener {
     private final Handler main=new Handler(Looper.getMainLooper());
     private SpeechRecognizer recognizer;
     // The framework brokers SpeechRecognizer through system_server. A direct
-    // foreground binding lets DarkDroid see this caller for its permission
+    // foreground binding lets DarkPocket Voice see this caller for its permission
     // check. Only SpeechRecognizer starts audio capture.
     private boolean bound;
     private final ServiceConnection connection=new ServiceConnection() {
@@ -37,7 +37,7 @@ final class Wake implements RecognitionListener {
     };
     private boolean armed;
     private int attempts;
-    private static final Pattern PREFIX=Pattern.compile("(?i)^hey pocket[,.!?]*(?:\\s+(.+))?$");
+    private static final Pattern PREFIX=Pattern.compile("(?i)^hey (?:dark *)?pocket[,.!?]*(?:\\s+(.+))?$");
     static String command(String text) {
         if(text==null || text.length()>280)return null;
         Matcher m=PREFIX.matcher(text.trim());
@@ -49,15 +49,15 @@ final class Wake implements RecognitionListener {
     }
     void start() {
         try {
-            if(!LocalVoice.input(host)) {end("Offline DarkDroid voice unavailable. Type instead.");return;}
-            if(!LocalVoice.microphone(host)) {end("DarkDroid needs microphone access. Enable it in its app settings or type instead.");return;}
+            if(!LocalVoice.input(host)) {end("DarkPocket Voice unavailable. Type instead.");return;}
+            if(!LocalVoice.microphone(host)) {end("DarkPocket Voice needs microphone access. Enable it in its app settings or type instead.");return;}
             Intent local=new Intent(RecognitionService.SERVICE_INTERFACE).setComponent(LocalVoice.MIC);
             // While this activity is visible the approved service also needs
             // foreground eligibility for its own while-in-use mic permission.
             int flags=Context.BIND_AUTO_CREATE;
             if(Build.VERSION.SDK_INT>=30)flags|=Context.BIND_INCLUDE_CAPABILITIES;
             bound=host.bindService(local,connection,flags);
-            if(!bound) {end("DarkDroid is unavailable. Type instead.");return;}
+            if(!bound) {end("DarkPocket Voice is unavailable. Type instead.");return;}
             main.postDelayed(()->end("Listening ended."),single?30000:120000);
         } catch(RuntimeException error) {end("Speech service unavailable. Type instead.");}
     }
@@ -75,7 +75,7 @@ final class Wake implements RecognitionListener {
             Intent request=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US").putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
-            // DarkDroid beta28 can decline exact refusals without Whisper.
+            // DarkPocket Voice beta28 can decline exact refusals without Whisper.
             // Older providers ignore review and keep their English second pass.
             if(review!=null)request.putExtra("org.darkdroid.voice.review",true)
                 .putExtra("org.darkdroid.voice.refine",true)
@@ -105,7 +105,7 @@ final class Wake implements RecognitionListener {
     @Override public void onError(int code) {
         if(recognizer==null)return;
         if(code==SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-            end("Check microphone access for Pocket Lab and DarkDroid.");return;
+            end("Check microphone access for DarkPocket and DarkPocket Voice.");return;
         }
         if(!armed && (code==SpeechRecognizer.ERROR_NO_MATCH || code==SpeechRecognizer.ERROR_SPEECH_TIMEOUT))
             main.postDelayed(this::begin,500);

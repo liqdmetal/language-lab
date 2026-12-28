@@ -91,7 +91,6 @@ manifest=$dir/AndroidManifest.xml
 if [ "${POCKET_SIDE_BY_SIDE:-0}" = 1 ]; then
     sed -e 's/package="lab.pocket"/package="lab.pocket.local"/' \
         -e 's/android:name="\./android:name="lab.pocket./g' \
-        -e 's/android:label="Pocket Lab"/android:label="Pocket Lab Local"/' \
         "$manifest" >"$out/AndroidManifest.xml"
     manifest=$out/AndroidManifest.xml
 fi

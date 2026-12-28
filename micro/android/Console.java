@@ -85,7 +85,7 @@ public final class Console extends Activity {
         voiceReview=pendingDecision()?new VoiceReview():null;
         wake=new Wake(this,singleVoice,voiceReview,this::wakePrompt,this::wakeEnded);
         if(singleVoice)talk.setText("Stop");else wakeToggle.setText("Stop");
-        voiceMessage("Starting DarkDroid...",DIM);
+        voiceMessage("Starting DarkPocket Voice...",DIM);
         wake.start();
     }
     @Override public void onWindowFocusChanged(boolean focused) {
@@ -101,12 +101,12 @@ public final class Console extends Activity {
         consent(false);
     }
     private void consent(boolean single) {
-        if(!LocalVoice.input(this)) {line("Offline DarkDroid voice unavailable. Type instead.",DIM);return;}
-        if(!LocalVoice.microphone(this)) {line("Allow microphone access for DarkDroid in its app settings, or type instead.",DIM);return;}
+        if(!LocalVoice.input(this)) {line("DarkPocket Voice unavailable. Type instead.",DIM);return;}
+        if(!LocalVoice.microphone(this)) {line("Allow microphone access for DarkPocket Voice in its app settings, or type instead.",DIM);return;}
         if(single && voiceConsent) {armVoice(true);return;}
         new AlertDialog.Builder(this).setTitle(single?"Use offline voice commands?":"Listen for Hey Pocket?")
-            .setMessage(single?"DarkDroid processes one command on this phone. Tap Talk again to confirm a proposed action."
-                :"DarkDroid hears nearby audio before the phrase. Anyone nearby can speak. Listening stops after one command, eight attempts, two minutes or leaving.")
+            .setMessage(single?"DarkPocket Voice processes one command on this phone. Tap Talk again to confirm a proposed action."
+                :"DarkPocket Voice hears nearby audio before the phrase. Anyone nearby can speak. Listening stops after one command, eight attempts, two minutes or leaving.")
             .setNegativeButton("Cancel",null).setPositiveButton("Listen",(d,i)->{
                 if(single)voiceConsent=true;
                 armVoice(single);
@@ -463,7 +463,7 @@ public final class Console extends Activity {
                 reviewPrompt(new AlertDialog.Builder(this).setTitle("Schedules").setMessage(list).setPositiveButton("Close",null));
             } else if(q.equals("enable alerts") || q.equals("disable alerts")) {
                 boolean enable=q.startsWith("enable");
-                askChange(enable?"Allow generic phone notifications for routine reviews? Android may delay delivery. No routine will run automatically.":"Keep prompts inside Pocket Lab only?",()->alerts(enable));
+                askChange(enable?"Allow generic phone notifications for routine reviews? Android may delay delivery. No routine will run automatically.":"Keep prompts inside DarkPocket only?",()->alerts(enable));
             } else if(q.startsWith("prefer reminders at ")) {
                 String time=Schedule.clock(q.substring("prefer reminders at ".length())).toString();
                 askChange("Use "+time+" for new schedules without a time? Existing times stay unchanged.",()->{
@@ -759,7 +759,7 @@ public final class Console extends Activity {
     private void homeScreen() {
         if(!workStyle().allowsSuggestions(java.time.LocalTime.now())) {
             suggestion=null;offered=null;lastReply="";
-            show("Pocket Lab","What can I help with?",INK);
+            show("DarkPocket","What can I help with?",INK);
             home=true;return;
         }
         if(Suggestion.enabled(assistance().getAll(),java.time.LocalDate.now()) && offer(true,0))return;
@@ -1650,7 +1650,10 @@ public final class Console extends Activity {
                 dp(16)+i.getSystemWindowInsetRight(),dp(12)+i.getSystemWindowInsetBottom());return i;
         });
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
-        cell(bar,text("Pocket Lab",INK,17),1);
+        ImageView mark=new ImageView(this);
+        mark.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        bar.addView(mark,new LinearLayout.LayoutParams(dp(32),dp(32)));
+        cell(bar,text("DarkPocket",INK,17),1);
         replyToggle=button("Speak off",false,v->toggleSpeech());cell(bar,replyToggle,0);
         cell(bar,button("Tools",false,v->startActivity(new Intent(this,Main.class))),0);
         root.addView(bar);

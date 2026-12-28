@@ -197,10 +197,10 @@ public final class Main extends Activity {
     private void voice() {
         dismissKeyboard();
         if(dictation!=null) {stopDictation();return;}
-        if(!LocalVoice.input(this)) {toast("Offline DarkDroid voice unavailable. Type instead.");return;}
-        if(!LocalVoice.microphone(this)) {toast("Allow microphone access for DarkDroid in its app settings or type instead.");return;}
+        if(!LocalVoice.input(this)) {toast("DarkPocket Voice unavailable. Type instead.");return;}
+        if(!LocalVoice.microphone(this)) {toast("Allow microphone access for DarkPocket Voice in its app settings or type instead.");return;}
         new AlertDialog.Builder(this).setTitle("Dictate a request?")
-            .setMessage("DarkDroid processes one request on this phone. Review the text before approving.")
+            .setMessage("DarkPocket Voice processes one request on this phone. Review the text before approving.")
             .setNegativeButton("Cancel",null).setPositiveButton("Dictate",(dialog,index)->{
                 if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0)
                     requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},16);
@@ -385,7 +385,7 @@ public final class Main extends Activity {
         LinearLayout main=column(); main.setPadding(dp(20),dp(18),dp(20),dp(28));
         main.setFocusableInTouchMode(true); scroll.addView(main);
         LinearLayout head=new LinearLayout(this); head.setGravity(Gravity.CENTER_VERTICAL);
-        cell(head,label("Pocket Lab",28,INK,true),0);
+        cell(head,label("DarkPocket",28,INK,true),0);
         TextView badge=label("●  Offline",13,INK,true); badge.setBackground(box(LIME,24,0));
         badge.setPadding(dp(13),dp(7),dp(13),dp(7)); head.addView(badge); add(main,head,0);
         add(main,label("Private, read-only calculations",15,MUTE,false),3);
