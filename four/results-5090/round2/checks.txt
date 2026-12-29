@@ -1,0 +1,25 @@
+out/big.q8_cuda.orig: ok outputs 12288 max_rel_err 6.184e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/big.q8_mojo.port: ok outputs 12288 max_rel_err 6.184e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/big.q8_cuda.r4w1l0d1: ok outputs 12288 max_rel_err 6.184e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/big.q8_mojo.r4w1l0d1: ok outputs 12288 max_rel_err 6.184e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+big r4w1l0d1 all four SHA256 9581758cb2ca3355a0f9d134bb7e000c4ce87b5d7afae014dda4289f51f14b8b
+out/moe.q8_cuda.orig: ok outputs 12800 max_rel_err 7.473e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/moe.q8_mojo.port: ok outputs 12800 max_rel_err 7.473e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/moe.q8_cuda.r2w1l0d1: ok outputs 12800 max_rel_err 7.473e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/moe.q8_mojo.r2w1l0d1: ok outputs 12800 max_rel_err 7.473e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+moe r2w1l0d1 all four SHA256 7186e6245f3bb1a8475fff84c45a3df82435bc17fe5c491dcf24b8f378180d4a
+out/cached.q8_cuda.orig: ok outputs 2048 max_rel_err 7.252e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/cached.q8_mojo.port: ok outputs 2048 max_rel_err 7.252e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/cached.q8_cuda.r2w1l0d2: ok outputs 2048 max_rel_err 7.252e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/cached.q8_mojo.r2w1l0d2: ok outputs 2048 max_rel_err 7.252e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+cached r2w1l0d2 all four SHA256 c1b33b17dfd06b9e38f9e10976feab73fd7c8ebe5e81499143b880c433e16fec
+out/huge.q8_cuda.orig: ok outputs 49152 max_rel_err 7.623e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/huge.q8_mojo.port: ok outputs 49152 max_rel_err 7.623e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/huge.q8_cuda.r1w4l0d2: ok outputs 49152 max_rel_err 7.623e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/huge.q8_mojo.r1w4l0d2: ok outputs 49152 max_rel_err 7.623e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+huge r1w4l0d2 all four SHA256 1d324f13cd7d61df4f23372aaa2464b414564a2ff78877f54f8e3fbb38638c52
+out/moehuge.q8_cuda.orig: ok outputs 76800 max_rel_err 1.154e-07 (tol 9.537e-07) bits differing from fp32 replay 0
+out/moehuge.q8_mojo.port: ok outputs 76800 max_rel_err 1.154e-07 (tol 9.537e-07) bits differing from fp32 replay 0
+out/moehuge.q8_cuda.r1w1l1d1: ok outputs 76800 max_rel_err 1.154e-07 (tol 9.537e-07) bits differing from fp32 replay 0
+out/moehuge.q8_mojo.r1w1l1d1: ok outputs 76800 max_rel_err 1.154e-07 (tol 9.537e-07) bits differing from fp32 replay 0
+moehuge r1w1l1d1 all four SHA256 2b8dd0919e10a22a819eeedd9c3e11e7f176497be8b16d4ae297edb429be7f0c

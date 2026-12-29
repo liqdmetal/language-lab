@@ -1,0 +1,590 @@
+[
+  {
+    "name": "square",
+    "shape_mnk": [
+      2048,
+      2048,
+      2048
+    ],
+    "original": {
+      "config": {
+        "bm": 64,
+        "bn": 64,
+        "bk": 32,
+        "threads": 128,
+        "stages": 3
+      },
+      "parity": {
+        "max_abs_diff": 0.0,
+        "exact_match_torch_ref": true
+      }
+    },
+    "screening": [
+      {
+        "config": {
+          "bm": 128,
+          "bn": 128,
+          "bk": 32,
+          "threads": 256,
+          "stages": 3
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 99.5248019695282,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 128,
+          "bn": 128,
+          "bk": 64,
+          "threads": 256,
+          "stages": 3
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 96.55680060386658,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 128,
+          "bn": 128,
+          "bk": 64,
+          "threads": 256,
+          "stages": 4
+        },
+        "status": "error",
+        "error": "InternalError"
+      },
+      {
+        "config": {
+          "bm": 128,
+          "bn": 64,
+          "bk": 64,
+          "threads": 128,
+          "stages": 4
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 106.08960390090942,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 128,
+          "bk": 64,
+          "threads": 128,
+          "stages": 4
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 105.7744026184082,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 128,
+          "bn": 256,
+          "bk": 64,
+          "threads": 256,
+          "stages": 3
+        },
+        "status": "error",
+        "error": "InternalError"
+      },
+      {
+        "config": {
+          "bm": 256,
+          "bn": 128,
+          "bk": 64,
+          "threads": 256,
+          "stages": 3
+        },
+        "status": "error",
+        "error": "InternalError"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 64,
+          "bk": 64,
+          "threads": 128,
+          "stages": 4
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 103.16319465637207,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 128,
+          "bk": 32,
+          "threads": 128,
+          "stages": 4
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 114.56639766693115,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 128,
+          "bk": 32,
+          "threads": 128,
+          "stages": 3
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 117.00639724731445,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 256,
+          "bk": 32,
+          "threads": 256,
+          "stages": 3
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 97.48640060424805,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 256,
+          "bk": 64,
+          "threads": 256,
+          "stages": 4
+        },
+        "status": "error",
+        "error": "InternalError"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 128,
+          "bk": 64,
+          "threads": 256,
+          "stages": 4
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 96.30399942398071,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 64,
+          "bk": 32,
+          "threads": 128,
+          "stages": 4
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 112.6304030418396,
+        "status": "ok"
+      }
+    ],
+    "validation": {
+      "configs": {
+        "torch": null,
+        "tuned": {
+          "bm": 64,
+          "bn": 128,
+          "bk": 64,
+          "threads": 256,
+          "stages": 4
+        },
+        "original": {
+          "bm": 64,
+          "bn": 64,
+          "bk": 32,
+          "threads": 128,
+          "stages": 3
+        }
+      },
+      "parity": {
+        "tuned": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "original": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        }
+      },
+      "us_samples": {
+        "torch": [
+          95.96416473388672,
+          96.46656036376953,
+          96.29695892333984,
+          96.3212776184082,
+          96.28031730651855,
+          96.30208015441895,
+          96.2662410736084,
+          96.31104469299316,
+          96.30656242370605
+        ],
+        "tuned": [
+          96.31232261657715,
+          96.21952056884766,
+          96.5715217590332,
+          96.52031898498535,
+          96.51583671569824,
+          96.54208183288574,
+          96.5715217590332,
+          96.46464347839355,
+          96.53247833251953
+        ],
+        "original": [
+          114.51583862304688,
+          115.04256248474121,
+          115.01567840576172,
+          114.94527816772461,
+          114.89983558654785,
+          114.93311882019043,
+          114.94144439697266,
+          114.90559577941895,
+          114.92992401123047
+        ]
+      },
+      "median_us": {
+        "torch": 96.30208015441895,
+        "tuned": 96.52031898498535,
+        "original": 114.93311882019043
+      },
+      "ratio_tuned_over_torch": 1.0022661902029164,
+      "tflops": {
+        "torch": 178.3956188324524,
+        "tuned": 177.9922545290437,
+        "original": 149.47709903250265
+      },
+      "ratio_tuned_over_original": 0.8397955260919059
+    },
+    "selected": {
+      "bm": 64,
+      "bn": 128,
+      "bk": 64,
+      "threads": 256,
+      "stages": 4
+    }
+  },
+  {
+    "name": "thin",
+    "shape_mnk": [
+      64,
+      12288,
+      4096
+    ],
+    "original": {
+      "config": {
+        "bm": 64,
+        "bn": 64,
+        "bk": 32,
+        "threads": 128,
+        "stages": 3
+      },
+      "parity": {
+        "max_abs_diff": 0.0,
+        "exact_match_torch_ref": true
+      }
+    },
+    "screening": [
+      {
+        "config": {
+          "bm": 128,
+          "bn": 128,
+          "bk": 32,
+          "threads": 256,
+          "stages": 3
+        },
+        "status": "error",
+        "error": "InternalError"
+      },
+      {
+        "config": {
+          "bm": 128,
+          "bn": 128,
+          "bk": 64,
+          "threads": 256,
+          "stages": 3
+        },
+        "status": "error",
+        "error": "InternalError"
+      },
+      {
+        "config": {
+          "bm": 128,
+          "bn": 128,
+          "bk": 64,
+          "threads": 256,
+          "stages": 4
+        },
+        "status": "error",
+        "error": "InternalError"
+      },
+      {
+        "config": {
+          "bm": 128,
+          "bn": 64,
+          "bk": 64,
+          "threads": 128,
+          "stages": 4
+        },
+        "status": "error",
+        "error": "InternalError"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 128,
+          "bk": 64,
+          "threads": 128,
+          "stages": 4
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 53.52960228919983,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 128,
+          "bn": 256,
+          "bk": 64,
+          "threads": 256,
+          "stages": 3
+        },
+        "status": "error",
+        "error": "InternalError"
+      },
+      {
+        "config": {
+          "bm": 256,
+          "bn": 128,
+          "bk": 64,
+          "threads": 256,
+          "stages": 3
+        },
+        "status": "error",
+        "error": "InternalError"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 64,
+          "bk": 64,
+          "threads": 128,
+          "stages": 4
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 59.10239815711975,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 128,
+          "bk": 32,
+          "threads": 128,
+          "stages": 4
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 57.900798320770264,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 128,
+          "bk": 32,
+          "threads": 128,
+          "stages": 3
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 59.40160155296326,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 256,
+          "bk": 32,
+          "threads": 256,
+          "stages": 3
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 94.33119893074036,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 256,
+          "bk": 64,
+          "threads": 256,
+          "stages": 4
+        },
+        "status": "error",
+        "error": "InternalError"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 128,
+          "bk": 64,
+          "threads": 256,
+          "stages": 4
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 48.657599091529846,
+        "status": "ok"
+      },
+      {
+        "config": {
+          "bm": 64,
+          "bn": 64,
+          "bk": 32,
+          "threads": 128,
+          "stages": 4
+        },
+        "parity": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "screen_median_us": 65.46720266342163,
+        "status": "ok"
+      }
+    ],
+    "validation": {
+      "configs": {
+        "torch": null,
+        "tuned": {
+          "bm": 64,
+          "bn": 128,
+          "bk": 64,
+          "threads": 256,
+          "stages": 4
+        },
+        "original": {
+          "bm": 64,
+          "bn": 64,
+          "bk": 32,
+          "threads": 128,
+          "stages": 3
+        }
+      },
+      "parity": {
+        "tuned": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        },
+        "original": {
+          "max_abs_diff": 0.0,
+          "exact_match_torch_ref": true
+        }
+      },
+      "us_samples": {
+        "torch": [
+          48.86528015136719,
+          49.50592041015625,
+          49.15840148925781,
+          49.06239986419678,
+          49.13919925689697,
+          49.059200286865234,
+          49.032959938049316,
+          49.10208225250244,
+          49.069437980651855
+        ],
+        "tuned": [
+          49.05407905578613,
+          48.89279842376709,
+          49.073920249938965,
+          49.08544063568115,
+          48.702077865600586,
+          49.05280113220215,
+          49.05344009399414,
+          48.70783805847168,
+          49.09759998321533
+        ],
+        "original": [
+          67.33312129974365,
+          67.43167877197266,
+          67.82847881317139,
+          67.3145580291748,
+          67.34528064727783,
+          67.76127815246582,
+          67.31840133666992,
+          67.30815887451172,
+          67.79071807861328
+        ]
+      },
+      "median_us": {
+        "torch": 49.069437980651855,
+        "tuned": 49.05344009399414,
+        "original": 67.34528064727783
+      },
+      "ratio_tuned_over_torch": 0.9996739745284219,
+      "tflops": {
+        "torch": 131.2925358252578,
+        "tuned": 131.3353544961423,
+        "original": 95.66299051811006
+      },
+      "ratio_tuned_over_original": 0.7283871953984786
+    },
+    "selected": {
+      "bm": 64,
+      "bn": 128,
+      "bk": 64,
+      "threads": 256,
+      "stages": 4
+    }
+  }
+]
