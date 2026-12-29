@@ -1,0 +1,42 @@
+{
+  "version": "0.6",
+  "device": "Pixel 9 Pro",
+  "apk_bytes": 45526,
+  "apk_sha256": "61bdf6ffc99dffa3d14a8b7a8e4b1940ba5c6f00d59fa626e965504aff2aa7e0",
+  "protocol": "One ADB approval per action in a warm app on the built-in examples. Milliseconds from ACTION_UP to pre-draw, excluding review, launch and display scanout.",
+  "target_ms": 200,
+  "actions": [
+    "Weekly dates",
+    "Category totals",
+    "Recurring",
+    "Duplicate lines",
+    "Extract dates",
+    "Weekdays",
+    "Find: first",
+    "Days between",
+    "Due day"
+  ],
+  "release_to_predraw_ms": [
+    18,
+    22,
+    16,
+    20,
+    14,
+    29,
+    42,
+    15,
+    31
+  ],
+  "observed": [
+    "2028-02-28\n2028-03-06\n2028-03-13",
+    "music 25.00\nfood 23.40",
+    "music 12.50",
+    "Second note",
+    "2026-12-12",
+    "10",
+    "First note 2026-12-12",
+    "14",
+    "Monday"
+  ],
+  "suggestion": "weekdys offered Weekdays. Selecting it opened review, then separate approval produced 10."
+}

@@ -1,0 +1,82 @@
+[
+ [
+  "Sum rows 4 through 9.",
+  [
+   "sum",
+   4,
+   6
+  ]
+ ],
+ [
+  "Mean of rows 2 to 4.",
+  [
+   "mean",
+   2,
+   3
+  ]
+ ],
+ [
+  "Average the first 6 rows.",
+  [
+   "mean",
+   1,
+   6
+  ]
+ ],
+ [
+  "Total the last 5 rows.",
+  [
+   "sum",
+   8,
+   5
+  ]
+ ],
+ [
+  "Average row 11 only.",
+  [
+   "mean",
+   11,
+   1
+  ]
+ ],
+ [
+  "Add up rows 6 to 12.",
+  [
+   "sum",
+   6,
+   7
+  ]
+ ],
+ [
+  "Mean of all 12 rows.",
+  [
+   "mean",
+   1,
+   12
+  ]
+ ],
+ [
+  "Starting at row 5, sum 4 rows.",
+  [
+   "sum",
+   5,
+   4
+  ]
+ ],
+ [
+  "Sum rows 8 through 2.",
+  null
+ ],
+ [
+  "Overwrite row 3 with 15.",
+  null
+ ],
+ [
+  "Find the average.",
+  null
+ ],
+ [
+  "Average rows 1 through 13.",
+  null
+ ]
+]

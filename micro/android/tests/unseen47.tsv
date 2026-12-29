@@ -1,0 +1,38 @@
+1	Sum	sum all the amounts
+1	Sum	add up those numbers
+1	Sum	what's the total of all the figures
+1	Sum	total up every single value
+1	Average	find the average of all the prices
+1	Average	what's the mean of those costs
+1	Average	average out all the listed prices
+1	Average	get me the average cost
+1	Maximum	what's the biggest number there
+1	Maximum	find the highest value in the list
+1	Maximum	tell me the maximum amount
+1	Maximum	give me the top number
+4	Count words	count all the words in that text
+4	Count words	how many words are there in the passage
+4	Count words	tally up every word in the message
+4	Count words	count the words in this string
+5	Weekdays	how many weekdays are between those two dates
+5	Weekdays	figure out the weekday count between the dates
+5	-	count the workdays between the given dates
+5	-	how many business days are there between them
+6	Category totals	total up each category's spending
+6	Category totals	sum the costs for every category
+6	Category totals	what's the total in each spending category
+6	Category totals	add up all the category costs
+1	-	can you tell me the difference between the numbers
+6	-	what's the percentage of each category
+1	Minimum	find the lowest number in the list
+1	-	can you sort the numbers for me
+4	-	how many words are in each sentence
+4	-	count the words excluding the stop words
+4	-	can you remove duplicates from the list
+1	Median	what's the median of these numbers
+6	Category totals	can you show me the breakdown by category
+4	Count words	how many total words are there in the text
+5	-	can you check if the dates are valid
+5	-	can you calculate the time difference between the dates
+1	-	can you format the numbers in currency
+1	-	can you convert the numbers to words

@@ -1,0 +1,109 @@
+{
+  "training_sha256": "6023cd61030171f3478e6d0dd5c45ee1661802db1411834a360d704d7d429f26",
+  "trees": {
+    "browser": {
+      "no": {
+        "no": {
+          "no": {
+            "label": "NONE",
+            "support": 6
+          },
+          "word": "links",
+          "yes": {
+            "label": "LINKS",
+            "support": 4
+          }
+        },
+        "word": "hyperlinks",
+        "yes": {
+          "label": "LINKS",
+          "support": 4
+        }
+      },
+      "word": "buttons",
+      "yes": {
+        "label": "BUTTONS",
+        "support": 6
+      }
+    },
+    "phone": {
+      "no": {
+        "no": {
+          "no": {
+            "no": {
+              "label": "NONE",
+              "support": 5
+            },
+            "word": "inactive",
+            "yes": {
+              "label": "DISABLED",
+              "support": 4
+            }
+          },
+          "word": "disabled",
+          "yes": {
+            "label": "DISABLED",
+            "support": 4
+          }
+        },
+        "word": "enabled",
+        "yes": {
+          "label": "ENABLED",
+          "support": 4
+        }
+      },
+      "word": "active",
+      "yes": {
+        "label": "ENABLED",
+        "support": 4
+      }
+    },
+    "sheet": {
+      "no": {
+        "no": {
+          "no": {
+            "no": {
+              "no": {
+                "no": {
+                  "label": "NONE",
+                  "support": 6
+                },
+                "word": "total",
+                "yes": {
+                  "label": "SUM",
+                  "support": 3
+                }
+              },
+              "word": "sum",
+              "yes": {
+                "label": "SUM",
+                "support": 3
+              }
+            },
+            "word": "combined",
+            "yes": {
+              "label": "SUM",
+              "support": 3
+            }
+          },
+          "word": "add",
+          "yes": {
+            "label": "SUM",
+            "support": 3
+          }
+        },
+        "word": "mean",
+        "yes": {
+          "label": "MEAN",
+          "support": 4
+        }
+      },
+      "word": "average",
+      "yes": {
+        "label": "MEAN",
+        "support": 4
+      }
+    }
+  },
+  "version": 1
+}

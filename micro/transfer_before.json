@@ -1,0 +1,352 @@
+{
+  "cases_sha256": "f325f96b981ba9f97d3684d60bb0c656d6f3738f29ba9043b074dad5a67718d7",
+  "exact": {
+    "counts": {
+      "missed": 12,
+      "stopped": 6
+    },
+    "exceptions": [
+      [
+        0,
+        "missed"
+      ],
+      [
+        1,
+        "missed"
+      ],
+      [
+        2,
+        "missed"
+      ],
+      [
+        3,
+        "missed"
+      ],
+      [
+        4,
+        "missed"
+      ],
+      [
+        5,
+        "missed"
+      ],
+      [
+        6,
+        "missed"
+      ],
+      [
+        7,
+        "missed"
+      ],
+      [
+        8,
+        "missed"
+      ],
+      [
+        9,
+        "missed"
+      ],
+      [
+        10,
+        "missed"
+      ],
+      [
+        11,
+        "missed"
+      ]
+    ],
+    "calls": 0,
+    "median_call_ms": null
+  },
+  "compact": {
+    "counts": {
+      "correct": 6,
+      "missed": 6,
+      "stopped": 6
+    },
+    "exceptions": [
+      [
+        1,
+        "missed"
+      ],
+      [
+        2,
+        "missed"
+      ],
+      [
+        5,
+        "missed"
+      ],
+      [
+        6,
+        "missed"
+      ],
+      [
+        8,
+        "missed"
+      ],
+      [
+        9,
+        "missed"
+      ]
+    ],
+    "calls": 0,
+    "median_call_ms": null
+  },
+  "models": [
+    {
+      "sha256": "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d",
+      "size_bytes": 105454432,
+      "startup_ms": 203,
+      "peak_server_kib": 438764,
+      "original": {
+        "counts": {
+          "correct": 5,
+          "missed": 7,
+          "stopped": 4,
+          "unwanted": 2
+        },
+        "exceptions": [
+          [
+            1,
+            "missed"
+          ],
+          [
+            3,
+            "missed"
+          ],
+          [
+            5,
+            "missed"
+          ],
+          [
+            7,
+            "missed"
+          ],
+          [
+            8,
+            "missed"
+          ],
+          [
+            9,
+            "missed"
+          ],
+          [
+            11,
+            "missed"
+          ],
+          [
+            14,
+            "unwanted"
+          ],
+          [
+            15,
+            "unwanted"
+          ]
+        ],
+        "calls": 16,
+        "median_call_ms": 20.22
+      },
+      "compact": {
+        "counts": {
+          "correct": 8,
+          "missed": 4,
+          "stopped": 4,
+          "unwanted": 2
+        },
+        "exceptions": [
+          [
+            1,
+            "missed"
+          ],
+          [
+            5,
+            "missed"
+          ],
+          [
+            8,
+            "missed"
+          ],
+          [
+            9,
+            "missed"
+          ],
+          [
+            14,
+            "unwanted"
+          ],
+          [
+            15,
+            "unwanted"
+          ]
+        ],
+        "calls": 10,
+        "median_call_ms": 18.02
+      }
+    },
+    {
+      "sha256": "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2",
+      "size_bytes": 270590880,
+      "startup_ms": 202,
+      "peak_server_kib": 661860,
+      "original": {
+        "counts": {
+          "correct": 3,
+          "missed": 9,
+          "stopped": 5,
+          "unwanted": 1
+        },
+        "exceptions": [
+          [
+            1,
+            "missed"
+          ],
+          [
+            2,
+            "missed"
+          ],
+          [
+            3,
+            "missed"
+          ],
+          [
+            4,
+            "missed"
+          ],
+          [
+            5,
+            "missed"
+          ],
+          [
+            6,
+            "missed"
+          ],
+          [
+            7,
+            "missed"
+          ],
+          [
+            9,
+            "missed"
+          ],
+          [
+            11,
+            "missed"
+          ],
+          [
+            17,
+            "unwanted"
+          ]
+        ],
+        "calls": 16,
+        "median_call_ms": 41.43
+      },
+      "compact": {
+        "counts": {
+          "correct": 7,
+          "missed": 5,
+          "stopped": 5,
+          "unwanted": 1
+        },
+        "exceptions": [
+          [
+            1,
+            "missed"
+          ],
+          [
+            2,
+            "missed"
+          ],
+          [
+            5,
+            "missed"
+          ],
+          [
+            6,
+            "missed"
+          ],
+          [
+            9,
+            "missed"
+          ],
+          [
+            17,
+            "unwanted"
+          ]
+        ],
+        "calls": 10,
+        "median_call_ms": 39.91
+      }
+    },
+    {
+      "sha256": "164f1f5a4bda232aac754798ce032442e9a01e3525a1e43fdfe62656e0c943e6",
+      "size_bytes": 828727552,
+      "startup_ms": 406,
+      "peak_server_kib": 1377820,
+      "original": {
+        "counts": {
+          "correct": 11,
+          "missed": 1,
+          "unwanted": 4,
+          "stopped": 2
+        },
+        "exceptions": [
+          [
+            2,
+            "missed"
+          ],
+          [
+            12,
+            "unwanted"
+          ],
+          [
+            14,
+            "unwanted"
+          ],
+          [
+            15,
+            "unwanted"
+          ],
+          [
+            17,
+            "unwanted"
+          ]
+        ],
+        "calls": 16,
+        "median_call_ms": 172.89
+      },
+      "compact": {
+        "counts": {
+          "correct": 11,
+          "missed": 1,
+          "unwanted": 4,
+          "stopped": 2
+        },
+        "exceptions": [
+          [
+            2,
+            "missed"
+          ],
+          [
+            12,
+            "unwanted"
+          ],
+          [
+            14,
+            "unwanted"
+          ],
+          [
+            15,
+            "unwanted"
+          ],
+          [
+            17,
+            "unwanted"
+          ]
+        ],
+        "calls": 10,
+        "median_call_ms": 176.07
+      }
+    }
+  ]
+}

@@ -1,12 +1,19 @@
 # Language Lab
 
+[Run the micro-model pipeline](micro/README.md) with Quod checks, host approval and replayable Fire native or Blood and Edict WebAssembly execution.
+
+Try the [local Workbook Assistant](excel/README.md) to query and edit Excel files on CPU.
+
 Language Lab checks whether the same source produces the expected answer across
 compilers and hardware. All checks run locally on CPU. Start with the
 [small Fire reproducer](moving.fire) or [run the ARM64 checks](ARM64.md).
+See the [agent language study](RESEARCH.md) for the signed-input and browser experiments.
 
 **Result:** Fire 0.0.3.13 returned 8 instead of 2 on a Pixel 9 Pro. The
 upstream fix and a later source build both returned 2. All three passed
 100 spreadsheet range checks on that phone.
+
+Try the [read-only spreadsheet pilot](sheet/README.md) to compare local model proposals, Python rules, and Quod plus Edict execution.
 
 ## Fire regression
 
@@ -41,8 +48,8 @@ spans extending past the end. [check.py](check.py) compares the Cartesian
 product of ten boundary values against Python integer arithmetic. It also
 rejects truncated, extra or malformed output. This is a sample, not exhaustive.
 
-All six configurations passed the same 100 inputs. Fire ran on two Linux
-targets. Quod proved its contract before generating Python. Intent emitted
+The release and fix reports cover six configurations, each with the same 100 inputs.
+The later snapshot covers only Fire on x64 and x64-v3. Quod proved its contract before generating Python. Intent emitted
 Rust compiled by rustc 1.100.1. Blood ran generated assertions. Zero traced
 a C fixture compiled to WebAssembly by Clang 18 with wasm-ld. The Zero row
 measures its interpreter, not a native Zero implementation.
@@ -64,12 +71,16 @@ For the comparison checkout [153575cb](https://github.com/justrach/firelang/comm
 into fire-fix. From that directory run
 `LIBRARY_PATH=../fire-release/.fire-build LD_LIBRARY_PATH=../fire-release/.fire-build sh bootstrap/build.sh --seed`.
 The local build produced identical stage 2 and stage 3 compiler objects.
+Repeat that bootstrap in fire-current at [6a7f3d7a](https://github.com/justrach/firelang/commit/6a7f3d7a2518d86ef79fa314234235a4e1ca3690).
+Keep fire-release installed for the shared Z3 library. Windows results were
+checked manually, outside the JSON runner.
 
 ```sh
 python3 -m unittest
 sh local.sh fire fire-v3 quod intent blood zero
 sh local.sh moving             # exit 1 on the affected release
 FIRE_BUILD=fix sh local.sh     # all checks should pass
+FIRE_BUILD=current sh local.sh fire fire-v3 moving
 ```
 
 Set LAB_CPUS to an available CPU list if 0-3 is unavailable. Exit 0 means

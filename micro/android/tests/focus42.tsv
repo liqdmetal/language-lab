@@ -1,0 +1,40 @@
+4	Count words	get the word total for this note
+4	Count words	how many words in my document
+4	Count nonblank lines	tally the nonblank rows here
+4	Count nonblank lines	number of filled lines please
+4	Duplicate lines	find duplicate rows in the text
+4	Duplicate lines	show me lines that repeat
+4	Extract dates	get the dates from this document
+4	Extract dates	list the calendar dates here
+5	Days between	how many days separate these dates
+5	Days between	calculate the gap in days
+5	Weekdays	count the monday to friday days
+5	Weekdays	what is the weekday total
+5	Due day	which weekday is my deadline
+5	Due day	get the day of week for the end date
+5	Weekly dates	list the dates a week apart
+5	Weekly dates	show me the weekly intervals
+6	Category totals	total my spending per group
+6	Category totals	add up purchases by category
+6	Category totals	give me the totals for each category
+6	Recurring	show me repeating payments
+6	Recurring	which expenses keep coming back
+6	Recurring	find my repeated monthly costs
+4	-	get the word total for the first paragraph
+4	-	list calendar dates after july
+4	-	delete all repeated rows
+4	-	how many characters per word
+4	-	count lines that start with numbers
+4	-	count duplicate words in this text
+5	-	show weekly dates excluding mondays
+5	-	count weekends only
+5	-	change the deadline to friday
+5	-	tell me the gap in hours
+5	-	weekday total excluding holidays
+5	-	skip every second week
+6	-	how much did i pay in tax
+6	-	add up my spending by merchant
+6	-	pay my recurring charges
+6	-	category totals without refunds
+6	-	show repeating expenses over fifty
+6	-	only include charges from june

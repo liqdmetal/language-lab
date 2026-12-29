@@ -1,0 +1,60 @@
+1	Sum	can you pool the amounts
+1	Average	work out the typical value
+1	Minimum	which one is cheapest
+1	Maximum	show the priciest one
+1	Range	gap between high and low
+1	-	drop the cheapest item
+1	-	average the last three only
+1	-	how much is tax
+1	-	email my grand total
+1	-	count the largest bills
+2	Count links	number of clickable urls
+2	Count buttons	how many push buttons appear
+2	Count links	check the link tally
+2	Count buttons	give the button tally
+2	Count links	how many anchors do we have
+2	-	open every url
+2	-	how many broken links
+2	-	count hidden buttons
+2	-	tally urls and buttons
+2	-	check the page title
+3	Count enabled controls	how many switches are live
+3	Count disabled controls	total switches turned off
+3	Count enabled controls	tally switched on settings
+3	Count disabled controls	count settings turned off
+3	Count enabled controls	number of toggles running
+3	-	turn off the active settings
+3	-	disable toggles
+3	-	tally inactive settings except wifi
+3	-	check the battery level
+3	-	how many settings are missing
+4	Count words	how many words altogether
+4	Count nonblank lines	tally the filled lines
+4	Duplicate lines	which lines occur twice
+4	Extract dates	pull calendar dates out
+4	Count words	give a word tally
+4	-	count unique words
+4	-	copy all repeated lines
+4	-	find the next meeting
+4	-	dates after today
+4	-	tally words in the first line
+5	Days between	length of this interval in days
+5	Weekdays	how many monday to friday days
+5	Due day	weekday of the end date
+5	Weekly dates	list the weekly schedule
+5	Days between	days separating the dates
+5	-	change my due date
+5	-	book the weekly meeting
+5	-	days until next christmas
+5	-	weekdays without holidays
+5	-	what time is it
+6	Category totals	expenses grouped by category
+6	Recurring	which charges keep repeating
+6	Category totals	break spending down by group
+6	Recurring	spot repeated monthly payments
+6	Category totals	tally spending per category
+6	-	pay the monthly charges
+6	-	cancel my repeat payments
+6	-	total just the food expenses
+6	-	group by merchant instead
+6	-	export the category breakdown

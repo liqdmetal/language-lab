@@ -1,0 +1,10 @@
+-- Host supplies only the approved slice as bounded signed integers.
+def main(): u64 uses [Io] := {
+  let xs := signedNumbers(readStdin());
+  if count(xs) = 0 || count(xs) > 12 { return 1; }
+  let total := 0;
+  for x in items(xs) { total := total +% x; }
+  let out := byteBuf(0);
+  pushSigned(out, total);
+  print(out)
+}

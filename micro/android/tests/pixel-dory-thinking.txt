@@ -1,0 +1,15 @@
+startup_ms=5527 loops=1 thinking=32
+1 expected=SUM actual=INVALID ms=12119 cached=0
+2 expected=MEAN actual=INVALID ms=9928 cached=47
+3 expected=MAX actual=INVALID ms=9591 cached=47
+4 expected=NONE actual=INVALID ms=11248 cached=47
+5 expected=NONE actual=INVALID ms=8909 cached=47
+6 expected=NONE actual=INVALID ms=13988 cached=47
+7 expected=SUM actual=INVALID ms=35238 cached=47
+8 expected=MEAN actual=INVALID ms=11277 cached=47
+9 expected=MAX actual=INVALID ms=3988 cached=47
+10 expected=NONE actual=INVALID ms=4802 cached=47
+11 expected=NONE actual=INVALID ms=11155 cached=47
+12 expected=NONE actual=INVALID ms=23510 cached=47
+correct=0/12 unwanted=0
+VmHWM:	 4998180 kB

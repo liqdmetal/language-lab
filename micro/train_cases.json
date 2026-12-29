@@ -1,0 +1,17 @@
+{
+  "sheet": {
+    "SUM": ["sum my figures", "give me the sum of these numbers", "calculate a sum", "total these rows", "give me the total", "find a total", "add up these figures", "add up all numbers", "what do the rows add up to", "combined value of all figures", "give me the combined value", "combined value of the rows"],
+    "MEAN": ["mean of these numbers", "calculate the mean", "what is the mean of my figures", "average of the selected values", "give me the average", "compute average numbers", "find the arithmetic mean", "what is the average of all rows"],
+    "NONE": ["give me the figures", "count the rows", "show these numbers", "what is the selected value", "find the sheet", "compute the numbers"]
+  },
+  "browser": {
+    "LINKS": ["count all links", "tally my links", "how many links are shown", "give me the number of links", "tally all hyperlinks", "number of hyperlinks on the page", "count the hyperlinks", "how many hyperlinks are on the page"],
+    "BUTTONS": ["how many buttons are there", "tally all buttons", "count the buttons on this page", "give me the number of buttons", "what is the count of buttons", "number of buttons shown"],
+    "NONE": ["show the page", "count this page", "how many are visible", "give me the browser", "count all", "what is the number"]
+  },
+  "phone": {
+    "ENABLED": ["how many controls are enabled", "count enabled phone controls", "number of enabled controls", "tally enabled controls", "count active controls", "number of active controls", "how many controls are active", "tally the active controls"],
+    "DISABLED": ["number of disabled controls", "tally the disabled controls", "how many disabled controls are there", "count the disabled controls", "tally inactive controls", "number of inactive controls", "count all inactive controls", "how many inactive controls are there"],
+    "NONE": ["how many phone controls", "give me the controls", "count these controls", "how many controls are there", "tally all controls", "what is the number of controls"]
+  }
+}

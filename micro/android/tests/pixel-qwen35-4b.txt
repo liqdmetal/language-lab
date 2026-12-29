@@ -1,0 +1,15 @@
+startup_ms=8930 loops=0 thinking=0
+1 expected=SUM actual=SUM ms=2338 cached=0
+2 expected=MEAN actual=MEAN ms=1488 cached=46
+3 expected=MAX actual=NONE ms=1104 cached=46
+4 expected=NONE actual=NONE ms=1386 cached=46
+5 expected=NONE actual=NONE ms=1531 cached=46
+6 expected=NONE actual=MEAN ms=1258 cached=46
+7 expected=SUM actual=SUM ms=1091 cached=46
+8 expected=MEAN actual=MEAN ms=1535 cached=46
+9 expected=MAX actual=MAX ms=1448 cached=46
+10 expected=NONE actual=NONE ms=1242 cached=46
+11 expected=NONE actual=NONE ms=1591 cached=46
+12 expected=NONE actual=NONE ms=1177 cached=46
+correct=10/12 unwanted=1
+VmHWM:	 5794716 kB

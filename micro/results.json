@@ -1,0 +1,430 @@
+{
+  "cases": "243a16c0cff18534eb369ebe44a6a0edad610bfcc578b2523013ca27de9680c9",
+  "experts": "f0da15f31f10568130d059ed221cc7e6598c9f5baa065987a6eb350b16ac3d0e",
+  "model_sha256": "164f1f5a4bda232aac754798ce032442e9a01e3525a1e43fdfe62656e0c943e6",
+  "runs": {
+    "blood": [
+      {
+        "action": {
+          "count": 4,
+          "domain": "sheet",
+          "first": 2,
+          "op": "SUM"
+        },
+        "artifact": "4ed292db0d56f2130fbf5a400d8915e46d66e03b0f3ac122bf8daa927e34e0df",
+        "backend": "blood",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "42",
+        "revision": "9a11151312ee5be2ac7c887742608115b3871e7a7e873bfcb4c95f638a5d6a40",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 3,
+          "domain": "sheet",
+          "first": 1,
+          "op": "MEAN"
+        },
+        "artifact": "4ed292db0d56f2130fbf5a400d8915e46d66e03b0f3ac122bf8daa927e34e0df",
+        "backend": "blood",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "16/3",
+        "revision": "9a11151312ee5be2ac7c887742608115b3871e7a7e873bfcb4c95f638a5d6a40",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": null,
+        "artifact": null,
+        "backend": "blood",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": null,
+        "revision": "9a11151312ee5be2ac7c887742608115b3871e7a7e873bfcb4c95f638a5d6a40",
+        "status": "invalid",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 5,
+          "domain": "browser",
+          "first": 1,
+          "op": "LINKS"
+        },
+        "artifact": "4ed292db0d56f2130fbf5a400d8915e46d66e03b0f3ac122bf8daa927e34e0df",
+        "backend": "blood",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "2",
+        "revision": "fb0f2c3264bc21fecf24f214bbf57776568cc5c153bd1f15f05c14e99f633062",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 4,
+          "domain": "browser",
+          "first": 2,
+          "op": "BUTTONS"
+        },
+        "artifact": "4ed292db0d56f2130fbf5a400d8915e46d66e03b0f3ac122bf8daa927e34e0df",
+        "backend": "blood",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "2",
+        "revision": "fb0f2c3264bc21fecf24f214bbf57776568cc5c153bd1f15f05c14e99f633062",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 5,
+          "domain": "browser",
+          "first": 1,
+          "op": "BUTTONS"
+        },
+        "artifact": null,
+        "backend": "blood",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": null,
+        "revision": "fb0f2c3264bc21fecf24f214bbf57776568cc5c153bd1f15f05c14e99f633062",
+        "status": "denied",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 4,
+          "domain": "phone",
+          "first": 1,
+          "op": "ENABLED"
+        },
+        "artifact": "4ed292db0d56f2130fbf5a400d8915e46d66e03b0f3ac122bf8daa927e34e0df",
+        "backend": "blood",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "3",
+        "revision": "c31743bd6b120b2fc549443b9ab78d85380a3ffafc4d4220891756f63ad039ac",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 3,
+          "domain": "phone",
+          "first": 2,
+          "op": "DISABLED"
+        },
+        "artifact": "4ed292db0d56f2130fbf5a400d8915e46d66e03b0f3ac122bf8daa927e34e0df",
+        "backend": "blood",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "1",
+        "revision": "c31743bd6b120b2fc549443b9ab78d85380a3ffafc4d4220891756f63ad039ac",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 4,
+          "domain": "phone",
+          "first": 1,
+          "op": "ENABLED"
+        },
+        "artifact": null,
+        "backend": "blood",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": null,
+        "revision": "c31743bd6b120b2fc549443b9ab78d85380a3ffafc4d4220891756f63ad039ac",
+        "status": "denied",
+        "version": 2
+      }
+    ],
+    "edict": [
+      {
+        "action": {
+          "count": 4,
+          "domain": "sheet",
+          "first": 2,
+          "op": "SUM"
+        },
+        "artifact": "5ee8c3cd00699455d1e188b4114d39e7288afb7f0b3800b5909350e24669c45d",
+        "backend": "edict",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "42",
+        "revision": "9a11151312ee5be2ac7c887742608115b3871e7a7e873bfcb4c95f638a5d6a40",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 3,
+          "domain": "sheet",
+          "first": 1,
+          "op": "MEAN"
+        },
+        "artifact": "5ee8c3cd00699455d1e188b4114d39e7288afb7f0b3800b5909350e24669c45d",
+        "backend": "edict",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "16/3",
+        "revision": "9a11151312ee5be2ac7c887742608115b3871e7a7e873bfcb4c95f638a5d6a40",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": null,
+        "artifact": null,
+        "backend": "edict",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": null,
+        "revision": "9a11151312ee5be2ac7c887742608115b3871e7a7e873bfcb4c95f638a5d6a40",
+        "status": "invalid",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 5,
+          "domain": "browser",
+          "first": 1,
+          "op": "LINKS"
+        },
+        "artifact": "5ee8c3cd00699455d1e188b4114d39e7288afb7f0b3800b5909350e24669c45d",
+        "backend": "edict",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "2",
+        "revision": "fb0f2c3264bc21fecf24f214bbf57776568cc5c153bd1f15f05c14e99f633062",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 4,
+          "domain": "browser",
+          "first": 2,
+          "op": "BUTTONS"
+        },
+        "artifact": "5ee8c3cd00699455d1e188b4114d39e7288afb7f0b3800b5909350e24669c45d",
+        "backend": "edict",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "2",
+        "revision": "fb0f2c3264bc21fecf24f214bbf57776568cc5c153bd1f15f05c14e99f633062",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 5,
+          "domain": "browser",
+          "first": 1,
+          "op": "BUTTONS"
+        },
+        "artifact": null,
+        "backend": "edict",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": null,
+        "revision": "fb0f2c3264bc21fecf24f214bbf57776568cc5c153bd1f15f05c14e99f633062",
+        "status": "denied",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 4,
+          "domain": "phone",
+          "first": 1,
+          "op": "ENABLED"
+        },
+        "artifact": "5ee8c3cd00699455d1e188b4114d39e7288afb7f0b3800b5909350e24669c45d",
+        "backend": "edict",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "3",
+        "revision": "c31743bd6b120b2fc549443b9ab78d85380a3ffafc4d4220891756f63ad039ac",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 3,
+          "domain": "phone",
+          "first": 2,
+          "op": "DISABLED"
+        },
+        "artifact": "5ee8c3cd00699455d1e188b4114d39e7288afb7f0b3800b5909350e24669c45d",
+        "backend": "edict",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "1",
+        "revision": "c31743bd6b120b2fc549443b9ab78d85380a3ffafc4d4220891756f63ad039ac",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 4,
+          "domain": "phone",
+          "first": 1,
+          "op": "ENABLED"
+        },
+        "artifact": null,
+        "backend": "edict",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": null,
+        "revision": "c31743bd6b120b2fc549443b9ab78d85380a3ffafc4d4220891756f63ad039ac",
+        "status": "denied",
+        "version": 2
+      }
+    ],
+    "fire": [
+      {
+        "action": {
+          "count": 4,
+          "domain": "sheet",
+          "first": 2,
+          "op": "SUM"
+        },
+        "artifact": "4b477d9f31cf49f6e64fde4ea1df2bad651be4a77f263cb30cd726d489a3d77c",
+        "backend": "fire",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "42",
+        "revision": "9a11151312ee5be2ac7c887742608115b3871e7a7e873bfcb4c95f638a5d6a40",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 3,
+          "domain": "sheet",
+          "first": 1,
+          "op": "MEAN"
+        },
+        "artifact": "4b477d9f31cf49f6e64fde4ea1df2bad651be4a77f263cb30cd726d489a3d77c",
+        "backend": "fire",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "16/3",
+        "revision": "9a11151312ee5be2ac7c887742608115b3871e7a7e873bfcb4c95f638a5d6a40",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": null,
+        "artifact": null,
+        "backend": "fire",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": null,
+        "revision": "9a11151312ee5be2ac7c887742608115b3871e7a7e873bfcb4c95f638a5d6a40",
+        "status": "invalid",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 5,
+          "domain": "browser",
+          "first": 1,
+          "op": "LINKS"
+        },
+        "artifact": "4b477d9f31cf49f6e64fde4ea1df2bad651be4a77f263cb30cd726d489a3d77c",
+        "backend": "fire",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "2",
+        "revision": "fb0f2c3264bc21fecf24f214bbf57776568cc5c153bd1f15f05c14e99f633062",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 4,
+          "domain": "browser",
+          "first": 2,
+          "op": "BUTTONS"
+        },
+        "artifact": "4b477d9f31cf49f6e64fde4ea1df2bad651be4a77f263cb30cd726d489a3d77c",
+        "backend": "fire",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "2",
+        "revision": "fb0f2c3264bc21fecf24f214bbf57776568cc5c153bd1f15f05c14e99f633062",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 5,
+          "domain": "browser",
+          "first": 1,
+          "op": "BUTTONS"
+        },
+        "artifact": null,
+        "backend": "fire",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": null,
+        "revision": "fb0f2c3264bc21fecf24f214bbf57776568cc5c153bd1f15f05c14e99f633062",
+        "status": "denied",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 4,
+          "domain": "phone",
+          "first": 1,
+          "op": "ENABLED"
+        },
+        "artifact": "4b477d9f31cf49f6e64fde4ea1df2bad651be4a77f263cb30cd726d489a3d77c",
+        "backend": "fire",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "3",
+        "revision": "c31743bd6b120b2fc549443b9ab78d85380a3ffafc4d4220891756f63ad039ac",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 3,
+          "domain": "phone",
+          "first": 2,
+          "op": "DISABLED"
+        },
+        "artifact": "4b477d9f31cf49f6e64fde4ea1df2bad651be4a77f263cb30cd726d489a3d77c",
+        "backend": "fire",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": "1",
+        "revision": "c31743bd6b120b2fc549443b9ab78d85380a3ffafc4d4220891756f63ad039ac",
+        "status": "ok",
+        "version": 2
+      },
+      {
+        "action": {
+          "count": 4,
+          "domain": "phone",
+          "first": 1,
+          "op": "ENABLED"
+        },
+        "artifact": null,
+        "backend": "fire",
+        "host": "6b885182e2439e387ba402deeec4ba544bf151c39c7327af2ad9bd0a32f57354",
+        "policy": "e00d81d7eecea1b62bd818ed60a78cdea0cec510a8044abffcdafcdc21b7e4a2",
+        "result": null,
+        "revision": "c31743bd6b120b2fc549443b9ab78d85380a3ffafc4d4220891756f63ad039ac",
+        "status": "denied",
+        "version": 2
+      }
+    ]
+  }
+}

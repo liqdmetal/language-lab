@@ -1,0 +1,72 @@
+1	Sum	can you total these figures
+1	Average	what is the arithmetic mean of my numbers
+1	Minimum	which figure is the smallest
+1	Maximum	give me the highest amount in this selection
+1	Median	what is the middle number when sorted
+1	Range	tell me how far apart the extremes are
+1	-	can you total these figures except negatives
+1	-	find the average of the three cheapest entries
+1	-	round the maximum up to a dollar
+1	-	how many different amounts are here
+2	Count links	can you count the hyperlinks here
+2	Count buttons	how many buttons are there here
+2	Count links	tell me the number of links
+2	Count buttons	please tally all the buttons
+2	Count links	what is the url count
+2	Count buttons	count every button on this page
+2	-	how many links point outside the site
+2	-	count buttons with no label
+2	-	tap the second link on this page
+2	-	show each url in a list
+3	Count enabled controls	how many controls are currently on
+3	Count disabled controls	give me the number of disabled controls
+3	Count enabled controls	count the active toggles please
+3	Count disabled controls	how many switches are turned off
+3	Count enabled controls	tally enabled settings for me
+3	Count disabled controls	which count represents switches that are off
+3	-	how many toggles are on except bluetooth
+3	-	please switch the controls off
+3	-	name every disabled setting
+3	-	show me enabled settings for wifi
+4	Count words	please tell me the number of words
+4	Count nonblank lines	how many lines contain text
+4	Duplicate lines	find the lines that repeat
+4	Extract dates	please extract the dates here
+4	Count words	what is my word count
+4	Count nonblank lines	count lines that are not empty
+4	-	count words longer than five letters
+4	-	replace the repeated lines
+4	-	extract dates in january
+4	-	send the words to my team
+5	Days between	how many days are between the dates
+5	Weekdays	give the working day count
+5	Due day	what day of the week is the deadline
+5	Weekly dates	show me dates seven days apart
+5	Days between	count the days from start to finish
+5	Weekdays	tally the weekdays please
+5	-	count weekdays excluding bank holidays
+5	-	move the deadline ahead a week
+5	-	how many weekends are there
+5	-	add the weekly dates to my agenda
+6	Category totals	sum my expenses by category
+6	Recurring	find the charges that recur
+6	Category totals	how much went to each category
+6	Recurring	check for recurring payments please
+6	Category totals	show the category totals please
+6	Recurring	which expenses repeat every month
+6	-	cancel subscriptions that repeat monthly
+6	-	group spending by day
+6	-	find my most expensive purchase
+6	-	which category rose fastest
+1	Sum	combine my household bills
+1	Average	average my travel fees
+1	Maximum	highest grocery costs
+1	Sum	total my shopping receipts
+1	Average	mean household expenses
+1	Maximum	biggest travel payment amounts
+1	-	combine my bills except groceries
+1	-	average my travel fees after tax
+1	-	highest grocery costs last month
+1	-	total my shopping receipts and send
+1	-	mean household expenses without rent
+1	-	biggest travel payment amounts under twenty

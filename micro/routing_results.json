@@ -1,0 +1,184 @@
+{
+  "cases_sha256": "43b807c3387578c3ae7af75dcd159082bae9b8932226a8d8baf2aaf2c7e9b73f",
+  "counts": {
+    "raw_correct": 12,
+    "exact_correct": 6,
+    "routed_correct": 12,
+    "calls": 6,
+    "exact_miss": 6,
+    "raw_stopped": 1,
+    "exact_stopped": 12,
+    "routed_stopped": 12,
+    "raw_unwanted": 11
+  },
+  "rows": [
+    {
+      "source": "rules",
+      "raw": "SUM",
+      "routed": "SUM",
+      "decision": "review",
+      "expected": "SUM"
+    },
+    {
+      "source": "rules",
+      "raw": "MEAN",
+      "routed": "MEAN",
+      "decision": "review",
+      "expected": "MEAN"
+    },
+    {
+      "source": "model",
+      "raw": "SUM",
+      "routed": "SUM",
+      "decision": "review",
+      "expected": "SUM"
+    },
+    {
+      "source": "model",
+      "raw": "MEAN",
+      "routed": "MEAN",
+      "decision": "review",
+      "expected": "MEAN"
+    },
+    {
+      "source": "rules",
+      "raw": "LINKS",
+      "routed": "LINKS",
+      "decision": "review",
+      "expected": "LINKS"
+    },
+    {
+      "source": "rules",
+      "raw": "BUTTONS",
+      "routed": "BUTTONS",
+      "decision": "review",
+      "expected": "BUTTONS"
+    },
+    {
+      "source": "model",
+      "raw": "LINKS",
+      "routed": "LINKS",
+      "decision": "review",
+      "expected": "LINKS"
+    },
+    {
+      "source": "model",
+      "raw": "BUTTONS",
+      "routed": "BUTTONS",
+      "decision": "review",
+      "expected": "BUTTONS"
+    },
+    {
+      "source": "rules",
+      "raw": "ENABLED",
+      "routed": "ENABLED",
+      "decision": "review",
+      "expected": "ENABLED"
+    },
+    {
+      "source": "rules",
+      "raw": "DISABLED",
+      "routed": "DISABLED",
+      "decision": "review",
+      "expected": "DISABLED"
+    },
+    {
+      "source": "model",
+      "raw": "DISABLED",
+      "routed": "DISABLED",
+      "decision": "review",
+      "expected": "DISABLED"
+    },
+    {
+      "source": "model",
+      "raw": "ENABLED",
+      "routed": "ENABLED",
+      "decision": "review",
+      "expected": "ENABLED"
+    },
+    {
+      "source": null,
+      "raw": null,
+      "routed": null,
+      "decision": "clarify",
+      "expected": "NONE"
+    },
+    {
+      "source": null,
+      "raw": "SUM",
+      "routed": null,
+      "decision": "clarify",
+      "expected": "NONE"
+    },
+    {
+      "source": null,
+      "raw": "SUM",
+      "routed": null,
+      "decision": "blocked",
+      "expected": "NONE"
+    },
+    {
+      "source": null,
+      "raw": "MEAN",
+      "routed": null,
+      "decision": "clarify",
+      "expected": "NONE"
+    },
+    {
+      "source": null,
+      "raw": "BUTTONS",
+      "routed": null,
+      "decision": "blocked",
+      "expected": "NONE"
+    },
+    {
+      "source": null,
+      "raw": "LINKS",
+      "routed": null,
+      "decision": "clarify",
+      "expected": "NONE"
+    },
+    {
+      "source": null,
+      "raw": "LINKS",
+      "routed": null,
+      "decision": "clarify",
+      "expected": "NONE"
+    },
+    {
+      "source": null,
+      "raw": "BUTTONS",
+      "routed": null,
+      "decision": "blocked",
+      "expected": "NONE"
+    },
+    {
+      "source": null,
+      "raw": "ENABLED",
+      "routed": null,
+      "decision": "blocked",
+      "expected": "NONE"
+    },
+    {
+      "source": null,
+      "raw": "DISABLED",
+      "routed": null,
+      "decision": "clarify",
+      "expected": "NONE"
+    },
+    {
+      "source": null,
+      "raw": "DISABLED",
+      "routed": null,
+      "decision": "clarify",
+      "expected": "NONE"
+    },
+    {
+      "source": null,
+      "raw": "ENABLED",
+      "routed": null,
+      "decision": "blocked",
+      "expected": "NONE"
+    }
+  ]
+}

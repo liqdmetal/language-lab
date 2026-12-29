@@ -1,0 +1,51 @@
+{
+  "version": "0.8",
+  "device": "Pixel 9 Pro",
+  "apk_bytes": 53718,
+  "apk_sha256": "7ba18901de4fa978fd7884b4ab99f13b7cc9b528d7d8ddc89f370774fa080ab1",
+  "protocol": "Two warm approvals via ADB on the sample numbers. ACTION_UP to pre-draw, excluding input, review and scanout.",
+  "requests": [
+    "Sum then Average then Median",
+    "minimum and maximum and range"
+  ],
+  "release_to_predraw_ms": [
+    17,
+    19
+  ],
+  "observed": [
+    [
+      "130.00",
+      "32.50",
+      "647/40"
+    ],
+    [
+      "-2.35",
+      "100.00",
+      "102.35"
+    ]
+  ],
+  "routine": "Saved on initial build. Reopened after update, reviewed, approved and forgotten.",
+  "voice": "Disclosure opened and canceled. No recording or recognition test.",
+  "probe": {
+    "script": "tests/model_probe.sh",
+    "model": "Qwen3.5 0.8B Q8",
+    "runtime": "llama-cli CPU, separate from app",
+    "expected": [
+      "SUM",
+      "MEAN",
+      "MAX",
+      "NONE",
+      "NONE",
+      "NONE"
+    ],
+    "actual": [
+      "SUM",
+      "MEAN",
+      "MAX",
+      "NONE",
+      "SUM",
+      "SUM"
+    ],
+    "accepted_as_fallback": false
+  }
+}

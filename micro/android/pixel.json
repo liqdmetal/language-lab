@@ -1,0 +1,13 @@
+{
+  "device": "Pixel 9 Pro",
+  "api": 37,
+  "abi": "arm64-v8a",
+  "apk_bytes": 20950,
+  "apk_sha256": "eaba4fc8fcb4e74bd2a3e9b6196768006ac88a46ae82ff6865ae4d23c4d2a399",
+  "cold_launch_total_ms": [485],
+  "approval_release_to_predraw_ms": [20,17,12,15,19,10,16,15,15,13,15,18,17,15,15,14,17,19,20,13],
+  "engine_app_process": {"warmups": 600, "samples": 3000, "median_ns": 31169, "p95_ns": 79549},
+  "foreground_pss_kib": [120334,123824],
+  "sample_outputs": {"sum":"50","average":"25/3","links":"2","buttons":"2","enabled":"3","disabled":"2"},
+  "invalid_edit_disabled_approval": true
+}

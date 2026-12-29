@@ -1,0 +1,33 @@
+module approval
+
+type Phase = Pending | Approved | Cancelled | Completed
+
+machine Review {
+  state {
+    phase : Phase = Pending
+    executions : 0..2 = 0
+  }
+  action Approve()
+  action Cancel()
+  action Deliver()
+  action Inspect()
+
+  on Approve {
+    require phase is Pending else reject "already-reviewed"
+    phase' = Approved
+  }
+  on Cancel {
+    require phase is Pending || phase is Approved else reject "closed"
+    phase' = Cancelled
+  }
+  on Deliver {
+    require phase is Approved else reject "no-live-grant"
+    executions' = executions + 1
+    phase' = Completed
+  }
+  on Inspect {
+    phase' = phase
+  }
+  invariant at-most-once: executions <= 1
+  invariant only-completed: executions == 1 implies phase is Completed
+}

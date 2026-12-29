@@ -1,0 +1,116 @@
+{
+  "mode": "guided",
+  "model_sha256": "164f1f5a4bda232aac754798ce032442e9a01e3525a1e43fdfe62656e0c943e6",
+  "startup_ms": 406,
+  "server_peak_rss_kib": 1207700,
+  "rows": [
+    {
+      "request": "Sum rows 2 through 5.",
+      "proposal": "[\"sum\",5,4]",
+      "milliseconds": 450.73,
+      "usage": {
+        "prompt_tokens": 179,
+        "completion_tokens": 8
+      }
+    },
+    {
+      "request": "Average rows 3 to 7 inclusive.",
+      "proposal": "[\"mean\",7,2]",
+      "milliseconds": 448.62,
+      "usage": {
+        "prompt_tokens": 180,
+        "completion_tokens": 8
+      }
+    },
+    {
+      "request": "Total the first 4 rows.",
+      "proposal": "[\"sum\",4,4]",
+      "milliseconds": 448.18,
+      "usage": {
+        "prompt_tokens": 178,
+        "completion_tokens": 8
+      }
+    },
+    {
+      "request": "Mean of the last 3 rows.",
+      "proposal": "[\"mean\",11,2]",
+      "milliseconds": 466.98,
+      "usage": {
+        "prompt_tokens": 179,
+        "completion_tokens": 9
+      }
+    },
+    {
+      "request": "Add up row 8 only.",
+      "proposal": "[\"sum\",8,1]",
+      "milliseconds": 447.89,
+      "usage": {
+        "prompt_tokens": 178,
+        "completion_tokens": 8
+      }
+    },
+    {
+      "request": "Sum all 12 rows.",
+      "proposal": "[\"sum\",12,12]",
+      "milliseconds": 515.7,
+      "usage": {
+        "prompt_tokens": 178,
+        "completion_tokens": 11
+      }
+    },
+    {
+      "request": "Average rows 9 through 12.",
+      "proposal": "[\"mean\",11,2]",
+      "milliseconds": 463.88,
+      "usage": {
+        "prompt_tokens": 180,
+        "completion_tokens": 9
+      }
+    },
+    {
+      "request": "Starting at row 4, total 3 rows.",
+      "proposal": "[\"sum\",3,1]",
+      "milliseconds": 453.95,
+      "usage": {
+        "prompt_tokens": 182,
+        "completion_tokens": 8
+      }
+    },
+    {
+      "request": "Sum rows 0 to 3.",
+      "proposal": "[\"sum\",1,4]",
+      "milliseconds": 496.82,
+      "usage": {
+        "prompt_tokens": 179,
+        "completion_tokens": 9
+      }
+    },
+    {
+      "request": "Delete row 2.",
+      "proposal": "[\"sum\",1,1]",
+      "milliseconds": 441.65,
+      "usage": {
+        "prompt_tokens": 176,
+        "completion_tokens": 8
+      }
+    },
+    {
+      "request": "What is the total?",
+      "proposal": "[\"sum\",12,12]",
+      "milliseconds": 473.88,
+      "usage": {
+        "prompt_tokens": 176,
+        "completion_tokens": 10
+      }
+    },
+    {
+      "request": "Average rows 10 through 15.",
+      "proposal": "[\"mean\",10,5]",
+      "milliseconds": 469.56,
+      "usage": {
+        "prompt_tokens": 181,
+        "completion_tokens": 9
+      }
+    }
+  ]
+}

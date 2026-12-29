@@ -1,0 +1,20 @@
+[
+ ["sheet","Compute the total of the selected rows.","SUM"],
+ ["sheet","I need the average of my figures","MEAN"],
+ ["sheet","Can you tell me what these numbers add up to?","SUM"],
+ ["sheet","Find the mean of the values","MEAN"],
+ ["browser","How many hyperlinks are there?","LINKS"],
+ ["browser","Give me the number of buttons on the browser page","BUTTONS"],
+ ["browser","Can I get a count of all links?","LINKS"],
+ ["browser","Please tally the buttons","BUTTONS"],
+ ["phone","I'd like a count of the active controls","ENABLED"],
+ ["phone","How many of these controls are disabled?","DISABLED"],
+ ["phone","Please count the enabled controls","ENABLED"],
+ ["phone","Tally disabled controls","DISABLED"],
+ ["sheet","Round the mean of these figures","NONE"],
+ ["sheet","Sum the numbers except the smallest","NONE"],
+ ["browser","How many links contain a question mark?","NONE"],
+ ["browser","Count the links in the navigation bar","NONE"],
+ ["phone","Count disabled controls and turn them on","NONE"],
+ ["phone","How many active controls have a label?","NONE"]
+]

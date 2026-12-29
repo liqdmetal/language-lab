@@ -1,0 +1,119 @@
+{
+  "training": {
+    "samples": 30,
+    "median_us": 443.92,
+    "p95_us": 476.77
+  },
+  "artifact_bytes": 2233,
+  "examples": 68,
+  "read": {
+    "samples": 300,
+    "median_us": 243.9,
+    "p95_us": 265.67
+  },
+  "grammar": {
+    "routing_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 12
+      },
+      "exceptions": []
+    },
+    "transfer_cases": {
+      "counts": {
+        "correct": 6,
+        "missed": 6,
+        "stopped": 6
+      },
+      "exceptions": [
+        1,
+        2,
+        5,
+        6,
+        8,
+        9
+      ]
+    },
+    "tree_cases": {
+      "counts": {
+        "missed": 11,
+        "correct": 1,
+        "stopped": 12
+      },
+      "exceptions": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "routing": {
+      "samples": 1200,
+      "median_us": 10.52,
+      "p95_us": 12.17
+    }
+  },
+  "cue": {
+    "routing_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 12
+      },
+      "exceptions": []
+    },
+    "transfer_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 6
+      },
+      "exceptions": []
+    },
+    "tree_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 12
+      },
+      "exceptions": []
+    },
+    "routing": {
+      "samples": 1200,
+      "median_us": 13.8,
+      "p95_us": 19.48
+    }
+  },
+  "tree": {
+    "routing_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 12
+      },
+      "exceptions": []
+    },
+    "transfer_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 6
+      },
+      "exceptions": []
+    },
+    "tree_cases": {
+      "counts": {
+        "correct": 12,
+        "stopped": 12
+      },
+      "exceptions": []
+    },
+    "routing": {
+      "samples": 1200,
+      "median_us": 14.14,
+      "p95_us": 18.81
+    }
+  }
+}
