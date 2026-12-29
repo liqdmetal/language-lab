@@ -57,3 +57,17 @@ for both rigs. Each runs one warm-up per size, 40 randomized contiguous small
 batches and eight full passes in shuffled variant order. Every phase checks
 the ID-to-lane map and disk phases verify the delivered file set. Timings and
 hashes are in the numbered JSON files. Run python3 verify.py to check both.
+
+## Read-only shadow
+
+Compile shadow.erl into ebin alongside the existing dispatcher and spool on
+the rig. Pass the remote fleet directory and an aggregate log outside Git to
+shadow.ps1 via -Remote and -Log. The Windows relay runs at Idle, defaults to
+120 minutes and samples every 30 seconds. It masks pending Chef mail and
+recent arrivals already in cur, deduplicating by filename in memory. Only
+masked fields, sequential IDs, routing patterns and expected lane numbers
+travel over SSH. The rig starts a fresh BEAM for each nonempty batch.
+dispatch_ns excludes masking, SSH and startup. A failed poll is logged.
+This samples rule agreement. It cannot prove delivery, latency or completeness
+for messages that disappear between polls. The relay never moves or replies
+to mail. Stop it by ending the relay process or let the time limit expire.

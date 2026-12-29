@@ -1,4 +1,4 @@
-param([string]$Root = "$HOME\.lorca\fleet")
+param([string]$Root = "$HOME\.lorca\fleet", [IO.FileInfo[]]$Files)
 $ErrorActionPreference = "Stop"
 $lanes = (Get-Content -LiteralPath "$Root\lane-routing.json" -Raw -Encoding UTF8 | ConvertFrom-Json).lanes
 $patterns = @($lanes | ForEach-Object {
@@ -17,7 +17,8 @@ function Protect-Field([string]$Value) {
 }
 @{patterns=$patterns} | ConvertTo-Json -Compress
 $i = 0
-foreach($file in (Get-ChildItem -LiteralPath "$Root\inbox\chef\cur" -Filter '*.json' -File | Sort-Object Name)) {
+if (!$PSBoundParameters.ContainsKey("Files")) { $Files = Get-ChildItem -LiteralPath "$Root\inbox\chef\cur" -Filter '*.json' -File | Sort-Object Name }
+foreach($file in $Files) {
     $mail = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
     $original = "$($mail.task_id) $($mail.body)"
     $lane = 0
