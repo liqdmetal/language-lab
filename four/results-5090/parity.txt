@@ -1,0 +1,10 @@
+out/big.q8_cuda.orig: ok outputs 12288 max_rel_err 6.184e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/big.q8_mojo.port: ok outputs 12288 max_rel_err 6.184e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/moe.q8_cuda.orig: ok outputs 12800 max_rel_err 7.473e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/moe.q8_mojo.port: ok outputs 12800 max_rel_err 7.473e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/cached.q8_cuda.orig: ok outputs 2048 max_rel_err 7.252e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/cached.q8_mojo.port: ok outputs 2048 max_rel_err 7.252e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/huge.q8_cuda.orig: ok outputs 49152 max_rel_err 7.623e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/huge.q8_mojo.port: ok outputs 49152 max_rel_err 7.623e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/moehuge.q8_cuda.orig: ok outputs 76800 max_rel_err 1.154e-07 (tol 9.537e-07) bits differing from fp32 replay 0
+out/moehuge.q8_mojo.port: ok outputs 76800 max_rel_err 1.154e-07 (tol 9.537e-07) bits differing from fp32 replay 0

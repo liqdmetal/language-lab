@@ -1,0 +1,16 @@
+pair 1 rc 0 mem_MiB 709 cuda huge orig us_med 128.063 us_min 128.027 us_max 128.134 weight_GBps 1670.3 in 80f9c98eac567002 933e2a59588e89a2
+pair 1 rc 0 mem_MiB 711 mojo huge port us_med 128.02079999999998 us_min 127.97871666666667 us_max 128.08508333333333 weight_GBps 1670.8964793221103 in 0x80f9c98eac567002 0x933e2a59588e89a2
+pair 2 rc 0 mem_MiB 711 mojo huge port us_med 128.04886666666667 us_min 127.98123333333334 us_max 128.12064999999998 weight_GBps 1670.5302402780605 in 0x80f9c98eac567002 0x933e2a59588e89a2
+pair 2 rc 0 mem_MiB 709 cuda huge orig us_med 128.029 us_min 127.977 us_max 128.095 weight_GBps 1670.8 in 80f9c98eac567002 933e2a59588e89a2
+pair 3 rc 0 mem_MiB 709 cuda huge orig us_med 128.060 us_min 128.003 us_max 128.104 weight_GBps 1670.4 in 80f9c98eac567002 933e2a59588e89a2
+pair 3 rc 0 mem_MiB 711 mojo huge port us_med 128.01446666666666 us_min 127.95985 us_max 128.12918333333334 weight_GBps 1670.979144544601 in 0x80f9c98eac567002 0x933e2a59588e89a2
+pair 4 rc 0 mem_MiB 711 mojo huge port us_med 128.02548333333334 us_min 127.97136666666667 us_max 128.07175 weight_GBps 1670.8353558256435 in 0x80f9c98eac567002 0x933e2a59588e89a2
+pair 4 rc 0 mem_MiB 709 cuda huge orig us_med 128.036 us_min 128.006 us_max 128.111 weight_GBps 1670.7 in 80f9c98eac567002 933e2a59588e89a2
+pair 5 rc 0 mem_MiB 709 cuda huge orig us_med 128.037 us_min 127.971 us_max 128.110 weight_GBps 1670.7 in 80f9c98eac567002 933e2a59588e89a2
+pair 5 rc 0 mem_MiB 711 mojo huge port us_med 128.03518333333332 us_min 127.97988333333333 us_max 128.23973333333333 weight_GBps 1670.7087726277323 in 0x80f9c98eac567002 0x933e2a59588e89a2
+pair 6 rc 0 mem_MiB 711 mojo huge port us_med 128.06288333333333 us_min 128.02564999999998 us_max 128.10061666666667 weight_GBps 1670.3473983419344 in 0x80f9c98eac567002 0x933e2a59588e89a2
+pair 6 rc 0 mem_MiB 709 cuda huge orig us_med 128.020 us_min 127.977 us_max 128.082 weight_GBps 1670.9 in 80f9c98eac567002 933e2a59588e89a2
+pair 7 rc 0 mem_MiB 709 cuda huge orig us_med 128.043 us_min 128.015 us_max 128.051 weight_GBps 1670.6 in 80f9c98eac567002 933e2a59588e89a2
+pair 7 rc 0 mem_MiB 711 mojo huge port us_med 128.06806666666665 us_min 128.00043333333332 us_max 128.13368333333332 weight_GBps 1670.2797939220866 in 0x80f9c98eac567002 0x933e2a59588e89a2
+pair 8 rc 0 mem_MiB 711 mojo huge port us_med 128.06538333333333 us_min 128.0178 us_max 128.14671666666666 weight_GBps 1670.3147910253656 in 0x80f9c98eac567002 0x933e2a59588e89a2
+pair 8 rc 0 mem_MiB 709 cuda huge orig us_med 128.038 us_min 127.997 us_max 128.114 weight_GBps 1670.7 in 80f9c98eac567002 933e2a59588e89a2

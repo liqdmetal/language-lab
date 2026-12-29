@@ -1,0 +1,23 @@
+GPU:NVIDIA GeForce RTX 5090, 10414, 0
+== case big launches 100
+pair 1 rc 0 mem_MiB 557 cuda big r2w4l0d1 us_med 10.128 us_min 10.114 us_max 10.151 weight_GBps 5280.1 in 0f5cf1eb154f2fd0 933e2a59588e89a2
+pair 1 rc 0 mem_MiB 559 mojo big r2w4l0d1 us_med 10.44664 us_min 10.42541 us_max 10.46809 weight_GBps 5119.098198080914 in 0xf5cf1eb154f2fd0 0x933e2a59588e89a2
+pair 2 rc 0 mem_MiB 559 mojo big r2w4l0d1 us_med 10.44915 us_min 10.42731 us_max 10.46939 weight_GBps 5117.868534761201 in 0xf5cf1eb154f2fd0 0x933e2a59588e89a2
+pair 2 rc 0 mem_MiB 557 cuda big r2w4l0d1 us_med 10.137 us_min 10.113 us_max 10.152 weight_GBps 5275.2 in 0f5cf1eb154f2fd0 933e2a59588e89a2
+pair 3 rc 0 mem_MiB 557 cuda big r2w4l0d1 us_med 10.134 us_min 10.090 us_max 10.143 weight_GBps 5277.0 in 0f5cf1eb154f2fd0 933e2a59588e89a2
+pair 3 rc 0 mem_MiB 559 mojo big r2w4l0d1 us_med 10.444139999999999 us_min 10.43202 us_max 10.46608 weight_GBps 5120.323549856666 in 0xf5cf1eb154f2fd0 0x933e2a59588e89a2
+pair 4 rc 0 mem_MiB 559 mojo big r2w4l0d1 us_med 10.45436 us_min 10.43111 us_max 10.475299999999999 weight_GBps 5115.3180108586275 in 0xf5cf1eb154f2fd0 0x933e2a59588e89a2
+pair 4 rc 0 mem_MiB 557 cuda big r2w4l0d1 us_med 10.140 us_min 10.103 us_max 10.168 weight_GBps 5273.7 in 0f5cf1eb154f2fd0 933e2a59588e89a2
+pair 5 rc 0 mem_MiB 557 cuda big r2w4l0d1 us_med 10.133 us_min 10.116 us_max 10.161 weight_GBps 5277.6 in 0f5cf1eb154f2fd0 933e2a59588e89a2
+pair 5 rc 0 mem_MiB 559 mojo big r2w4l0d1 us_med 10.47179 us_min 10.45366 us_max 10.51467 weight_GBps 5106.803707866564 in 0xf5cf1eb154f2fd0 0x933e2a59588e89a2
+pair 6 rc 0 mem_MiB 559 mojo big r2w4l0d1 us_med 10.466790000000001 us_min 10.44444 us_max 10.55996 weight_GBps 5109.243235031943 in 0xf5cf1eb154f2fd0 0x933e2a59588e89a2
+pair 6 rc 0 mem_MiB 557 cuda big r2w4l0d1 us_med 10.145 us_min 10.128 us_max 10.164 weight_GBps 5271.4 in 0f5cf1eb154f2fd0 933e2a59588e89a2
+pair 7 rc 0 mem_MiB 557 cuda big r2w4l0d1 us_med 10.146 us_min 10.131 us_max 10.173 weight_GBps 5270.8 in 0f5cf1eb154f2fd0 933e2a59588e89a2
+pair 7 rc 0 mem_MiB 559 mojo big r2w4l0d1 us_med 10.469190000000001 us_min 10.45015 us_max 10.51548 weight_GBps 5108.071971184017 in 0xf5cf1eb154f2fd0 0x933e2a59588e89a2
+pair 8 rc 0 mem_MiB 559 mojo big r2w4l0d1 us_med 10.477409999999999 us_min 10.45977 us_max 10.48512 weight_GBps 5104.064458678243 in 0xf5cf1eb154f2fd0 0x933e2a59588e89a2
+pair 8 rc 0 mem_MiB 557 cuda big r2w4l0d1 us_med 10.141 us_min 10.115 us_max 10.160 weight_GBps 5273.5 in 0f5cf1eb154f2fd0 933e2a59588e89a2
+== reference validation (numpy, float64)
+out/big.q8_cuda.r2w4l0d1: ok outputs 12288 max_rel_err 6.184e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+out/big.q8_mojo.r2w4l0d1: ok outputs 12288 max_rel_err 6.184e-08 (tol 9.537e-07) bits differing from fp32 replay 0
+== bit identity cuda vs mojo per case
+big r2w4l0d1 bit-identical

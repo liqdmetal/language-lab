@@ -1,0 +1,16 @@
+pair 1 rc 0 mem_MiB 585 cuda moe orig us_med 8.394 us_min 8.380 us_max 8.403 weight_GBps 4147.9 in 1b319542870706a2 9378d543d530a634
+pair 1 rc 0 mem_MiB 587 mojo moe port us_med 7.185246666666667 us_min 7.172286666666667 us_max 7.22212 weight_GBps 4845.484311835269 in 0x1b319542870706a2 0x9378d543d530a634
+pair 2 rc 0 mem_MiB 587 mojo moe port us_med 7.191926666666666 us_min 7.17196 us_max 7.228260000000001 weight_GBps 4840.983732685447 in 0x1b319542870706a2 0x9378d543d530a634
+pair 2 rc 0 mem_MiB 585 cuda moe orig us_med 8.392 us_min 8.376 us_max 8.409 weight_GBps 4148.7 in 1b319542870706a2 9378d543d530a634
+pair 3 rc 0 mem_MiB 585 cuda moe orig us_med 8.396 us_min 8.380 us_max 8.415 weight_GBps 4146.8 in 1b319542870706a2 9378d543d530a634
+pair 3 rc 0 mem_MiB 587 mojo moe port us_med 7.189186666666666 us_min 7.171286666666666 us_max 7.24122 weight_GBps 4842.828766907337 in 0x1b319542870706a2 0x9378d543d530a634
+pair 4 rc 0 mem_MiB 587 mojo moe port us_med 7.1977400000000005 us_min 7.18692 us_max 7.201546666666666 weight_GBps 4837.073859294723 in 0x1b319542870706a2 0x9378d543d530a634
+pair 4 rc 0 mem_MiB 585 cuda moe orig us_med 8.385 us_min 8.372 us_max 8.395 weight_GBps 4152.3 in 1b319542870706a2 9378d543d530a634
+pair 5 rc 0 mem_MiB 585 cuda moe orig us_med 8.380 us_min 8.362 us_max 8.397 weight_GBps 4154.9 in 1b319542870706a2 9378d543d530a634
+pair 5 rc 0 mem_MiB 587 mojo moe port us_med 7.18558 us_min 7.177033333333334 us_max 7.19386 weight_GBps 4845.25953367717 in 0x1b319542870706a2 0x9378d543d530a634
+pair 6 rc 0 mem_MiB 587 mojo moe port us_med 7.192926666666668 us_min 7.1777 us_max 7.200479999999999 weight_GBps 4840.31071265382 in 0x1b319542870706a2 0x9378d543d530a634
+pair 6 rc 0 mem_MiB 585 cuda moe orig us_med 8.396 us_min 8.377 us_max 8.409 weight_GBps 4146.7 in 1b319542870706a2 9378d543d530a634
+pair 7 rc 0 mem_MiB 585 cuda moe orig us_med 8.400 us_min 8.386 us_max 8.419 weight_GBps 4144.7 in 1b319542870706a2 9378d543d530a634
+pair 7 rc 0 mem_MiB 587 mojo moe port us_med 7.197540000000001 us_min 7.18598 us_max 7.208693333333334 weight_GBps 4837.208268380585 in 0x1b319542870706a2 0x9378d543d530a634
+pair 8 rc 0 mem_MiB 587 mojo moe port us_med 7.1928600000000005 us_min 7.174766666666666 us_max 7.232139999999999 weight_GBps 4840.355574833932 in 0x1b319542870706a2 0x9378d543d530a634
+pair 8 rc 0 mem_MiB 585 cuda moe orig us_med 8.377 us_min 8.364 us_max 8.395 weight_GBps 4156.0 in 1b319542870706a2 9378d543d530a634

@@ -1,0 +1,16 @@
+pair 1 rc 0 mem_MiB 745 cuda moehuge orig us_med 125.474 us_min 125.429 us_max 125.514 weight_GBps 1664.9 in e935cf5a17971d35 9378d543d530a634
+pair 1 rc 0 mem_MiB 747 mojo moehuge port us_med 125.56833333333334 us_min 125.51005 us_max 125.61125 weight_GBps 1663.6041464806679 in 0xe935cf5a17971d35 0x9378d543d530a634
+pair 2 rc 0 mem_MiB 747 mojo moehuge port us_med 125.5695 us_min 125.51006666666667 us_max 125.63413333333332 weight_GBps 1663.5886899286847 in 0xe935cf5a17971d35 0x9378d543d530a634
+pair 2 rc 0 mem_MiB 745 cuda moehuge orig us_med 125.470 us_min 125.416 us_max 125.534 weight_GBps 1664.9 in e935cf5a17971d35 9378d543d530a634
+pair 3 rc 0 mem_MiB 745 cuda moehuge orig us_med 125.461 us_min 125.394 us_max 125.628 weight_GBps 1665.0 in e935cf5a17971d35 9378d543d530a634
+pair 3 rc 0 mem_MiB 747 mojo moehuge port us_med 125.55331666666666 us_min 125.49201666666666 us_max 125.62228333333334 weight_GBps 1663.8031200290875 in 0xe935cf5a17971d35 0x9378d543d530a634
+pair 4 rc 0 mem_MiB 747 mojo moehuge port us_med 125.60356666666667 us_min 125.53945 us_max 125.6864 weight_GBps 1663.1374852147244 in 0xe935cf5a17971d35 0x9378d543d530a634
+pair 4 rc 0 mem_MiB 745 cuda moehuge orig us_med 125.468 us_min 125.416 us_max 125.545 weight_GBps 1664.9 in e935cf5a17971d35 9378d543d530a634
+pair 5 rc 0 mem_MiB 745 cuda moehuge orig us_med 125.487 us_min 125.415 us_max 125.523 weight_GBps 1664.7 in e935cf5a17971d35 9378d543d530a634
+pair 5 rc 0 mem_MiB 747 mojo moehuge port us_med 125.58186666666667 us_min 125.49035 us_max 125.60273333333333 weight_GBps 1663.4248681338283 in 0xe935cf5a17971d35 0x9378d543d530a634
+pair 6 rc 0 mem_MiB 747 mojo moehuge port us_med 125.58201666666668 us_min 125.5099 us_max 125.63796666666667 weight_GBps 1663.4228812750657 in 0xe935cf5a17971d35 0x9378d543d530a634
+pair 6 rc 0 mem_MiB 745 cuda moehuge orig us_med 125.465 us_min 125.406 us_max 125.510 weight_GBps 1665.0 in e935cf5a17971d35 9378d543d530a634
+pair 7 rc 0 mem_MiB 745 cuda moehuge orig us_med 125.461 us_min 125.422 us_max 125.483 weight_GBps 1665.0 in e935cf5a17971d35 9378d543d530a634
+pair 7 rc 0 mem_MiB 747 mojo moehuge port us_med 125.57033333333334 us_min 125.53861666666667 us_max 125.63746666666665 weight_GBps 1663.5776497102552 in 0xe935cf5a17971d35 0x9378d543d530a634
+pair 8 rc 0 mem_MiB 747 mojo moehuge port us_med 125.57568333333333 us_min 125.48751666666666 us_max 125.59773333333332 weight_GBps 1663.5067749979726 in 0xe935cf5a17971d35 0x9378d543d530a634
+pair 8 rc 0 mem_MiB 745 cuda moehuge orig us_med 125.464 us_min 125.406 us_max 125.515 weight_GBps 1665.0 in e935cf5a17971d35 9378d543d530a634

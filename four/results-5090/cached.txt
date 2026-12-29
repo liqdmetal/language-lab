@@ -1,0 +1,16 @@
+pair 1 rc 0 mem_MiB 511 cuda cached orig us_med 2.839 us_min 2.835 us_max 2.842 weight_GBps 1569.9 in e5669ba527e2fb86 67d4356d39ae5d82
+pair 1 rc 0 mem_MiB 513 mojo cached port us_med 2.590877 us_min 2.589384 us_max 2.594614 weight_GBps 1720.0538659303395 in 0xe5669ba527e2fb86 0x67d4356d39ae5d82
+pair 2 rc 0 mem_MiB 513 mojo cached port us_med 2.594574 us_min 2.590667 us_max 2.598761 weight_GBps 1717.6029668068823 in 0xe5669ba527e2fb86 0x67d4356d39ae5d82
+pair 2 rc 0 mem_MiB 511 cuda cached orig us_med 2.843 us_min 2.840 us_max 2.845 weight_GBps 1567.3 in e5669ba527e2fb86 67d4356d39ae5d82
+pair 3 rc 0 mem_MiB 511 cuda cached orig us_med 2.844 us_min 2.840 us_max 2.844 weight_GBps 1567.2 in e5669ba527e2fb86 67d4356d39ae5d82
+pair 3 rc 0 mem_MiB 513 mojo cached port us_med 2.593582 us_min 2.5924 us_max 2.600315 weight_GBps 1718.25992006422 in 0xe5669ba527e2fb86 0x67d4356d39ae5d82
+pair 4 rc 0 mem_MiB 513 mojo cached port us_med 2.594143 us_min 2.591949 us_max 2.602279 weight_GBps 1717.8883353770398 in 0xe5669ba527e2fb86 0x67d4356d39ae5d82
+pair 4 rc 0 mem_MiB 511 cuda cached orig us_med 2.839 us_min 2.837 us_max 2.841 weight_GBps 1569.5 in e5669ba527e2fb86 67d4356d39ae5d82
+pair 5 rc 0 mem_MiB 511 cuda cached orig us_med 2.839 us_min 2.836 us_max 2.841 weight_GBps 1569.5 in e5669ba527e2fb86 67d4356d39ae5d82
+pair 5 rc 0 mem_MiB 513 mojo cached port us_med 2.589995 us_min 2.5878710000000003 us_max 2.5911269999999997 weight_GBps 1720.6396151343922 in 0xe5669ba527e2fb86 0x67d4356d39ae5d82
+pair 6 rc 0 mem_MiB 513 mojo cached port us_med 2.593673 us_min 2.590897 us_max 2.596759 weight_GBps 1718.1996342638415 in 0xe5669ba527e2fb86 0x67d4356d39ae5d82
+pair 6 rc 0 mem_MiB 511 cuda cached orig us_med 2.834 us_min 2.831 us_max 2.836 weight_GBps 1572.6 in e5669ba527e2fb86 67d4356d39ae5d82
+pair 7 rc 0 mem_MiB 511 cuda cached orig us_med 2.843 us_min 2.841 us_max 2.845 weight_GBps 1567.7 in e5669ba527e2fb86 67d4356d39ae5d82
+pair 7 rc 0 mem_MiB 513 mojo cached port us_med 2.5889740000000003 us_min 2.586689 us_max 2.593933 weight_GBps 1721.3181746900507 in 0xe5669ba527e2fb86 0x67d4356d39ae5d82
+pair 8 rc 0 mem_MiB 513 mojo cached port us_med 2.5939430000000003 us_min 2.592641 us_max 2.59799 weight_GBps 1718.0207892000708 in 0xe5669ba527e2fb86 0x67d4356d39ae5d82
+pair 8 rc 0 mem_MiB 511 cuda cached orig us_med 2.837 us_min 2.835 us_max 2.839 weight_GBps 1570.7 in e5669ba527e2fb86 67d4356d39ae5d82
