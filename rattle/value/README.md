@@ -11,6 +11,19 @@ visiting a child. Equality only needs the left tree to decrease.
 These are handwritten termination proofs for derived Drop, Clone and
 PartialEq. Automatic derivation and maps with tuple entries remain open.
 
+## What the checker verifies
+
+`member_bound` works for any list and natural-number weight function.
+An element selected by index weighs at most the sum of the list weights.
+`smaller` uses the generated `Value-list-weighs` and `Value-list-view-back`
+equations to relate that sum to the array constructor's size. This gives
+the strict decrease used by all three derives.
+
+`entry_bound` applies the same result to the second field of a pair when
+the key contributes zero weight. The checker verifies this lemma separately.
+The array runtime test does not exercise the tuple derive. Applying the
+lemma there still requires a contract tied to the selected entry.
+
 ## Where the map case stops
 
 In a scratch copy, add `Map(Vec<(String, Value)>)` to the enum. The original experiment used the handwritten size in commit `3344531`. Run `bazel run //tests/programs/value:value.dev`.
