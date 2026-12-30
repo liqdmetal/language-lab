@@ -1,0 +1,1148 @@
+{
+  "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+  "core": 0,
+  "kernel": "6.12.0-275.el10.x86_64",
+  "python": "3.12.15",
+  "load": [
+    1.12060546875,
+    1.068359375,
+    1.171875
+  ],
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "rattle": "cargo rattle 0.1.0-preview.4+9e57822798fe",
+  "compiler_sha256": "92172bca5632c6940f13a93da7af946df35c637191c1d41e501b0d5a80ff3570",
+  "binaries": {
+    "rust-release": "c05835cc760ab21289a47b4f9c3aa73cc48857748c8e76b1efc9a755d8a564d6",
+    "rust-release-v3": "315fb63db6945f735e831ea3c09d9a04f803a467a36d6296a933b1b71e498cb6",
+    "rust-release-v3-checked": "408503dd2a7a5c4802f8e6df6b6ad3343e12119916555f452fc85e666fafabff",
+    "rust-release-fat": "fd0880ea01a28c1a91bf886b2c544a948895ca1d072224a3dd3f03751922fe3f",
+    "rust-release-fat-checked": "1d8d2f8a20ba685fb4e2e0f6b3ee067681a2453607518bc46ed2709997fa7509",
+    "rattle-O3": "495d18d421306f83cfcd6771c5931a56319e1e1e8865311902dcba45e965e2dc"
+  },
+  "registration": "e96a0077d14990ed3d4028bf5c80efff685fbd9e61a3cb612dc3e6872d34e7d2",
+  "inputs": {
+    "edges": "ef68810491e8b6ea809d7f5ca5fb6747a2d00c62633f95e0f8be283fdd6fb325",
+    "small": "8af997fce6b65caf61825157d18be99b2182e4350851199246c836cef5097022",
+    "full": "69a03e6ea44f45d0768da973501936b1fb00d2f180bc752e1e91b724a159683f"
+  },
+  "samples": [
+    {
+      "name": "rust-release",
+      "round": -1,
+      "wall": 0.06964262400288135,
+      "cpu": 0.068499,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": -1,
+      "wall": 0.06850266101537272,
+      "cpu": 0.06798699999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": -1,
+      "wall": 0.06837971997447312,
+      "cpu": 0.067882,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": -1,
+      "wall": 0.06738332897657529,
+      "cpu": 0.06681999999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": -1,
+      "wall": 0.0673191889654845,
+      "cpu": 0.066754,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": -1,
+      "wall": 0.03152310597943142,
+      "cpu": 0.031108999999999998,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 0,
+      "wall": 0.06893554597627372,
+      "cpu": 0.06834699999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 0,
+      "wall": 0.06835176900494844,
+      "cpu": 0.06778699999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 0,
+      "wall": 0.06817538698669523,
+      "cpu": 0.067601,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 0,
+      "wall": 0.0676287510432303,
+      "cpu": 0.06703100000000001,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 0,
+      "wall": 0.06798260501818731,
+      "cpu": 0.06740399999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 0,
+      "wall": 0.03126310301013291,
+      "cpu": 0.030854999999999997,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 1,
+      "wall": 0.07012728904373944,
+      "cpu": 0.06953899999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 1,
+      "wall": 0.0680804859730415,
+      "cpu": 0.06748499999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 1,
+      "wall": 0.06917954899836332,
+      "cpu": 0.068637,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 1,
+      "wall": 0.06909266900038347,
+      "cpu": 0.068489,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 1,
+      "wall": 0.0676594820106402,
+      "cpu": 0.067082,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 1,
+      "wall": 0.03135476401075721,
+      "cpu": 0.030972,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 2,
+      "wall": 0.06956995301879942,
+      "cpu": 0.068988,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 2,
+      "wall": 0.06867633300134912,
+      "cpu": 0.068116,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 2,
+      "wall": 0.07026946998666972,
+      "cpu": 0.069655,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 2,
+      "wall": 0.06946216197684407,
+      "cpu": 0.068887,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 2,
+      "wall": 0.031012719962745905,
+      "cpu": 0.030625,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 2,
+      "wall": 0.06961993395816535,
+      "cpu": 0.069057,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 3,
+      "wall": 0.06861870299326256,
+      "cpu": 0.06806799999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 3,
+      "wall": 0.07011402898933738,
+      "cpu": 0.069498,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 3,
+      "wall": 0.031213121954351664,
+      "cpu": 0.030809999999999997,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 3,
+      "wall": 0.07090109802084044,
+      "cpu": 0.07031599999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 3,
+      "wall": 0.07210218097316101,
+      "cpu": 0.071601,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 3,
+      "wall": 0.0694648619974032,
+      "cpu": 0.068938,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 4,
+      "wall": 0.07207435095915571,
+      "cpu": 0.071471,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 4,
+      "wall": 0.06931425997754559,
+      "cpu": 0.068719,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 4,
+      "wall": 0.0725710159749724,
+      "cpu": 0.071962,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 4,
+      "wall": 0.031149361981078982,
+      "cpu": 0.030752999999999996,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 4,
+      "wall": 0.07007365900790319,
+      "cpu": 0.06948399999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 4,
+      "wall": 0.06877149402862415,
+      "cpu": 0.068223,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 5,
+      "wall": 0.0697515049832873,
+      "cpu": 0.069196,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 5,
+      "wall": 0.06852823199005798,
+      "cpu": 0.06792999999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 5,
+      "wall": 0.06955468299565837,
+      "cpu": 0.068988,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 5,
+      "wall": 0.06809427699772641,
+      "cpu": 0.067551,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 5,
+      "wall": 0.06980751600349322,
+      "cpu": 0.069282,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 5,
+      "wall": 0.03136669396189973,
+      "cpu": 0.030993,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 6,
+      "wall": 0.07152285403572023,
+      "cpu": 0.07089599999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 6,
+      "wall": 0.06992765597533435,
+      "cpu": 0.069339,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 6,
+      "wall": 0.06842149002477527,
+      "cpu": 0.067861,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 6,
+      "wall": 0.03095546900294721,
+      "cpu": 0.030557,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 6,
+      "wall": 0.06949559197528288,
+      "cpu": 0.068911,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 6,
+      "wall": 0.07041293202200904,
+      "cpu": 0.069831,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 7,
+      "wall": 0.069203119026497,
+      "cpu": 0.068608,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 7,
+      "wall": 0.07009616901632398,
+      "cpu": 0.069534,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 7,
+      "wall": 0.06951078301062807,
+      "cpu": 0.068948,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 7,
+      "wall": 0.03160667698830366,
+      "cpu": 0.031212999999999998,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 7,
+      "wall": 0.06923657900188118,
+      "cpu": 0.068672,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 7,
+      "wall": 0.06964970397530124,
+      "cpu": 0.06906999999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 8,
+      "wall": 0.07011496904306114,
+      "cpu": 0.069515,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 8,
+      "wall": 0.06963389401789755,
+      "cpu": 0.069094,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 8,
+      "wall": 0.06828210997628048,
+      "cpu": 0.067742,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 8,
+      "wall": 0.0689212959841825,
+      "cpu": 0.06838599999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 8,
+      "wall": 0.03119801200227812,
+      "cpu": 0.030798,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 8,
+      "wall": 0.0707269650301896,
+      "cpu": 0.070127,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 9,
+      "wall": 0.06970152497524396,
+      "cpu": 0.069157,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 9,
+      "wall": 0.07121532101882622,
+      "cpu": 0.070662,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 9,
+      "wall": 0.07062402402516454,
+      "cpu": 0.070063,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 9,
+      "wall": 0.07038255198858678,
+      "cpu": 0.069801,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 9,
+      "wall": 0.06923706899397075,
+      "cpu": 0.068627,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 9,
+      "wall": 0.03129768301732838,
+      "cpu": 0.030897,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 10,
+      "wall": 0.06869938399177045,
+      "cpu": 0.06814,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 10,
+      "wall": 0.06966517399996519,
+      "cpu": 0.06911199999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 10,
+      "wall": 0.0704277619952336,
+      "cpu": 0.069881,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 10,
+      "wall": 0.06884719501249492,
+      "cpu": 0.068278,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 10,
+      "wall": 0.031046619988046587,
+      "cpu": 0.030642999999999997,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 10,
+      "wall": 0.07003367901779711,
+      "cpu": 0.069435,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 11,
+      "wall": 0.06970830395584926,
+      "cpu": 0.06916499999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 11,
+      "wall": 0.0684300700086169,
+      "cpu": 0.06785999999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 11,
+      "wall": 0.07017463899683207,
+      "cpu": 0.069585,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 11,
+      "wall": 0.03107174002798274,
+      "cpu": 0.030685999999999998,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 11,
+      "wall": 0.06942023104056716,
+      "cpu": 0.06883500000000001,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 11,
+      "wall": 0.07029400102328509,
+      "cpu": 0.069742,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 12,
+      "wall": 0.07018088002223521,
+      "cpu": 0.069646,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 12,
+      "wall": 0.06973933504195884,
+      "cpu": 0.069166,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 12,
+      "wall": 0.07027548097539693,
+      "cpu": 0.06970099999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 12,
+      "wall": 0.06895943603012711,
+      "cpu": 0.068395,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 12,
+      "wall": 0.06876444403314963,
+      "cpu": 0.068193,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 12,
+      "wall": 0.031087111041415483,
+      "cpu": 0.030698999999999997,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 13,
+      "wall": 0.0712068600114435,
+      "cpu": 0.07064399999999998,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 13,
+      "wall": 0.07024134998209774,
+      "cpu": 0.06965099999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 13,
+      "wall": 0.0708811369840987,
+      "cpu": 0.070248,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 13,
+      "wall": 0.06882987503195181,
+      "cpu": 0.068278,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 13,
+      "wall": 0.031393633980769664,
+      "cpu": 0.030912999999999996,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 13,
+      "wall": 0.06914058898109943,
+      "cpu": 0.06859699999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 14,
+      "wall": 0.07070563599700108,
+      "cpu": 0.070118,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 14,
+      "wall": 0.0707923459704034,
+      "cpu": 0.070168,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 14,
+      "wall": 0.031082111003343016,
+      "cpu": 0.03068,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 14,
+      "wall": 0.06957596295978874,
+      "cpu": 0.069025,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 14,
+      "wall": 0.06848460098262876,
+      "cpu": 0.06792999999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 14,
+      "wall": 0.07032511098077521,
+      "cpu": 0.069755,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 15,
+      "wall": 0.031424454995431006,
+      "cpu": 0.031039999999999998,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 15,
+      "wall": 0.07135655201273039,
+      "cpu": 0.07076099999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 15,
+      "wall": 0.06857584195677191,
+      "cpu": 0.068016,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 15,
+      "wall": 0.0694737319718115,
+      "cpu": 0.068906,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 15,
+      "wall": 0.07034316199133173,
+      "cpu": 0.069796,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 15,
+      "wall": 0.07041873200796545,
+      "cpu": 0.069799,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 16,
+      "wall": 0.07073002500692382,
+      "cpu": 0.070144,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 16,
+      "wall": 0.03133868402801454,
+      "cpu": 0.030941,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 16,
+      "wall": 0.06940342095913365,
+      "cpu": 0.06881999999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 16,
+      "wall": 0.06912729801842943,
+      "cpu": 0.068592,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 16,
+      "wall": 0.06923869001911953,
+      "cpu": 0.068674,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 16,
+      "wall": 0.06877672404516488,
+      "cpu": 0.068266,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 17,
+      "wall": 0.07113768998533487,
+      "cpu": 0.070586,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 17,
+      "wall": 0.06847538100555539,
+      "cpu": 0.06790399999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 17,
+      "wall": 0.06915131799178198,
+      "cpu": 0.068602,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 17,
+      "wall": 0.06786793499486521,
+      "cpu": 0.067334,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 17,
+      "wall": 0.0703990119509399,
+      "cpu": 0.069548,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 17,
+      "wall": 0.03137339401291683,
+      "cpu": 0.030930999999999997,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 18,
+      "wall": 0.07039409200660884,
+      "cpu": 0.069801,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 18,
+      "wall": 0.03117778297746554,
+      "cpu": 0.030763999999999996,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 18,
+      "wall": 0.07040451199281961,
+      "cpu": 0.06980299999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 18,
+      "wall": 0.0684215510264039,
+      "cpu": 0.067843,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 18,
+      "wall": 0.07008820900227875,
+      "cpu": 0.06950999999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 18,
+      "wall": 0.06903397699352354,
+      "cpu": 0.068475,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 19,
+      "wall": 0.06839551002485678,
+      "cpu": 0.067894,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 19,
+      "wall": 0.03113428200595081,
+      "cpu": 0.030777,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 19,
+      "wall": 0.07024738995824009,
+      "cpu": 0.069663,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 19,
+      "wall": 0.07029712101211771,
+      "cpu": 0.06970599999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 19,
+      "wall": 0.06928545003756881,
+      "cpu": 0.06869700000000001,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 19,
+      "wall": 0.07142224302515388,
+      "cpu": 0.070861,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3-checked",
+      "round": 20,
+      "wall": 0.07081475702580065,
+      "cpu": 0.070227,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rattle-O3",
+      "round": 20,
+      "wall": 0.03134017297998071,
+      "cpu": 0.030916,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release",
+      "round": 20,
+      "wall": 0.07051291299285367,
+      "cpu": 0.06992799999999999,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-v3",
+      "round": 20,
+      "wall": 0.07080830697668716,
+      "cpu": 0.070215,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat-checked",
+      "round": 20,
+      "wall": 0.06938013102626428,
+      "cpu": 0.068796,
+      "exit": 0,
+      "match": true
+    },
+    {
+      "name": "rust-release-fat",
+      "round": 20,
+      "wall": 0.06930353003554046,
+      "cpu": 0.06872899999999998,
+      "exit": 0,
+      "match": true
+    }
+  ],
+  "cpu.max": null,
+  "memory.max": null,
+  "cpuset.cpus.effective": "0-23",
+  "parity": "all three inputs matched for all six binaries",
+  "arms": {
+    "rust-release": {
+      "n": 20,
+      "wall": 0.07005366901285015,
+      "spread": 0.005872747960673137,
+      "cpu": 0.0694595
+    },
+    "rust-release-v3": {
+      "n": 20,
+      "wall": 0.07018431951291859,
+      "spread": 0.010063974700224696,
+      "cpu": 0.06959499999999999
+    },
+    "rust-release-v3-checked": {
+      "n": 20,
+      "wall": 0.07036285698995925,
+      "spread": 0.005519261699950478,
+      "cpu": 0.0697985
+    },
+    "rust-release-fat": {
+      "n": 20,
+      "wall": 0.06897763648885302,
+      "spread": 0.004577005035198059,
+      "cpu": 0.06843049999999999
+    },
+    "rust-release-fat-checked": {
+      "n": 20,
+      "wall": 0.06880068453028798,
+      "spread": 0.008506731919738254,
+      "cpu": 0.0682505
+    },
+    "rattle-O3": {
+      "n": 20,
+      "wall": 0.03120556697831489,
+      "spread": 0.004876678585385026,
+      "cpu": 0.030803999999999998
+    }
+  },
+  "comparisons": {
+    "same_work": {
+      "rust": "rust-release-v3-checked",
+      "ratio": 0.44349488228949985,
+      "threshold": 0.1,
+      "rattle": "faster"
+    },
+    "fastest": {
+      "rust": "rust-release-fat-checked",
+      "ratio": 0.4535647747018757,
+      "threshold": 0.1,
+      "rattle": "faster"
+    }
+  },
+  "load_end": [
+    1.19140625,
+    1.083984375,
+    1.1767578125
+  ]
+}
