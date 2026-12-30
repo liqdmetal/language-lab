@@ -1,0 +1,198 @@
+{
+  "schema": "language-lab-speed-prereg/1",
+  "task_id": "rattle-lab-457",
+  "lane": "freebuff",
+  "issue": {
+    "url": "https://github.com/rattle-foundation/rattle/issues/457",
+    "title": "Thirty real programs, and none of them noticeably slower than in Rust",
+    "comments_read": 7,
+    "read_on_utc": "2026-12-30",
+    "goal": "Thirty real programs; none noticeably slower than Rust (>10% in the median). Keep every row including regressions; show Rust with the same checks on and the fastest Rust build; same source for both compilers where possible."
+  },
+  "status": "frozen_before_measurement",
+  "frozen_at_utc": "2026-12-30T04:14:00Z",
+  "measured": false,
+  "local_builds_performed": false,
+  "timing_data_collected": false,
+  "workload": {
+    "name": "prefix_trie",
+    "list_position": "issue #457 comment 1, addition 22 of 22 to the existing 8 (list of 30)",
+    "why_real": "An editor autocomplete workload: allocate trie nodes for a dictionary and answer prefixes as a user types. Covers the many-small-allocations requirement named in issue #457.",
+    "upstream_url": "https://github.com/rattle-foundation/rattle/blob/628a31c34284d87a13c73ff81171a1cf299745f5/rattle/benchmarks/rust/programs/prefix_trie.rs",
+    "upstream_commit": "628a31c34284d87a13c73ff81171a1cf299745f5",
+    "upstream_commit_date_utc": "2026-12-30T04:01:01Z",
+    "upstream_sha256": "437219799c4dd455a485788f552224b6588be8cba41405bdb70fb2b82bd09f6b",
+    "source_path": "fixture/prefix_trie.rs",
+    "source_sha256": "437219799c4dd455a485788f552224b6588be8cba41405bdb70fb2b82bd09f6b",
+    "license": "Apache-2.0 (copyright and SPDX header retained)",
+    "shared_source": true,
+    "shared_source_note": "One .rs file is the fixture for both rustc and Rattle, as in upstream rattle/benchmarks/rust. No per-compiler source copy exists."
+  },
+  "fixture_files": {
+    "fixture/prefix_trie.rs": "437219799c4dd455a485788f552224b6588be8cba41405bdb70fb2b82bd09f6b",
+    "fixture/gen_fixture.py": "37828801440fb5b6c3c331fdce3ce71e8b63ae5ef5dc41c294210cff690f5948",
+    "fixture/oracle.py": "62a3e082d07e5474df313005ec221a40b3ded328490ecc6bf780394ea31456b5",
+    "fixture/edges.in": "ef68810491e8b6ea809d7f5ca5fb6747a2d00c62633f95e0f8be283fdd6fb325",
+    "fixture/small.in": "8af997fce6b65caf61825157d18be99b2182e4350851199246c836cef5097022",
+    "fixture/expected/edges.out": "5be4582a3e34694b7bddfe5f226785d9f0ccefee8c4d441cf8f3fb1bf46c7173",
+    "fixture/expected/small.out": "b71bd4f757360d96a3ebcdf784db3de02c956ecd37ae15d6108d140fd3754bd1"
+  },
+  "output_contract": {
+    "format": "<query_count> <miss_count> <matched_entry_sum>\\n",
+    "encoding": "ASCII",
+    "strict_bytes": true,
+    "meaning": "For each query line, count it; if its prefix exists in the trie add the number of dictionary entries having that prefix (duplicate dictionary entries count once per entry); otherwise add one miss. Handle an empty query line as a miss, as the Rust lines() loop does.",
+    "oracle_path": "fixture/oracle.py",
+    "oracle_note": "Independent pure-Python reference; never compiled and never timed."
+  },
+  "inputs": {
+    "full": {
+      "role": "primary timed workload",
+      "generator": "fixture/gen_fixture.py --profile full",
+      "recipe": "Upstream gen.py seed 27, scale 1.0: alphabet a-y, words length 5..10, every 5th query sequence mutates the last letter to z, and all prefixes of each chosen word are queried.",
+      "scale": 1.0,
+      "dictionary_entries": 80000,
+      "query_sequences": 30000,
+      "query_prefix_lines": 224911,
+      "bytes": 1904181,
+      "sha256": "69a03e6ea44f45d0768da973501936b1fb00d2f180bc752e1e91b724a159683f",
+      "expected_text": "224911 6000 100207506\n",
+      "expected_sha256": "48c5fa2f9da02fda49ff6244def50fe206f799262d2a9263e03b4a4c8c75311e",
+      "committed": false,
+      "storage_note": "Generate on demand; before any use verify the SHA-256 against this registration. Refuse to compare if it differs."
+    },
+    "small": {
+      "role": "pre-timing parity and smoke input",
+      "generator": "fixture/gen_fixture.py --profile small",
+      "scale": 0.01,
+      "path": "fixture/small.in",
+      "dictionary_entries": 800,
+      "query_sequences": 300,
+      "query_prefix_lines": 2271,
+      "bytes": 19273,
+      "sha256": "8af997fce6b65caf61825157d18be99b2182e4350851199246c836cef5097022",
+      "expected_text": "2271 60 12326\n",
+      "expected_sha256": "b71bd4f757360d96a3ebcdf784db3de02c956ecd37ae15d6108d140fd3754bd1",
+      "expected_path": "fixture/expected/small.out"
+    },
+    "edges": {
+      "role": "hand-curated parity edge input (not timed)",
+      "path": "fixture/edges.in",
+      "dictionary_entries": 9,
+      "query_prefix_lines": 14,
+      "sha256": "ef68810491e8b6ea809d7f5ca5fb6747a2d00c62633f95e0f8be283fdd6fb325",
+      "expected_text": "14 5 21\n",
+      "expected_sha256": "5be4582a3e34694b7bddfe5f226785d9f0ccefee8c4d441cf8f3fb1bf46c7173",
+      "expected_path": "fixture/expected/edges.out",
+      "covers": [
+        "duplicate dictionary entries counted once per entry",
+        "shared prefixes and prefixes shorter than a word",
+        "missing prefixes and over-long missing prefix",
+        "letter z at slot 25 even though generated dictionary uses a-y",
+        "empty query line counted as a miss, matching Rust str::lines()"
+      ]
+    }
+  },
+  "parity_gate": {
+    "rule": "Before timing, every build variant must exit 0 and print the exact oracle bytes for edges, small, and full. Every warm-up and every timed run must also exit 0 and print those exact bytes. Output is compared byte-for-byte with the independent oracle, never with the first build.",
+    "inputs": ["edges", "small", "full"],
+    "on_mismatch": "Abort the timing stage for this workload. Record a parity failure with first differing byte, output digest, expected digest, and exit status. Report no latency verdict for this workload. Keep the workload row and the failure.",
+    "on_missing_binary_or_tool": "Record as blocked / not measured. Never record it as pass or zero.",
+    "no_empty_pass": "Zero arms or zero comparable prompts/inputs is not a pass; it is blocked.",
+    "not_comparable": "Refuse comparison (exit 2 in parity.py) when input, fixture source, oracle output, build artifact digest, compiler fingerprint, or protocol settings differ from this registration."
+  },
+  "measurement_plan": {
+    "status": "not_run_in_this_lane",
+    "platform": "One Linux x86-64 host with at least 4 CPUs; one command at a time; single-threaded prefix_trie pinned to the first allowed CPU with taskset, matching upstream bench.py. Record CPU model, kernel, load average, cgroup limits, Python version, rustc -vV, cargo -V, Rattle package version and binary SHA-256.",
+    "rust_variants": {
+      "rust-release": {"profile": "--release", "rustflags": "", "meaning": "cargo defaults"},
+      "rust-release-v3": {"profile": "--release", "rustflags": "-C target-cpu=x86-64-v3"},
+      "rust-release-v3-checked": {"profile": "--release", "rustflags": "-C target-cpu=x86-64-v3 -C overflow-checks=on -C panic=abort", "meaning": "same checks as Rattle's Rust dialect"},
+      "rust-release-fat": {"profile": "--release", "rustflags": "-C target-cpu=x86-64-v3", "env": {"CARGO_PROFILE_RELEASE_LTO": "fat", "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "1"}},
+      "rust-release-fat-checked": {"profile": "--release", "rustflags": "-C target-cpu=x86-64-v3 -C overflow-checks=on -C panic=abort", "env": {"CARGO_PROFILE_RELEASE_LTO": "fat", "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "1"}}
+    },
+    "rattle_variants": {
+      "rattle-O3": "rattle build -O3 --unproved --crate-name prefix_trie --output <out> --library-crates core=...,std=... prefix_trie=fixture/prefix_trie.rs,core,std",
+      "rattle-dev": "same without -O3 (debug table only, not the primary verdict)"
+    },
+    "primary_run_variants": ["rust-release", "rust-release-v3", "rust-release-v3-checked", "rust-release-fat", "rust-release-fat-checked", "rattle-O3"],
+    "warmup_runs_per_variant": 2,
+    "measured_rounds": 20,
+    "order": "All (variant, workload) pairs shuffled inside each round with random.Random(20261223), matching upstream bench.py; one command at a time; no concurrent benchmark load.",
+    "primary_metric": "wall seconds per run on full input; median over 20 measured rounds",
+    "secondary_metrics": ["child CPU seconds (user + system) from wait4", "return status", "exact output parity on every warm-up and timed run"],
+    "comparators": {
+      "rust_same_work": "rust-release-v3-checked",
+      "rust_fastest": "the variant with the smallest median wall time among the five Rust release variants; name it in the report"
+    },
+    "decision_rule": {
+      "ratio": "median_wall(rattle-O3) / median_wall(rust_comparator)",
+      "spread": "max(q3 - median, median - q1) / median for each arm, from its 20 raw samples",
+      "threshold": "max(0.10, spread_rattle, spread_rust_comparator)",
+      "noticeably_slower": "ratio > 1 + threshold",
+      "noticeably_faster": "ratio < 1 - threshold",
+      "level": "otherwise",
+      "report_both": "Report the classification against rust_same_work and against rust_fastest separately. If they disagree, say so; do not choose the favourable one.",
+      "no_dropping": "Keep every workload row, including slower rows and failures. Do not trim outliers or drop rounds. Report n per arm and every raw sample."
+    },
+    "optional_proof_and_build_times": "Record proof/build/size results separately if the later lane runs them; they do not enter the prefix_trie run-time verdict.",
+    "operations_metrics": "Report plain run wall/CPU time as upstream; optional perf instructions/cycles only if the host allows reading counters, otherwise state not measured. Never substitute unavailable counters with zero."
+  },
+  "precedents": {
+    "language_lab": {
+      "inspected": ["check.py", "local.sh", "rattle/README.md", "rattle/rows/src/main.rt", "test_parity.py", "parity.py"],
+      "adopted": "Strict line/byte checks; exit codes 0 pass, 1 mismatch, 2 error/blocked; toolchain and driver digests recorded; fixture lives under rattle/speed only."
+    },
+    "fullbore_model_replay": {
+      "inspected": ["fullbore/fullbore_model_replay.py"],
+      "adopted": [
+        "Hash-pinned corpus; refuse comparison when corpus/tokenizer differs (here input/source/compiler fingerprints differ).",
+        "Missing measurement is not measured, never zero.",
+        "A comparison of nothing is not a pass.",
+        "Report denominators (n samples per arm) beside every median/drift figure.",
+        "Do not average or compare across different corpora/inputs."
+      ],
+      "not_used": "OpenAI/cmd generation targets and LLM soak loop were inspected for rules only; no model or soak run happens here."
+    },
+    "cutlass_probe_paired_rates": {
+      "inspected": ["cutlass-probe/src/cutlass_probe/paired_rates.py", "cutlass-probe/docs/PAIRED-RATES.md", "cutlass-probe/src/cutlass_probe/trial_capture.py", "cutlass-probe/PAIR-SCHEMA.md"],
+      "adopted": [
+        "Alternating paired runs and unstable-block flags; retain samples when control drift exceeds 5% instead of deleting them.",
+        "Recompute summaries from raw samples; keep windows/denominators visible.",
+        "No ranking across different workloads."
+      ],
+      "not_used": "paired_rates requires GPU fields (sm_clock_mhz, power_draw_w, reference stock) and GPU capture; it is not run for a CPU fixture and no GPU telemetry fields are fabricated. For machine-readable exchange, optional fixed-work records may use the device-neutral PAIR-SCHEMA v1: one pair per adjacent (rust, rattle) run, same input/work SHA and work_count, baseline/candidate artifact SHA-256, elapsed_ns, profile, work_unit='input_bytes', settings_sha256=this registration digest, device=CPU model, driver=kernel+compiler versions; order listed; descriptive only, no winner inferred from schema."
+    },
+    "cutlass_llm_review": {
+      "inspected": ["Cutlass-LLM/review.py", "Cutlass-LLM/benchmark.py", "Cutlass-LLM/history.py"],
+      "adopted": [
+        "Output parity checked before timing and after each timed run; mismatches are failures, not outliers.",
+        "Warm-up before timed window; balanced/reversed candidate order; fixed drift limit 5% flags unstable attempts and keeps them visible.",
+        "No pooling of unstable attempts; preserve attempt/seed identity; distinguish wall and stream time and state which is used."
+      ],
+      "not_used": "GPU lease, CUDA streams, RMSNorm/SwiGLU kernels, winner selection on model settings. No 1% selection gate is reused; issue #457's >10% rule plus spread governs."
+    }
+  },
+  "failure_and_missing_data_policy": [
+    "Build failure, refused proof, missing compiler or missing Rattle package: record build/tool failure; this workload has no run-time verdict; never mark as pass or zero.",
+    "Non-zero exit, crash, or timeout: record failure with exit status; do not use the run as a latency sample; report sample count.",
+    "Any parity mismatch: abort timing for this workload and report the parity failure with first differing byte.",
+    "Hash mismatch in source, input, oracle output, or compiler/artifact fingerprint: refuse comparison as not comparable.",
+    "No deletion of slower rows, failed arms, or outliers; no post-hoc threshold changes in the primary analysis.",
+    "Any change to this preregistration after the first timed run is a deviation, listed with time and reason, and cannot be used for the primary verdict."
+  ],
+  "constraints": [
+    "No GPU.",
+    "No local builds: no rustc, cargo, cargo-rattle, rattle, or other compiler invocation in this lane.",
+    "Do not measure before preregistration; this registration is frozen before any timing.",
+    "No external posts and no git push.",
+    "New artifacts are under language-lab/rattle/speed/ only.",
+    "Do not edit the Freebuff project."
+  ],
+  "known_blockers": [
+    "rustc, cargo, cargo-rattle and the Rattle package are not on PATH in this lane and local builds are forbidden, so the shared fixture was not compiled or executed against real binaries.",
+    "Actual Rust/Rattle parity on edges/small/full and all timing remain for a later measurement-capable Linux x86-64 lane with the pinned Rattle toolchain and Rust stable.",
+    "No speed verdict exists yet; this lane produces only the frozen design, fixture, oracle, and parity harness verified with synthetic arms."
+  ],
+  "deviations": []
+}
