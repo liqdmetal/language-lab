@@ -3,7 +3,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, suc, zero, ◌<◌
 from Rattle.value.types use Value, Null, Array, Value-list-back
-from Rattle.value.crate.invariants use size, size-list
+from Rattle.value.contracts {0} use Value-size as size
 from Rattle.value.crate.needs use Value-impl-PartialEq-eq-eq-ends-goal, Value-impl-Clone-clone-clone-in-Array-ends-goal, Value-impl-Drop-drop-drop-value-field-0-ends-goal
 from native.List use get_elem?
 from std.List use List, [], ◌∷◌

@@ -1,25 +1,13 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
-from RattleGenerated.Prelude use ℕ, ◌+◌
-from Prim.Native.Nat use suc, zero
-from Rattle.value.types use Value, Null, Int, Array, Value-list, Value-list-nil, Value-list-cons
+from Rattle.value.contracts use Value-size
 use Rattle.value.crate.given as given
 
-abbrev mutual
-  pub size : Value → ℕ
-  size Null = zero
-  size (Int _) = zero
-  size (Array items) = suc (size-list items)
-
-  pub size-list : Value-list → ℕ
-  size-list Value-list-nil = zero
-  size-list (Value-list-cons v rest) = suc (size v + size-list rest)
-
 abbrev pub Value-impl-Drop-drop-size {𝓁} : given.Value-impl-Drop-drop-size-type {𝓁}
-Value-impl-Drop-drop-size x = size x
+Value-impl-Drop-drop-size x = Value-size {0} x
 
 abbrev pub Value-impl-Clone-clone-size {𝓁} : given.Value-impl-Clone-clone-size-type {𝓁}
-Value-impl-Clone-clone-size x = size x.now
+Value-impl-Clone-clone-size x = Value-size {0} x.now
 
 abbrev pub Value-impl-PartialEq-eq-size {𝓁} : given.Value-impl-PartialEq-eq-size-type {𝓁}
-Value-impl-PartialEq-eq-size x y = size x.now
+Value-impl-PartialEq-eq-size x y = Value-size {0} x.now
