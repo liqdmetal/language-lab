@@ -1,0 +1,12 @@
+{
+  "firec_sha256": null,
+  "checks": {
+    "rattle": {
+      "status": "pass",
+      "cases": 100,
+      "repeats": 3,
+      "toolchain": "cargo-rattle 0.1.0-preview.4+9e57822798fe",
+      "driver_sha256": "d54e2f9e9012870a1bd0be125b506eab9a85565942c44be1cca4a5aadb3fc298"
+    }
+  }
+}

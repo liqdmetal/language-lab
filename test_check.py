@@ -1,3 +1,5 @@
+import io
+import json
 import unittest
 from unittest.mock import patch
 
@@ -5,6 +7,30 @@ import check
 
 
 class RunnerTests(unittest.TestCase):
+    @patch("check.sys.argv", ["check.py", "rattle"])
+    @patch("check.run")
+    def test_rattle_proof_and_replays(self, run):
+        answers = "\n".join(map(str, check.EXPECTED))
+        run.side_effect = ["kit", "", "", "", answers, answers, answers]
+        with patch("sys.stdout", new_callable=io.StringIO) as output:
+            self.assertEqual(check.main(), 0)
+        report = json.loads(output.getvalue())["checks"]["rattle"]
+        self.assertEqual((report["cases"], report["repeats"]), (100, 3))
+        self.assertEqual(run.call_args_list[1].args, ("cargo-rattle", "prove"))
+        self.assertEqual(run.call_args_list[2].args, ("./target/prove/bin/rows",))
+
+        run.side_effect = ["kit", "", "", "", answers, answers, "1" + answers[1:]]
+        with patch("sys.stdout", new_callable=io.StringIO), patch("sys.stderr", new_callable=io.StringIO) as err:
+            self.assertEqual(check.main(), 2)
+        self.assertIn("replay 3: (0, 0)", err.getvalue())
+
+    @patch("check.sys.argv", ["check.py", "rattle"])
+    @patch("check.run", side_effect=["kit", RuntimeError("proof failed")])
+    def test_rattle_stops_before_execution_when_proof_fails(self, run):
+        with patch("sys.stdout", new_callable=io.StringIO), patch("sys.stderr", new_callable=io.StringIO):
+            self.assertEqual(check.main(), 2)
+        self.assertEqual(run.call_count, 2)
+
     def test_boundaries(self):
         data = dict(zip(check.CASES, check.EXPECTED))
         self.assertEqual(len(data), 100)

@@ -1,0 +1,20 @@
+//! Check a one-based spreadsheet range without overflowing a 32-bit sum.
+#![total]
+
+fn valid(first: u32, count: u32) -> bool
+    ensures { (result ≡ true) ↔ ((0 < first) × (0 < count) × (first + count ≤ 1048577)) }
+{
+    first > 0 && first <= 1048576 && count > 0 && count <= 1048577 - first
+}
+
+fn main() -> u8
+    ensures { result ≡ 0 }
+{
+    if valid(1, 1048576) && valid(1048576, 1)
+        && !valid(1048576, 2) && !valid(4294967295, 2)
+        && !valid(0, 1) && !valid(1, 0) {
+        0
+    } else {
+        1
+    }
+}

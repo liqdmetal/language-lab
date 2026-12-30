@@ -34,6 +34,44 @@ def check_lines(output):
             raise ValueError(f"{pair}: expected {want}, got {line!r}")
 
 
+def rattle_rows():
+    """Prove the standalone package, then replay the shared cases in a debug build."""
+    package = ROOT / "rattle" / "rows"
+    for name in ("Rattle.json", "src/main.rt", "proofs/Lib.antt"):
+        path = Path(name)
+        path.parent.mkdir(exist_ok=True)
+        shutil.copyfile(package / name, path)
+    version = run("cargo-rattle", "--version").strip()
+    run("cargo-rattle", "prove")
+    run("./target/prove/bin/rows")
+
+    source = Path("src/main.rt")
+    prefix, marker, _ = source.read_text(encoding="utf-8").partition("fn main()")
+    if not marker:
+        raise ValueError("missing rows entry point")
+    pairs = ",\n".join(f"        ({a}u32, {b}u32)" for a, b in CASES)
+    driver = prefix + """#[partial]
+#[unconfined]
+fn main() {
+    let cases = [
+""" + pairs + """
+    ];
+    for pair in &cases {
+        println!("{}", if valid(pair.0, pair.1) { 1u8 } else { 0u8 });
+    }
+}
+"""
+    source.write_text(driver, encoding="utf-8")
+    run("cargo-rattle", "build")
+    for repeat in range(1, 4):
+        try:
+            check_lines(run("./target/debug/rows"))
+        except ValueError as exc:
+            raise ValueError(f"replay {repeat}: {exc}") from exc
+    return dict(status="pass", cases=len(CASES), repeats=3, toolchain=version,
+                driver_sha256=hashlib.sha256(source.read_bytes()).hexdigest())
+
+
 def fire_rows():
     source = (ROOT / "rows.fire").read_text()
     calls = [f'  print(f"{{valid({a}, {b})}}\\n")' for a, b in CASES]
@@ -104,7 +142,7 @@ def moving():
 def main():
     options = ["fire", "fire-v3", "quod", "intent", "blood", "zero", "moving"]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("targets", nargs="*", help=", ".join(options))
+    parser.add_argument("targets", nargs="*", help=", ".join(options) + ", rattle (opt-in)")
     args = parser.parse_args()
     results = {}
     digest = None
@@ -116,12 +154,14 @@ def main():
                 digest = hashlib.sha256(binary.read_bytes()).hexdigest()
     home = Path.cwd()
     for target in args.targets or options:
-        if target not in options:
+        if target not in options and target != "rattle":
             parser.error(target)
         with tempfile.TemporaryDirectory() as tmp:
             os.chdir(tmp)
             try:
-                if target == "moving":
+                if target == "rattle":
+                    results[target] = rattle_rows()
+                elif target == "moving":
                     results[target] = moving()
                 elif target == "zero":
                     results[target] = zero()

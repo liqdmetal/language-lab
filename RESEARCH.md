@@ -91,9 +91,9 @@ is to let the host expand a compact action into a fixed template.
 | [Promise](https://github.com/promise-language/promise) | Best new outreach experiment. Its [Zoo](https://github.com/promise-language/zoo) documents agent-built examples with prompts and recordings. Build a CSV range inspector and publish the failed iterations too. External acceptance is unconfirmed. |
 | [Agent Design Language](https://github.com/agent-logic/agent-design-language) | Consider for workflow records. Runtime ownership is split across projects, so verify the complete offline path before adopting. |
 | [Lumen](https://github.com/lumen-source/lumen/issues/93) | A useful test-reduction problem, but the last default-branch commit observed was in August. Check maintainer interest first. |
-| [Rattle](https://github.com/anthropics/rattle) | Research reference only. The project describes itself as unmaintained and closed to contributions. |
+| [Anthropic Rattle](https://github.com/anthropics/rattle) | Original research release. The separate [Rattle Foundation project](https://github.com/rattle-foundation/rattle) accepts contributions. We ran [the range check](rattle/README.md) on its Preview 4 kit. |
 
-BAML, Poly, Promise, ADL, Lumen and Rattle were reviewed from public sources,
+BAML, Poly, Promise, ADL, Lumen and the original Anthropic Rattle were reviewed from public sources,
 not executed. No grant or paid engagement was identified in this survey.
 
 ## Reproduce locally

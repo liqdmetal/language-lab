@@ -1,19 +1,29 @@
 # Language Lab
 
-[Run the micro-model pipeline](micro/README.md) with Quod checks, host approval and replayable Fire native or Blood and Edict WebAssembly execution.
+Language Lab checks how compilers handle the same boundary cases across languages
+and hardware. The spreadsheet check asks whether a range fits in 1,048,576 rows
+without overflowing the arithmetic used to validate it.
 
-Try the [local Workbook Assistant](excel/README.md) to query and edit Excel files on CPU.
+## Start here
 
-Language Lab checks whether the same source produces the expected answer across
-compilers and hardware. All checks run locally on CPU. Start with the
-[small Fire reproducer](moving.fire) or [run the ARM64 checks](ARM64.md).
-See the [agent language study](RESEARCH.md) for the signed-input and browser experiments.
+| Goal | Run or read |
+|---|---|
+| Check the Python runner without installing compilers | `python3 -m unittest test_check` |
+| Prove the range rule and replay 100 cases three times | [Rattle Preview 4](rattle/README.md) |
+| Reproduce a compiler regression | [Fire example](moving.fire) and [ARM64 instructions](ARM64.md) |
+| Compare local spreadsheet assistants | [Read-only pilot](sheet/README.md) and [Workbook Assistant](excel/README.md) |
+| Check and replay model-generated actions | [Micro-model pipeline](micro/README.md) |
+| Inspect signed inputs and browser experiments | [Agent language study](RESEARCH.md) |
 
-**Result:** Fire 0.0.3.13 returned 8 instead of 2 on a Pixel 9 Pro. The
+## Results
+
+**Rattle Preview 4** proved the range rule for two unsigned 32-bit inputs. A
+separate debug build matched the Python oracle in all 300 comparisons.
+Changing one inclusive bound to a strict one made the proof fail on the last row.
+
+**Fire 0.0.3.13** returned 8 instead of 2 on a Pixel 9 Pro. The
 upstream fix and a later source build both returned 2. All three passed
 100 spreadsheet range checks on that phone.
-
-Try the [read-only spreadsheet pilot](sheet/README.md) to compare local model proposals, Python rules, and Quod plus Edict execution.
 
 ## Fire regression
 
