@@ -15,13 +15,14 @@ workload and these builds. We did not measure hardware counters or proof time.
 
 All six binaries matched the independent oracle on all three inputs.
 Each ran twice for warm-up and 20 times in shuffled rounds on the full
-input, pinned to one logical CPU. All 132 outputs matched. See
+input, pinned to one logical CPU. All 132 full-input runs matched. See
 [raw samples and environment](preview4.json) and [runner](measure.py).
 The registration describes the state before measurement.
 
 To reproduce on Linux x86-64 with Rust on PATH and the extracted Preview 4
 kit, run `python3 measure.py "$KIT" > rerun.json` from this directory with
-at least four CPUs available. The runner sets affinity before parity and timing.
+at least four CPUs available. The runner sets affinity before parity and timing,
+and sends build logs to stderr so stdout is the JSON report.
 
 ## Files
 
@@ -35,8 +36,10 @@ at least four CPUs available. The runner sets affinity before parity and timing.
 | `fixture/edges.in` | Curated parity edge corpus (duplicates, missing prefixes, empty query line, `z`). |
 | `fixture/small.in` | 0.01-scale parity/smoke input (800 dictionary entries, 2,271 query lines). |
 | `fixture/expected/` | Pinned expected stdout bytes for `edges.in` and `small.in`. |
-| `parity.py` | Strict byte-for-byte parity harness and CLI. It runs no clocks and records no timing fields. |
-| `test_speed.py` | stdlib `unittest` checks for preregistration hashes, oracle, deterministic inputs and the parity harness with synthetic arms only. |
+| `parity.py` | Strict byte-for-byte parity harness and CLI. It checks the pinned fixture and source hashes, runs no clocks and records no timing fields. |
+| `test_speed.py` | stdlib `unittest` checks for preregistration hashes, Preview 4 evidence, oracle, deterministic inputs and the parity harness with synthetic arms only. |
+| `measure.py` | Linux CPU runner: builds the Rust and Rattle variants, checks parity, pins one CPU, records 2 warm-ups and 20 shuffled rounds. |
+| `preview4.json` | Recorded Preview 4 environment, binary hashes, raw samples and summary. |
 
 `fixture/prefix_trie.rs` is Apache-2.0, copyright 2026 Open Rattle
 contributors; its header is retained.

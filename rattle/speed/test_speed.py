@@ -1,9 +1,9 @@
 """Checks for the frozen prefix_trie speed fixture and parity harness.
 
 These tests do not build or run real Rust/Rattle binaries and do not
-measure time.  They verify the preregistration hashes, the independent
-oracle, the deterministic inputs, and the strict parity harness using
-synthetic commands only.
+measure time.  They verify the preregistration hashes, the recorded
+Preview 4 evidence, the independent oracle, the deterministic inputs, and
+the strict parity harness using synthetic commands only.
 
   python3 -m unittest -v test_speed
 """
@@ -15,6 +15,7 @@ import unittest
 from pathlib import Path
 
 from fixture import gen_fixture, oracle
+import measure
 import parity
 
 ROOT = Path(__file__).resolve().parent
@@ -89,6 +90,17 @@ class PreregistrationTests(unittest.TestCase):
         self.assertFalse((ROOT / "fixture" / "full.in").exists())
         self.assertIs(self.prereg["inputs"]["full"]["committed"], False)
 
+    def test_preview4_registration_digest_and_summary(self):
+        preview = json.loads((ROOT / "preview4.json").read_text(encoding="utf-8"))
+        self.assertEqual(preview["registration"], sha(PREREG_PATH))
+        names = self.prereg["measurement_plan"]["primary_run_variants"]
+        self.assertEqual(len(preview["samples"]), len(names) * 22)
+        self.assertTrue(all(s["match"] and s["exit"] == 0
+                            for s in preview["samples"]))
+        summary = measure.summary(preview["samples"], names)
+        self.assertEqual(summary["arms"], preview["arms"])
+        self.assertEqual(summary["comparisons"], preview["comparisons"])
+
 
 class OracleTests(unittest.TestCase):
     def test_edges_known_answer(self):
@@ -142,6 +154,11 @@ class ParityHarnessTests(unittest.TestCase):
         self.assertEqual(report["arms"][0]["status"], "pass")
         self.assertEqual(report["arms"][1]["status"], "fail")
         self.assertIn("differs at byte", report["arms"][1]["error"])
+        self.assertEqual(report["arms"][1]["first_diff_byte"], 6)
+        self.assertEqual(report["arms"][1]["expected_sha256"],
+                         parity.sha256_bytes(b"14 5 21\n"))
+        self.assertEqual(report["arms"][1]["stdout_sha256"],
+                         parity.sha256_bytes(b"14 5 20\n"))
         self.assertEqual(report["arms"][2]["status"], "fail")
 
     def test_strict_byte_comparison(self):
@@ -193,6 +210,18 @@ class ParityHarnessTests(unittest.TestCase):
             path.write_text(json.dumps(changed), encoding="utf-8")
             with self.assertRaises(parity.NotComparable):
                 parity.load_prereg(path)
+
+    def test_changed_pinned_file_is_not_comparable(self):
+        changed = json.loads(PREREG_PATH.read_text(encoding="utf-8"))
+        changed["fixture_files"]["fixture/prefix_trie.rs"] = "0" * 64
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prereg.json"
+            path.write_text(json.dumps(changed), encoding="utf-8")
+            with self.assertRaises(parity.NotComparable):
+                parity.load_prereg(path)
+        with self.assertRaises(parity.NotComparable):
+            parity.run_parity(EDGES, [("good", self.fake(b"14 5 21\n"))],
+                              prereg=changed)
 
     def test_report_has_no_timing_fields(self):
         report = parity.run_parity(EDGES, [("good", self.fake(b"14 5 21\n"))])

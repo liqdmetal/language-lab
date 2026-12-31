@@ -8,7 +8,8 @@
 Each arm is run with the input path as its only argument.  Each arm's
 stdout must equal the independent Python oracle bytes pinned in
 preregistration.json.  Comparisons are byte-for-byte against the oracle,
-never against the first arm.  Missing binaries are blocked, not pass.
+never against the first arm.  Changed registered files refuse comparison.
+Missing binaries are blocked, not pass.
 
 Exit codes: 0 all arms pass, 1 an arm failed or mismatched,
             2 blocked or not comparable (including no arms).
@@ -41,6 +42,30 @@ def sha256_file(path: Path) -> str:
     return sha256_bytes(path.read_bytes())
 
 
+def verify_pinned_files(prereg: dict) -> None:
+    """Refuse if any registered fixture/source file has changed."""
+    pinned = dict(prereg.get("fixture_files", {}))
+    workload = prereg.get("workload", {})
+    source_path = workload.get("source_path")
+    source_sha = workload.get("source_sha256")
+    if source_path:
+        if source_path in pinned and pinned[source_path] != source_sha:
+            raise NotComparable("fixture_files and workload source hashes differ")
+        pinned[source_path] = source_sha
+        if workload.get("upstream_sha256") != source_sha:
+            raise NotComparable("upstream and local source hashes differ in registration")
+    for rel, digest in pinned.items():
+        path = HERE / rel
+        try:
+            actual = sha256_file(path)
+        except OSError as exc:
+            raise NotComparable(f"cannot read pinned file {rel}: {exc}") from exc
+        if actual != digest:
+            raise NotComparable(
+                f"pinned file {rel} sha256 {actual} disagrees with registration"
+            )
+
+
 def load_prereg(path: Path = PREREG_PATH) -> dict:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if data.get("schema") != "language-lab-speed-prereg/1":
@@ -49,12 +74,16 @@ def load_prereg(path: Path = PREREG_PATH) -> dict:
         raise NotComparable("preregistration is not frozen_before_measurement")
     if data.get("measured") is not False:
         raise NotComparable("preregistration does not say measured=false")
+    verify_pinned_files(data)
     return data
 
 
 def pinned_case(input_path: Path, prereg: dict | None = None) -> dict:
     """Return the registered entry and oracle bytes, or raise NotComparable."""
-    prereg = prereg if prereg is not None else load_prereg()
+    if prereg is None:
+        prereg = load_prereg()
+    else:
+        verify_pinned_files(prereg)
     data = Path(input_path).read_bytes()
     digest = sha256_bytes(data)
     entry = None
@@ -91,17 +120,24 @@ def pinned_case(input_path: Path, prereg: dict | None = None) -> dict:
     }
 
 
+def first_difference(actual: bytes, expected: bytes) -> int | None:
+    """Return the first differing byte index, or None when bytes match."""
+    if actual == expected:
+        return None
+    for i, (a, b) in enumerate(zip(actual, expected)):
+        if a != b:
+            return i
+    return min(len(actual), len(expected))
+
+
 def compare_output(actual: bytes, expected: bytes) -> None:
     """Strict byte comparison; raise ValueError with the first difference."""
-    if actual == expected:
+    first = first_difference(actual, expected)
+    if first is None:
         return
-    first = next(
-        (i for i, (a, b) in enumerate(zip(actual, expected)) if a != b),
-        min(len(actual), len(expected)),
-    )
     raise ValueError(
-        f"output differs at byte {first}: expected {expected!r} "
-        f"(len {len(expected)}), got {actual!r} (len {len(actual)})"
+        f"output differs at byte {first}: expected {len(expected)} bytes, "
+        f"got {len(actual)} bytes"
     )
 
 
@@ -112,6 +148,7 @@ def run_arm(name: str, command: list[str], input_path: Path, expected: bytes,
         "name": name,
         "command": [str(x) for x in command],
         "status": "fail",
+        "expected_sha256": sha256_bytes(expected),
     }
     try:
         done = subprocess.run(
@@ -132,6 +169,7 @@ def run_arm(name: str, command: list[str], input_path: Path, expected: bytes,
     try:
         compare_output(done.stdout, expected)
     except ValueError as exc:
+        record["first_diff_byte"] = first_difference(done.stdout, expected)
         record["error"] = str(exc)
         if done.stderr:
             record["stderr_preview"] = done.stderr[:200].decode("utf-8", "replace")
